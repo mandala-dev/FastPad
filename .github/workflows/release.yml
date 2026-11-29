@@ -1,0 +1,22 @@
+name: Draft FastPad 1.0 release
+
+on:
+  push:
+    tags: ['v1.0']
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: recursive
+      - name: Build packages and attach them to a draft release
+        shell: cmd
+        run: create-release.bat
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -1,0 +1,75 @@
+param([switch]$Draft)
+$ErrorActionPreference = 'Stop'
+Set-Location (Split-Path $PSScriptRoot -Parent)
+
+function Run($program, [string[]]$arguments) {
+    & $program @arguments
+    if ($LASTEXITCODE -ne 0) { throw "$program exited with code $LASTEXITCODE." }
+}
+
+$repo = 'mandala-dev/FastPad'
+$tag = 'v1.0'
+$output = 'bin\releases\1.0'
+$work = 'obj\release-packaging'
+if ($Draft) {
+    $changes = Run git @('status', '--porcelain')
+    if ($changes) { throw 'Commit the release sources before creating a GitHub draft. Use --package-only to build locally.' }
+    $commit = Run git @('rev-parse', 'HEAD')
+    $remote = Run git @('ls-remote', "https://github.com/$repo.git", 'refs/heads/main', "refs/tags/$tag", "refs/tags/$tag^{}")
+    if (($remote -split "\s+") -notcontains $commit) { throw 'Push the release commit to main or its release tag first.' }
+    $tagRefs = @($remote | Where-Object { $_ -match 'refs/tags/' })
+    if ($tagRefs -and (($tagRefs -split "\s+") -notcontains $commit)) { throw "$tag already points to another commit." }
+    Run gh @('auth','status','--hostname','github.com','--active')
+}
+
+$vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+$msbuild = Run $vswhere @('-latest','-products','*','-requires','Microsoft.Component.MSBuild','-find','MSBuild\Current\Bin\MSBuild.exe') | Select-Object -First 1
+if (!$msbuild) { throw 'Install Visual Studio 2022 with the x86, x64 and ARM64 C++ tools and Windows SDK.' }
+New-Item -ItemType Directory -Force -Path $work,$output | Out-Null
+$wix = "$work\wix-3.14.1"
+if (!(Test-Path "$wix\tools\light.exe")) {
+    $archive = "$work\wix-3.14.1.zip"
+    Invoke-WebRequest -UseBasicParsing 'https://api.nuget.org/v3-flatcontainer/wix/3.14.1/wix.3.14.1.nupkg' -OutFile $archive
+    if ((Get-FileHash $archive).Hash -ne '15D50463C73DCE31FBEA5440AC33AF47E92D54D4188166D207E9E39577B8FE0F') { throw 'WiX package checksum mismatch.' }
+    Expand-Archive -LiteralPath $archive -DestinationPath $wix -Force
+}
+$assets = @()
+$installer = New-Object -ComObject WindowsInstaller.Installer
+$platforms = [ordered]@{ x64 = @('x64','Release64'); x86 = @('Win32','Release'); arm64 = @('ARM64','ReleaseARM64') }
+foreach ($arch in $platforms.Keys) {
+    $platform, $configuration = $platforms[$arch]
+    Run $msbuild @('BowPad.sln','/t:BowPad','/m:3','/v:minimal','/p:Configuration=Release',"/p:Platform=$platform")
+    $exe = Get-Item "bin\$configuration\bin\BowPad.exe"
+    if ($exe.VersionInfo.ProductVersion -ne '1.0.0.0') { throw "Unexpected product version in $exe." }
+
+    $stage = "$work\$arch"
+    New-Item -ItemType Directory -Force -Path $stage | Out-Null
+    Copy-Item $exe.FullName "$stage\FastPad.exe" -Force
+    Copy-Item LICENSE "$stage\LICENSE" -Force
+    $zip = "$output\FastPad-1.0-$arch-portable.zip"
+    Compress-Archive -Path "$stage\FastPad.exe","$stage\LICENSE" -DestinationPath $zip -Force
+    $msi = "$output\FastPad-1.0-$arch.msi"
+    Run "$wix\tools\candle.exe" @('-nologo','-arch',$arch,"-dEditor=$($exe.FullName)",'-out',"$stage\FastPad.wixobj",'src\Setup\FastPad.wxs')
+    Run "$wix\tools\light.exe" @('-nologo','-out',$msi,'-pdbout',"$stage\FastPad.wixpdb","$stage\FastPad.wixobj")
+    $summary = $installer.SummaryInformation((Get-Item $msi).FullName, 0)
+    $msiPlatform = ($summary.Property(7) -split ';')[0]
+    $expectedPlatform = if ($arch -eq 'x86') { 'Intel' } else { $arch }
+    if ($msiPlatform -ne $expectedPlatform) { throw "Unexpected installer platform $msiPlatform in $msi." }
+    $assets += $zip,$msi
+}
+Copy-Item version.txt "$output\version.txt" -Force
+$assets += "$output\version.txt"
+Write-Host "Packages are in $output."
+if ($Draft) {
+    $releases = Run gh @('release','list','--repo',$repo,'--json','tagName,isDraft') | ConvertFrom-Json
+    $existing = $releases | Where-Object tagName -eq $tag
+    if ($existing) {
+        $details = Run gh @('release','view',$tag,'--repo',$repo,'--json','isDraft,targetCommitish') | ConvertFrom-Json
+        if (!$details.isDraft -or $details.targetCommitish -ne $commit) {
+            throw "A release already exists for $tag. Only a draft for this exact commit can be resumed."
+        }
+        Run gh (@('release','upload',$tag,'--repo',$repo,'--clobber') + $assets)
+    } else {
+        Run gh (@('release','create',$tag,'--repo',$repo,'--target',$commit,'--title','FastPad 1.0','--draft','--notes','Windows installers and portable ZIPs for x64, ARM64, and x86. Choose the download for your Windows architecture.') + $assets)
+    }
+}

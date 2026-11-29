@@ -69,30 +69,34 @@ std::wstring CAppUtils::GetProgramFilesX86Folder()
 }
 
 
+// A portable copy can run alongside an MSI installation.
+static bool IsFastPadInstalledHere()
+{
+    wchar_t folder[MAX_PATH] = {};
+    DWORD size = sizeof(folder);
+    if (RegGetValueW(HKEY_LOCAL_MACHINE, L"Software\\FastPad", L"InstallDir", RRF_RT_REG_SZ, nullptr, folder, &size) != ERROR_SUCCESS)
+        return false;
+    auto installed = CPathUtils::Append(folder, L"FastPad.exe");
+    return _wcsicmp(installed.c_str(), CPathUtils::GetLongPathname(CPathUtils::GetModulePath()).c_str()) == 0;
+}
+
 std::wstring CAppUtils::GetDataPath(HMODULE hMod)
 {
     static std::wstring dataPath;
     if (dataPath.empty())
     {
-        // in case BowPad was installed with the installer, there's a registry
-        // entry made by the installer.
-        HKEY subKey = nullptr;
-        LONG result = RegOpenKeyEx(HKEY_LOCAL_MACHINE, L"Software\\BowPad", 0, KEY_READ, &subKey);
-        if (result != ERROR_SUCCESS)
+        if (!IsFastPadInstalledHere())
         {
             dataPath = CPathUtils::GetLongPathname(CPathUtils::GetModuleDir(hMod));
         }
         else
         {
-            RegCloseKey(subKey);
-            // BowPad is installed: we must not store the application data
-            // in the same directory as the exe is but in %APPDATA%\BowPad instead
             PWSTR outPath = nullptr;
             if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_RoamingAppData, KF_FLAG_CREATE, nullptr, &outPath)))
             {
                 dataPath = outPath;
                 CoTaskMemFree(outPath);
-                dataPath += L"\\BowPad";
+                dataPath += L"\\FastPad";
                 dataPath = CPathUtils::GetLongPathname(dataPath);
                 CreateDirectory(dataPath.c_str(), nullptr);
             }
@@ -133,22 +137,12 @@ bool CAppUtils::CheckForUpdate(bool force)
         double days = std::difftime(now, last) / (60 * 60 * 24);
         if ((days >= 7.0) || force)
         {
-            // check for portable version
-            HKEY subKey = nullptr;
-            LONG result = RegOpenKeyEx(HKEY_LOCAL_MACHINE, L"Software\\BowPad", 0, KEY_READ, &subKey);
-            if (result != ERROR_SUCCESS)
-            {
-                // BowPad was not installed: portable version.
-                // No auto update check for portable versions
-                if (!force)
-                    return false;
-            }
-            else
-                RegCloseKey(subKey);
+            if (!force && !IsFastPadInstalledHere())
+                return false;
 
             std::wstring tempFile = CTempFiles::Instance().GetTempFilePath(true);
 
-            std::wstring sCheckURL = L"https://raw.githubusercontent.com/stefankueng/BowPad/main/version.txt";
+            std::wstring sCheckURL = L"https://github.com/mandala-dev/FastPad/releases/latest/download/version.txt";
             HRESULT res = URLDownloadToFile(nullptr, sCheckURL.c_str(), tempFile.c_str(), 0, nullptr);
             if (res == S_OK)
             {
@@ -192,21 +186,20 @@ bool CAppUtils::CheckForUpdate(bool force)
                         bNewerAvailable = true;
                     else if ((build > BP_VERBUILD)&&(micro == BP_VERMICRO)&&(minor == BP_VERMINOR)&&(major == BP_VERMAJOR))
                         bNewerAvailable = true;
-#ifdef _WIN64
-                    file.getline(line, sizeof(line));
-                    m_updateUrl = CUnicodeUtils::StdGetUnicode(line);
-                    file.getline(line, sizeof(line));
-                    m_updateFilename = CUnicodeUtils::StdGetUnicode(line);
+                    // Release assets are listed in x64, x86, ARM64 order.
+#if defined(_M_ARM64)
+                    constexpr int skipLines = 4;
+#elif defined(_WIN64)
+                    constexpr int skipLines = 0;
 #else
-                    // first two lines are for the 64-bit version
-                    file.getline(line, sizeof(line));
-                    file.getline(line, sizeof(line));
-                    // now for the 32-bit version
+                    constexpr int skipLines = 2;
+#endif
+                    for (int i = 0; i < skipLines; ++i)
+                        file.getline(line, sizeof(line));
                     file.getline(line, sizeof(line));
                     m_updateUrl = CUnicodeUtils::StdGetUnicode(line);
                     file.getline(line, sizeof(line));
                     m_updateFilename = CUnicodeUtils::StdGetUnicode(line);
-#endif
                 }
                 file.close();
                 DeleteFile(tempFile.c_str());
@@ -320,9 +313,10 @@ bool CAppUtils::HasSameMajorVersion( const std::wstring& path )
     std::wstring sVer = CPathUtils::GetVersionFromFile(path);
     // cut off the build version
     sVer = sVer.substr(0, sVer.find_last_of('.'));
-    std::wstring sAppVer = TEXT(STRPRODUCTVER);
-    sAppVer = sAppVer.substr(0, sAppVer.find_last_of('.'));
-    if (_wcsicmp(sVer.c_str(), sAppVer.c_str()) == 0)
+    // FastPad 1.0 uses the BowPad 2.9.6 language resources.
+    std::wstring appVersion = TEXT(STRPRODUCTVER);
+    appVersion.resize(appVersion.find_last_of('.'));
+    if (sVer == appVersion || sVer == L"2.9.6")
     {
         // ensure the bitness matches as well
         CAutoFile hFile = CreateFile(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
@@ -337,7 +331,9 @@ bool CAppUtils::HasSameMajorVersion( const std::wstring& path )
                     PIMAGE_NT_HEADERS headersPtr = ImageNtHeader(imagePtr);
                     auto machine = headersPtr->FileHeader.Machine;
                     UnmapViewOfFile(imagePtr);
-#ifdef _WIN64
+#if defined(_M_ARM64)
+                    return machine == IMAGE_FILE_MACHINE_ARM64;
+#elif defined(_WIN64)
                     return machine == IMAGE_FILE_MACHINE_AMD64;
 #else
                     return machine == IMAGE_FILE_MACHINE_I386;

@@ -9,7 +9,6 @@
 /src/BowPad.vcxproj.user
 /ext/scintilla/Scintilla.vcxproj.user
 /src/*.aps
-/src/version.h
 /version.build
 /ext/coolsb/coolsb.vcxproj.user
 /ext/choco/package

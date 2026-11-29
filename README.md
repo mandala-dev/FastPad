@@ -31,6 +31,14 @@ FastPad is independently maintained. Its Git history credits the BowPad develope
 - Support for files larger than 2 GB
 - Extensibility through [JScript and VBScript plugins](https://tools.stefankueng.com/BowPad_plugins.html)
 
+## Building a Windows release
+
+Run `create-release.bat --package-only` from a checkout with the submodules present. It builds the Release configuration for x64, x86, and ARM64 with Visual Studio 2022 (C++ tools for all three architectures and the Windows SDK). The first run downloads a checksum-verified copy of WiX 3.14.1. The MSI installers, portable ZIPs, and update manifest are written to `bin/releases/1.0/`.
+
+To prepare the GitHub release, commit and push the release sources, sign in with `gh auth login`, and run `create-release.bat`. It builds the packages and attaches them to a **draft** named FastPad 1.0, targeting the checked-out commit and tag `v1.0`. Review the assets and publish the draft on GitHub when ready. Pushing the tag `v1.0` also runs the batch file in GitHub Actions. The editor reads its update manifest from the latest published release.
+
+The portable ZIP contains `FastPad.exe` and the license. The MSI installs FastPad for all users with a Start menu shortcut and classic Explorer context-menu entries. These packages are unsigned.
+
 ## License
 
 FastPad retains BowPad's GNU General Public License, version 3. See [LICENSE](LICENSE) for the full text.

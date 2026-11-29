@@ -275,10 +275,6 @@ msgstr ""
 msgid "Bookmarks"
 msgstr ""
 
-#. Resource IDs: (103)
-msgid "BowPad"
-msgstr ""
-
 #. Resource IDs: (130)
 msgid "BowPad Text Editor"
 msgstr ""
@@ -923,7 +919,7 @@ msgstr ""
 msgid "Failed to save the file '%s'.\r\n\r\nThe error message is:\r\n%s"
 msgstr ""
 
-#. Resource IDs: (286)
+#. Resource IDs: (103, 286)
 msgid "FastPad"
 msgstr ""
 

@@ -24,7 +24,6 @@
 #include "DownloadFile.h"
 #include "TempFile.h"
 #include "CommandHandler.h"
-#include "version.h"
 #include "Theme.h"
 #include "ResString.h"
 
@@ -33,6 +32,9 @@
 #include <locale>
 #include <ranges>
 #include <VersionHelpers.h>
+
+// The upstream plugin catalog specifies a minimum BowPad major/minor version.
+constexpr int BOWPAD_PLUGIN_COMPATIBILITY = 209;
 
 constexpr int WM_INITPLUGINS = (WM_APP + 10);
 
@@ -94,7 +96,7 @@ LRESULT CPluginsConfigDlg::DlgFunc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPARA
                                     SearchReplace(info.description, L"\\n", L"\r\n");
 
                                     info.installedVersion = CCommandHandler::Instance().GetPluginVersion(info.name);
-                                    if (info.minVersion <= (BP_VERMAJOR * 100 + BP_VERMINOR))
+                                    if (info.minVersion <= BOWPAD_PLUGIN_COMPATIBILITY)
                                         (*plugins)[info.name] = info;
                                 }
                             }
@@ -150,7 +152,7 @@ LRESULT CPluginsConfigDlg::DoCommand(int id, int /*msg*/)
             HWND hListCtrl = GetDlgItem(*this, IDC_PLUGINSLIST);
             for (const auto& info : m_plugins)
             {
-                if (info.minVersion <= (BP_VERMAJOR * 100 + BP_VERMINOR))
+                if (info.minVersion <= BOWPAD_PLUGIN_COMPATIBILITY)
                 {
                     if (ListView_GetCheckState(hListCtrl, index))
                     {

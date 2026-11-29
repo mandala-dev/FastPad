@@ -70,7 +70,7 @@ static void RegisterWin11ContextMenu(bool doRegister)
             {
                 auto                extPath  = CPathUtils::GetModuleDir(nullptr);
                 auto                msixPath = extPath + L"\\package.msix";
-                PackageRegistration registrator(extPath, msixPath, L"2BD6356E-3263-4AA6-A5FC-C48280BE5EDD");
+                PackageRegistration registrator(extPath, msixPath, L"MandalaDev.FastPad.Shell");
                 if (doRegister)
                     registrator.RegisterForCurrentUser();
                 else
@@ -100,7 +100,7 @@ static void LoadLanguage(HINSTANCE hInstance)
             // try downloading the new language dll right now
             // so the user gets the selected language immediately after
             // updating BowPad
-            std::wstring sLangURL = CStringUtils::Format(L"https://github.com/stefankueng/BowPad/raw/%d.%d.%d/Languages/%s/BowPad_%s.lang", BP_VERMAJOR, BP_VERMINOR, BP_VERMICRO, LANGPLAT, lang.c_str());
+            std::wstring sLangURL = CStringUtils::Format(L"https://github.com/mandala-dev/FastPad/raw/v1.0/Languages/%s/BowPad_%s.lang", LANGPLAT, lang.c_str());
 
             // note: text below is in English and not translatable because
             // we try to download the translation file here, so there's no
@@ -131,14 +131,14 @@ static void LoadLanguage(HINSTANCE hInstance)
 static void SetIcon()
 {
     HKEY hKey = nullptr;
-    if (RegOpenKey(HKEY_CURRENT_USER, L"Software\\Classes\\Applications\\BowPad.exe", &hKey) == ERROR_SUCCESS)
+    if (RegOpenKey(HKEY_CURRENT_USER, L"Software\\Classes\\Applications\\FastPad.exe", &hKey) == ERROR_SUCCESS)
     {
         // registry key exists, which means at least one file type was associated with BowPad by the user
         RegCloseKey(hKey);
-        if (RegOpenKey(HKEY_CURRENT_USER, L"Software\\Classes\\Applications\\BowPad.exe\\DefaultIcon", &hKey) != ERROR_SUCCESS)
+        if (RegOpenKey(HKEY_CURRENT_USER, L"Software\\Classes\\Applications\\FastPad.exe\\DefaultIcon", &hKey) != ERROR_SUCCESS)
         {
             // but the default icon hasn't been set yet: set the default icon now
-            if (RegCreateKey(HKEY_CURRENT_USER, L"Software\\Classes\\Applications\\BowPad.exe\\DefaultIcon", &hKey) == ERROR_SUCCESS)
+            if (RegCreateKey(HKEY_CURRENT_USER, L"Software\\Classes\\Applications\\FastPad.exe\\DefaultIcon", &hKey) == ERROR_SUCCESS)
             {
                 OnOutOfScope(RegCloseKey(hKey););
                 std::wstring sIconPath = CStringUtils::Format(L"%s,-%d", CPathUtils::GetLongPathname(CPathUtils::GetModulePath()).c_str(), IDI_BOWPAD_DOC);
@@ -381,7 +381,7 @@ static HWND FindAndWaitForBowPad()
 
 static void ShowBowPadCommandLineHelp()
 {
-    std::wstring sMessage = CStringUtils::Format(L"BowPad version %d.%d.%d.%d\nusage: BowPad.exe /path:\"PATH\" [/line:number] [/multiple]\nor: BowPad.exe PATH [/line:number] [/multiple]\nwith /multiple forcing BowPad to open a new instance even if there's already an instance running.", BP_VERMAJOR, BP_VERMINOR, BP_VERMICRO, BP_VERBUILD);
+    std::wstring sMessage = CStringUtils::Format(L"FastPad version %d.%d.%d.%d\nusage: FastPad.exe /path:\"PATH\" [/line:number] [/multiple]\nor: FastPad.exe PATH [/line:number] [/multiple]\nwith /multiple forcing BowPad to open a new instance even if there's already an instance running.", BP_VERMAJOR, BP_VERMINOR, BP_VERMICRO, BP_VERBUILD);
     MessageBox(nullptr, sMessage.c_str(), L"BowPad", MB_ICONINFORMATION);
 }
 

@@ -1,3 +1,8 @@
+FastPad releases: run create-release.bat --package-only to build the installers and portable ZIPs.
+See the Windows release section of README.md for prerequisites and draft publishing.
+
+Original BowPad build instructions
+
 First make sure you've cloned the repository recursively to get the submodule
 as well!
 

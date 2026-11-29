@@ -47,11 +47,11 @@ LRESULT CAboutDlg::DlgFunc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPARAM lParam
             InitDialog(hwndDlg, IDI_BOWPAD);
             CTheme::Instance().SetThemeForDialog(*this, CTheme::Instance().IsDarkTheme());
             // initialize the controls
-            m_link.ConvertStaticToHyperlink(hwndDlg, IDC_WEBLINK, L"http://tools.stefankueng.com");
+            m_link.ConvertStaticToHyperlink(hwndDlg, IDC_WEBLINK, L"https://github.com/mandala-dev/FastPad");
 #ifdef _WIN64
-            m_version = std::format(L"BowPad version {}.{}.{}.{} (64-bit)", BP_VERMAJOR, BP_VERMINOR, BP_VERMICRO, BP_VERBUILD);
+            m_version = std::format(L"FastPad version {}.{}.{}.{} (64-bit)", BP_VERMAJOR, BP_VERMINOR, BP_VERMICRO, BP_VERBUILD);
 #else
-            m_version = std::format(L"BowPad version {}.{}.{}.{}", BP_VERMAJOR, BP_VERMINOR, BP_VERMICRO, BP_VERBUILD);
+            m_version = std::format(L"FastPad version {}.{}.{}.{}", BP_VERMAJOR, BP_VERMINOR, BP_VERMICRO, BP_VERBUILD);
 #endif
             SetDlgItemText(hwndDlg, IDC_VERSIONLABEL, m_version.c_str());
             SetFocus(GetDlgItem(hwndDlg, IDOK));
@@ -83,7 +83,7 @@ LRESULT CAboutDlg::DoCommand(int id)
             else
             {
                 ResString sNoUpdate(g_hRes, IDS_NOUPDATES);
-                MessageBox(*this, sNoUpdate, L"BowPad", MB_ICONINFORMATION);
+                MessageBox(*this, sNoUpdate, L"FastPad", MB_ICONINFORMATION);
             }
         }
         break;

@@ -185,7 +185,7 @@ HRESULT CCmdLanguage::IUICommandHandlerExecute(UI_EXECUTIONVERB verb, const PROP
                 // fetch list of remotely available languages
                 std::wstring tempFile = CTempFiles::Instance().GetTempFilePath(true);
 
-                std::wstring sLangURL = CStringUtils::Format(L"https://github.com/stefankueng/BowPad/raw/%d.%d.%d/Languages/Languages.txt", BP_VERMAJOR, BP_VERMINOR, BP_VERMICRO);
+                std::wstring sLangURL = L"https://github.com/mandala-dev/FastPad/raw/v1.0/Languages/Languages.txt";
                 HRESULT      res      = URLDownloadToFile(nullptr, sLangURL.c_str(), tempFile.c_str(), 0, nullptr);
                 if (res == S_OK)
                 {
@@ -219,7 +219,7 @@ HRESULT CCmdLanguage::IUICommandHandlerExecute(UI_EXECUTIONVERB verb, const PROP
                 if (!gLanguages[selected].empty() && !CAppUtils::HasSameMajorVersion(langFile))
                 {
                     DeleteFile(langFile.c_str());
-                    std::wstring sLangURL = CStringUtils::Format(L"https://github.com/stefankueng/BowPad/raw/%d.%d.%d/Languages/%s/BowPad_%s.lang", BP_VERMAJOR, BP_VERMINOR, BP_VERMICRO, LANGPLAT, gLanguages[selected].c_str());
+                    std::wstring sLangURL = CStringUtils::Format(L"https://github.com/mandala-dev/FastPad/raw/v1.0/Languages/%s/BowPad_%s.lang", LANGPLAT, gLanguages[selected].c_str());
                     HRESULT      res      = URLDownloadToFile(nullptr, sLangURL.c_str(), langFile.c_str(), 0, nullptr);
                     if (FAILED(res))
                     {

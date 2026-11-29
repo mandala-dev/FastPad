@@ -1,5 +1,7 @@
-2.9.5.3120
-https://github.com/stefankueng/BowPad/releases/download/2.9.5/BowPad64-2.9.5.msi
-BowPad64-2.9.5.msi
-https://github.com/stefankueng/BowPad/releases/download/2.9.5/BowPad-2.9.5.msi/download
-BowPad-2.9.5.msi
+1.0.0.0
+https://github.com/mandala-dev/FastPad/releases/download/v1.0/FastPad-1.0-x64.msi
+FastPad-1.0-x64.msi
+https://github.com/mandala-dev/FastPad/releases/download/v1.0/FastPad-1.0-x86.msi
+FastPad-1.0-x86.msi
+https://github.com/mandala-dev/FastPad/releases/download/v1.0/FastPad-1.0-arm64.msi
+FastPad-1.0-arm64.msi

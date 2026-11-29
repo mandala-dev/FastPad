@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="FastPad" Language="1033" Version="1.0.0"
+           Manufacturer="mandala-dev" UpgradeCode="EB934762-A810-46BA-9F5C-FBB07012745C">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" />
+    <!-- Switching architectures at the same release replaces the previous MSI. -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of FastPad is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <Icon Id="FastPadIcon" SourceFile="src\res\BowPad.ico"/>
+    <Property Id="ARPPRODUCTICON" Value="FastPadIcon"/>
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/mandala-dev/FastPad"/>
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <?if $(sys.BUILDARCH) = x86 ?>
+      <?define FilesFolder=ProgramFilesFolder ?>
+      <?else?>
+      <?define FilesFolder=ProgramFiles64Folder ?>
+      <?endif?>
+      <Directory Id="$(var.FilesFolder)">
+        <Directory Id="INSTALLDIR" Name="FastPad">
+          <Component Id="Editor" Guid="*">
+            <File Id="EditorExe" Source="$(var.Editor)" Name="FastPad.exe" KeyPath="yes">
+              <Shortcut Id="StartMenu" Directory="ProgramMenuFolder" Name="FastPad" Advertise="yes" WorkingDirectory="INSTALLDIR"/>
+            </File>
+            <RegistryValue Root="HKLM" Key="Software\FastPad" Name="InstallDir" Value="[INSTALLDIR]" Type="string"/>
+            <RegistryValue Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\FastPad.exe" Value="[#EditorExe]" Type="string"/>
+            <RegistryValue Root="HKLM" Key="Software\Classes\FastPad.file\DefaultIcon" Value="&quot;[#EditorExe]&quot;,-155" Type="string"/>
+            <RegistryValue Root="HKLM" Key="Software\Classes\FastPad.file\shell\open\command" Value="&quot;[#EditorExe]&quot; &quot;%1&quot;" Type="string"/>
+            <RegistryValue Root="HKLM" Key="Software\Classes\*\OpenWithProgids" Name="FastPad.file" Value="" Type="string"/>
+            <RegistryValue Root="HKLM" Key="Software\Classes\FastPad.file" Name="AppUserModelID" Value="MandalaDev.FastPad.1" Type="string"/>
+            <?foreach class in *;Directory;Directory\Background ?>
+            <RegistryValue Root="HKLM" Key="Software\Classes\$(var.class)\shell\FastPad" Value="Open with FastPad" Type="string"/>
+            <RegistryValue Root="HKLM" Key="Software\Classes\$(var.class)\shell\FastPad" Name="Icon" Value="&quot;[#EditorExe]&quot;" Type="string"/>
+            <?if $(var.class) = "Directory\Background" ?>
+            <RegistryValue Root="HKLM" Key="Software\Classes\$(var.class)\shell\FastPad\command" Value="&quot;[#EditorExe]&quot; /path:&quot;%V&quot;" Type="string"/>
+            <?else?>
+            <RegistryValue Root="HKLM" Key="Software\Classes\$(var.class)\shell\FastPad\command" Value="&quot;[#EditorExe]&quot; /path:&quot;%1&quot;" Type="string"/>
+            <?endif?>
+            <?endforeach?>
+          </Component>
+          <Component Id="License" Guid="*"><File Source="LICENSE" KeyPath="yes"/></Component>
+        </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder"/>
+    </Directory>
+    <Feature Id="FastPad" Title="FastPad" Level="1">
+      <ComponentRef Id="Editor"/><ComponentRef Id="License"/>
+    </Feature>
+  </Product>
+</Wix>

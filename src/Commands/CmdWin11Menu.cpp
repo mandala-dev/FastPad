@@ -44,7 +44,7 @@ bool CCmdRegisterWin11ContextMenu::Execute()
     bool isWin11OrLater = versions.size() > 3 && versions[2] >= 22000;
     if (isWin11OrLater)
     {
-        CRegStdDWORD noContextMenuHKCU(L"Software\\BowPad\\NoWin11ContextMenu", 0, true, HKEY_CURRENT_USER);
+        CRegStdDWORD noContextMenuHKCU(L"Software\\FastPad\\NoWin11ContextMenu", 0, true, HKEY_CURRENT_USER);
         noContextMenuHKCU.removeValue();
 
         auto future = std::async([&]() {
@@ -52,7 +52,7 @@ bool CCmdRegisterWin11ContextMenu::Execute()
             {
                 auto                extPath  = CPathUtils::GetModuleDir(nullptr);
                 auto                msixPath = extPath + L"\\package.msix";
-                PackageRegistration registrator(extPath, msixPath, L"2BD6356E-3263-4AA6-A5FC-C48280BE5EDD");
+                PackageRegistration registrator(extPath, msixPath, L"MandalaDev.FastPad.Shell");
                 return registrator.RegisterForCurrentUser();
             }
             catch (const std::exception& ex)
@@ -96,7 +96,7 @@ bool CCmdUnRegisterWin11ContextMenu::Execute()
     bool isWin11OrLater = versions.size() > 3 && versions[2] >= 22000;
     if (isWin11OrLater)
     {
-        CRegStdDWORD noContextMenuHKCU(L"Software\\BowPad\\NoWin11ContextMenu", 0, true, HKEY_CURRENT_USER);
+        CRegStdDWORD noContextMenuHKCU(L"Software\\FastPad\\NoWin11ContextMenu", 0, true, HKEY_CURRENT_USER);
         noContextMenuHKCU = 1;
 
         auto future       = std::async([&]() {
@@ -104,7 +104,7 @@ bool CCmdUnRegisterWin11ContextMenu::Execute()
                 {
                     auto                extPath  = CPathUtils::GetModuleDir(nullptr);
                     auto                msixPath = extPath + L"\\package.msix";
-                    PackageRegistration registrator(extPath, msixPath, L"2BD6356E-3263-4AA6-A5FC-C48280BE5EDD");
+                    PackageRegistration registrator(extPath, msixPath, L"MandalaDev.FastPad.Shell");
                     return registrator.UnregisterForCurrentUser();
                 }
                 catch (const std::exception& ex)
