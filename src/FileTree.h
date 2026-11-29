@@ -16,6 +16,7 @@
 //
 #pragma once
 #include "BaseWindow.h"
+#include "GitStatus.h"
 #include "PathWatcher.h"
 #include "ICommand.h"
 #include <functional>
@@ -52,6 +53,9 @@ public:
     ~CFileTree() override;
 
     bool         Init(HINSTANCE hInst, HWND hParent);
+    const GitStatusMap* gitMarks = nullptr;
+    void UpdateGitLabels();
+    GitDirectories GetGitDirectories() const;
     void         Clear();
     void         SetPath(const std::wstring& path, bool forceRefresh = true);
     std::wstring GetPath() const { return m_path; }

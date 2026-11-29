@@ -30,6 +30,7 @@
 #include <UIRibbon.h>
 #include <UIRibbonPropertyHelpers.h>
 #include <list>
+#include <future>
 
 constexpr int COMMAND_TIMER_ID_START = 1000;
 
@@ -210,6 +211,12 @@ private:
 
 private:
     CRichStatusBar                                 m_statusBar;
+    void RefreshGitStatus();
+    std::atomic_bool          m_gitStopping{false};
+    std::future<GitStatusMap> m_gitJob;
+    GitStatusMap              m_gitMarks;
+    bool                      m_gitRefreshNeeded = true;
+    ULONGLONG                 m_gitLastRefresh = 0;
     CTabBar                                        m_tabBar;
     CScintillaWnd                                  m_editor;
     CFileTree                                      m_fileTree;

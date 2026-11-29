@@ -445,6 +445,7 @@
     <ClInclude Include="CustomTooltip.h" />
     <ClInclude Include="DocScroll.h" />
     <ClInclude Include="Document.h" />
+    <ClInclude Include="GitStatus.h" />
     <ClInclude Include="DocumentManager.h" />
     <ClInclude Include="EditorConfigHandler.h" />
     <ClInclude Include="FileTree.h" />
@@ -579,6 +580,7 @@
     <ClCompile Include="CustomTooltip.cpp" />
     <ClCompile Include="DocScroll.cpp" />
     <ClCompile Include="Document.cpp" />
+    <ClCompile Include="GitStatus.cpp" />
     <ClCompile Include="DocumentManager.cpp" />
     <ClCompile Include="EditorConfigHandler.cpp" />
     <ClCompile Include="FileTree.cpp" />

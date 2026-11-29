@@ -380,6 +380,7 @@ LRESULT CALLBACK CFileTree::WinMsgHandler(HWND hwnd, UINT uMsg, WPARAM wParam, L
                 m_bRootBusy                = false;
 
                 m_data[pData->refreshRoot] = std::move(pData);
+                PostMessage(GetParent(*this), WM_GITSTATUSCHANGED, 0, 0);
 
                 if (!activePath.empty() && !activepathmarked && !m_path.empty())
                 {
@@ -875,6 +876,7 @@ void CFileTree::HandleChangeNotifications()
     auto changedPaths = m_pathWatcher.GetChangedPaths();
     if (changedPaths.empty())
         return;
+    PostMessage(GetParent(*this), WM_GITSTATUSCHANGED, 0, 0);
     if (changedPaths.size() > 20)
     {
         // more than twenty new and/or deleted files: just
@@ -967,6 +969,49 @@ void CFileTree::HandleChangeNotifications()
     }
 }
 
+static std::wstring GitItemLabel(const FileTreeItem& item, const GitStatusMap* marks)
+{
+    auto label = CPathUtils::GetFileName(item.path);
+    if (marks && !item.maxDummy && !item.isDot)
+    {
+        auto it = marks->find(item.path);
+        if (it != marks->end())
+        {
+            label += L"  ";
+            label += item.isDir ? L'\u2022' : it->second.kind;
+        }
+    }
+    return label;
+}
+
+void CFileTree::UpdateGitLabels()
+{
+    RecurseTree(TreeView_GetRoot(*this), [&](HTREEITEM handle) {
+        const auto* item = GetFileTreeItem(*this, handle);
+        if (item && !item->isDot && !item->maxDummy)
+        {
+            auto label = GitItemLabel(*item, gitMarks);
+            TVITEM tv{};
+            tv.mask = TVIF_TEXT;
+            tv.hItem = handle;
+            tv.pszText = label.data();
+            TreeView_SetItem(*this, &tv);
+        }
+        return false;
+    });
+}
+
+GitDirectories CFileTree::GetGitDirectories() const
+{
+    GitDirectories dirs;
+    if (!m_path.empty())
+        dirs.insert(m_path);
+    for (const auto& [handle, data] : m_data)
+        if (data && !data->refreshPath.empty())
+            dirs.insert(data->refreshPath);
+    return dirs;
+}
+
 bool CFileTree::InsertItem(const FileTreeItem* item, HTREEITEM parent, HTREEITEM insertAfter, const std::wstring& activePath)
 {
     TVITEMEX       tvi    = {0};
@@ -975,7 +1020,7 @@ bool CFileTree::InsertItem(const FileTreeItem* item, HTREEITEM parent, HTREEITEM
 
     tvi.mask              = TVIF_TEXT | TVIF_IMAGE | TVIF_SELECTEDIMAGE | TVIF_PARAM | TVIF_CHILDREN;
 
-    const auto filename   = CPathUtils::GetFileName(item->path);
+    const auto filename   = GitItemLabel(*item, gitMarks);
     tvi.pszText           = const_cast<LPWSTR>(filename.c_str());
     tvi.cchTextMax        = static_cast<int>(filename.length());
     tvi.cChildren         = 0;

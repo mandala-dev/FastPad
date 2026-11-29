@@ -1153,6 +1153,17 @@ void CTabBar::DrawItem(const LPDRAWITEMSTRUCT lpDrawItemStruct, float fraction) 
     HFONT oldFont = nullptr;
     if (bSelected)
         oldFont = static_cast<HFONT>(SelectObject(lpDrawItemStruct->hDC, m_hBoldFont));
+    const auto mark = gitMarkForTab ? gitMarkForTab(lpDrawItemStruct->itemID) : GitMark{};
+    if (mark.kind)
+    {
+        RECT badge = rItem;
+        badge.left = (std::max)(badge.left, badge.right - CDPIAware::Instance().Scale(*this, 14));
+        rItem.right = badge.left;
+        auto dc = lpDrawItemStruct->hDC;
+        auto previous = SetTextColor(dc, mark.Color(CTheme::Instance().IsDarkTheme()));
+        DrawText(dc, &mark.kind, 1, &badge, DT_CENTER | DT_SINGLELINE | DT_VCENTER);
+        SetTextColor(dc, previous);
+    }
     ::DrawText(lpDrawItemStruct->hDC, buf, -1, &rItem, DT_SINGLELINE | DT_MODIFYSTRING | DT_END_ELLIPSIS | DT_NOPREFIX | DT_CENTER | DT_VCENTER);
     if (bSelected)
         SelectObject(lpDrawItemStruct->hDC, oldFont);

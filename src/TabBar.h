@@ -16,6 +16,8 @@
 //
 #pragma once
 #include "BaseWindow.h"
+#include "GitStatus.h"
+#include <functional>
 #include "DocumentManager.h"
 #include "AnimationManager.h"
 
@@ -73,6 +75,7 @@ constexpr int nbCtrlMax = 10;
 class CTabBar : public CWindow
 {
 public:
+    std::function<GitMark(int)> gitMarkForTab;
     CTabBar(HINSTANCE hInst);
     virtual ~CTabBar();
 

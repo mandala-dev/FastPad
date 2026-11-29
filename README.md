@@ -6,6 +6,7 @@ FastPad is a lightweight Windows text editor with a ribbon UI, forked from [BowP
 
 - Editor text uses non-antialiased font rendering.
 - Files in the workspace pane open with a single left-click.
+- With Git on your PATH, workspace files and tabs show status letters. A dot marks folders with changes. Hover over a file or tab to see whether its changes are staged or unstaged.
 - C and C++ syntax highlighting in dark mode uses a palette based on VS Code's Dark+ theme.
 - BowPad's detected line-ending format, based on the first newline in the file, determines what Enter inserts. FastPad ignores EditorConfig's `end_of_line` setting, so opening a file leaves its line endings intact and avoids marking it modified through automatic conversion.
 

@@ -93,6 +93,7 @@ constexpr int                 STATUSBAR_ZOOM                     = 11;
 constexpr char                URL_REG_EXPR[]                     = {"\\b[A-Za-z+]{3,9}://[A-Za-z0-9_\\-+~.:?&@=/%#,;{}()[\\]|*!\\\\]+\\b"};
 constexpr size_t              URL_REG_EXPR_LENGTH                = _countof(URL_REG_EXPR) - 1;
 
+constexpr int                 TIMER_GITSTATUS                    = 105;
 constexpr int                 TIMER_UPDATECHECK                  = 101;
 constexpr int                 TIMER_SELCHANGE                    = 102;
 constexpr int                 TIMER_CHECKLINES                   = 103;
@@ -769,6 +770,13 @@ LRESULT CALLBACK CMainWindow::WinMsgHandler(HWND hwnd, UINT uMsg, WPARAM wParam,
         }
         break;
 
+        case WM_GITSTATUSCHANGED:
+            m_gitRefreshNeeded = true;
+            return 0;
+        case WM_ACTIVATEAPP:
+            if (wParam)
+                m_gitRefreshNeeded = true;
+            break;
         case WM_SETFOCUS: // lParam HWND that is losing focus.
         {
             SetFocus(m_editor);
@@ -791,6 +799,9 @@ LRESULT CALLBACK CMainWindow::WinMsgHandler(HWND hwnd, UINT uMsg, WPARAM wParam,
                 CCommandHandler::Instance().OnTimer(static_cast<UINT>(wParam));
             switch (wParam)
             {
+                case TIMER_GITSTATUS:
+                    RefreshGitStatus();
+                    break;
                 case TIMER_UPDATECHECK:
                     KillTimer(*this, TIMER_UPDATECHECK);
                     CheckForOutsideChanges();
@@ -914,6 +925,7 @@ LRESULT CALLBACK CMainWindow::WinMsgHandler(HWND hwnd, UINT uMsg, WPARAM wParam,
             }
             break;
         case WM_DESTROY:
+            m_gitStopping = true;
             findReplaceFinish();
             regexCaptureFinish();
             g_pFramework->Destroy();
@@ -1255,6 +1267,39 @@ LRESULT CMainWindow::HandleEditorEvents(const NMHDR& nmHdr, WPARAM wParam, LPARA
     return 0;
 }
 
+void CMainWindow::RefreshGitStatus()
+{
+    if (m_gitJob.valid())
+    {
+        if (m_gitJob.wait_for(std::chrono::milliseconds(0)) != std::future_status::ready)
+            return;
+        auto result = m_gitJob.get();
+        if (result != m_gitMarks)
+        {
+            m_gitMarks.swap(result);
+            m_fileTree.UpdateGitLabels();
+            InvalidateRect(m_fileTree, nullptr, FALSE);
+            InvalidateRect(m_tabBar, nullptr, FALSE);
+        }
+    }
+    if (!m_gitRefreshNeeded && (GetForegroundWindow() != m_hwnd || GetTickCount64() - m_gitLastRefresh < 15000))
+        return;
+    auto dirs = m_fileTree.GetGitDirectories();
+    for (int i = 0; i < m_tabBar.GetItemCount(); ++i)
+    {
+        auto id = m_tabBar.GetIDFromIndex(i);
+        if (m_docManager.HasDocumentID(id))
+        {
+            auto parent = CPathUtils::GetParentDirectory(m_docManager.GetDocumentFromID(id).m_path);
+            if (!parent.empty())
+                dirs.insert(parent);
+        }
+    }
+    m_gitLastRefresh = GetTickCount64();
+    m_gitRefreshNeeded = false;
+    m_gitJob = std::async(std::launch::async, ReadGitStatus, std::move(dirs), std::cref(m_gitStopping));
+}
+
 LRESULT CMainWindow::HandleFileTreeEvents(const NMHDR& nmHdr, WPARAM /*wParam*/, LPARAM lParam)
 {
     LPNMTREEVIEW pNmTv = reinterpret_cast<LPNMTREEVIEWW>(lParam);
@@ -1301,7 +1346,26 @@ LRESULT CMainWindow::HandleFileTreeEvents(const NMHDR& nmHdr, WPARAM /*wParam*/,
         break;
         case NM_CUSTOMDRAW:
         {
-            if (CTheme::Instance().IsDarkTheme())
+            auto* draw = reinterpret_cast<LPNMTVCUSTOMDRAW>(lParam);
+            const bool dark = CTheme::Instance().IsDarkTheme();
+            if (draw->nmcd.dwDrawStage == CDDS_PREPAINT)
+                return CDRF_NOTIFYITEMDRAW;
+            if (draw->nmcd.dwDrawStage == CDDS_ITEMPREPAINT)
+            {
+                const auto* item = reinterpret_cast<const FileTreeItem*>(draw->nmcd.lItemlParam);
+                if (item && !item->isDot && !item->maxDummy)
+                {
+                    auto it = m_gitMarks.find(item->path);
+                    if (it != m_gitMarks.end() && !(draw->nmcd.uItemState & CDIS_SELECTED) && !CTheme::Instance().IsHighContrastMode())
+                    {
+                        draw->clrText = it->second.Color(dark);
+                        if (dark)
+                            draw->clrTextBk = CTheme::Instance().GetThemeColor(RGB(255, 255, 255), true);
+                        return CDRF_DODEFAULT;
+                    }
+                }
+            }
+            if (dark)
             {
                 LPNMTVCUSTOMDRAW lpNMCustomDraw = reinterpret_cast<LPNMTVCUSTOMDRAW>(lParam);
                 // only do custom drawing when in dark theme
@@ -1339,6 +1403,9 @@ LRESULT CMainWindow::HandleFileTreeEvents(const NMHDR& nmHdr, WPARAM /*wParam*/,
         {
             auto pInfoTip = reinterpret_cast<NMTVGETINFOTIPW*>(pNmTv);
             auto path     = m_fileTree.GetPathForItem(pInfoTip->hItem);
+            auto it = m_gitMarks.find(path);
+            if (it != m_gitMarks.end())
+                path += it->second.Tooltip();
             lstrcpyn(pInfoTip->pszText, path.c_str(), pInfoTip->cchTextMax);
         }
         break;
@@ -1673,7 +1740,19 @@ bool CMainWindow::Initialize()
     m_statusBar.SetHandlerFunc([](COLORREF clr) -> COLORREF {
         return CTheme::Instance().GetThemeColor(clr);
     });
+    m_fileTree.gitMarks = &m_gitMarks;
+    m_tabBar.gitMarkForTab = [this](int index) {
+        auto id = m_tabBar.GetIDFromIndex(index);
+        if (m_docManager.HasDocumentID(id))
+        {
+            auto it = m_gitMarks.find(m_docManager.GetDocumentFromID(id).m_path);
+            if (it != m_gitMarks.end())
+                return it->second;
+        }
+        return GitMark{};
+    };
     m_tabBar.Init(hResource, *this);
+    SetTimer(*this, TIMER_GITSTATUS, 450, nullptr);
     m_tablistBtn.Init(hResource, *this, reinterpret_cast<HMENU>(cmdTabListDropdownMenu));
     m_tablistBtn.SetText(L"\u25BC");
     m_newTabBtn.Init(hResource, *this, reinterpret_cast<HMENU>(cmdNew));
@@ -2050,6 +2129,7 @@ bool CMainWindow::SaveDoc(DocID docID, bool bSaveAs)
             m_fileTree.SetPath(CPathUtils::GetParentDirectory(doc.m_path), bSaveAs);
             ResizeChildWindows();
         }
+        m_gitRefreshNeeded = true;
         CCommandHandler::Instance().OnDocumentSave(docID, bSaveAs);
     }
     return true;
@@ -3313,8 +3393,9 @@ void CMainWindow::HandleGetDispInfo(int tab, LPNMTTDISPINFO lpNmtdi)
             if (m_docManager.HasDocumentID(docId))
             {
                 const auto& doc = m_docManager.GetDocumentFromID(docId);
-                m_tooltipBuffer = std::make_unique<wchar_t[]>(doc.m_path.size() + 1);
-                wcscpy_s(m_tooltipBuffer.get(), doc.m_path.size() + 1, doc.m_path.c_str());
+                auto tip = doc.m_path + m_tabBar.gitMarkForTab(tab).Tooltip();
+                m_tooltipBuffer = std::make_unique<wchar_t[]>(tip.size() + 1);
+                wcscpy_s(m_tooltipBuffer.get(), tip.size() + 1, tip.c_str());
                 lpNmtdi->lpszText = m_tooltipBuffer.get();
                 lpNmtdi->hinst    = nullptr;
             }
@@ -3880,6 +3961,7 @@ int CMainWindow::OpenFile(const std::wstring& file, unsigned int openFlags)
                 ResizeChildWindows();
             }
             UpdateTab(id);
+            m_gitRefreshNeeded = true;
             CCommandHandler::Instance().OnDocumentOpen(id);
         }
         else
