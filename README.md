@@ -2,7 +2,7 @@
 
 FastPad is a lightweight Windows text editor with a ribbon UI, forked from [BowPad 2.9.6](https://github.com/stefankueng/BowPad/tree/2.9.6) by Stefan Küng and contributors. FastPad is developed using OpenAI Codex.
 
-FastPad is independently maintained. Its Git history credits the BowPad developers whose work it builds on.
+FastPad is **independently maintained** by mandala-dev, which is responsible for FastPad releases and support. FastPad has no official affiliation with the BowPad project. Its Git history credits the BowPad developers whose work it builds on.
 
 ## Changes from BowPad 2.9.6
 
