@@ -83,42 +83,6 @@ void CEditorConfigHandler::ApplySettingsForPath(const std::wstring& path, CScint
                 // number
                 pScintilla->Scintilla().SetTabWidth(atoi(value));
             }
-            else if (strcmp(name, "end_of_line") == 0)
-            {
-                // lf / cr / crlf
-                if (strcmp(value, "lf") == 0)
-                {
-                    pScintilla->Scintilla().SetEOLMode(Scintilla::EndOfLine::Lf);
-                    if (doc.m_format != EOLFormat::Unix_Format)
-                    {
-                        doc.m_format = EOLFormat::Unix_Format;
-                        if (!doc.m_bIsReadonly && !doc.m_bIsWriteProtected)
-                            pScintilla->Scintilla().ConvertEOLs(Scintilla::EndOfLine::Lf);
-                    }
-                }
-                else if (strcmp(value, "cr") == 0)
-                {
-                    pScintilla->Scintilla().SetEOLMode(Scintilla::EndOfLine::Cr);
-                    if (doc.m_format != EOLFormat::Mac_Format)
-                    {
-                        doc.m_format = EOLFormat::Mac_Format;
-                        if (!doc.m_bIsReadonly && !doc.m_bIsWriteProtected)
-                            pScintilla->Scintilla().ConvertEOLs(Scintilla::EndOfLine::Cr);
-                    }
-                }
-                else if (strcmp(value, "crlf") == 0)
-                {
-                    pScintilla->Scintilla().SetEOLMode(Scintilla::EndOfLine::CrLf);
-                    if (doc.m_format != EOLFormat::Win_Format)
-                    {
-                        doc.m_format = EOLFormat::Win_Format;
-                        if (!doc.m_bIsReadonly && !doc.m_bIsWriteProtected)
-                            pScintilla->Scintilla().ConvertEOLs(Scintilla::EndOfLine::CrLf);
-                    }
-                }
-
-                //pScintilla->Scintilla().ConvertEOLs(eol);
-            }
             else if ((strcmp(name, "charset") == 0) && (!keepEncoding))
             {
                 // latin1 / utf-8 / utf-16be / utf-16le

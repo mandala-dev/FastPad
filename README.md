@@ -1,24 +1,22 @@
-# BowPad
-A simple and fast text editor with a ribbon UI
+# FastPad
 
-[![Build](https://github.com/stefankueng/BowPad/actions/workflows/msbuild.yml/badge.svg)](https://github.com/stefankueng/BowPad/actions/workflows/msbuild.yml)
+FastPad is a lightweight Windows text editor with a ribbon UI, forked from [BowPad 2.9.6](https://github.com/stefankueng/BowPad/tree/2.9.6) by Stefan Küng and contributors. FastPad is developed using OpenAI Codex.
 
+## Changes from BowPad 2.9.6
 
-A few notable features of BowPad:
+- Editor text uses non-antialiased font rendering.
+- Files in the workspace pane open with a single left-click.
+- C and C++ syntax highlighting in dark mode uses a palette based on VS Code's Dark+ theme.
+- BowPad's detected line-ending format, based on the first newline in the file, determines what Enter inserts. FastPad ignores EditorConfig's `end_of_line` setting, so opening a file leaves its line endings intact and avoids marking it modified through automatic conversion.
 
-- syntax highlighting for over 100 file types and languages
-- handling of many different encodings, including UTF-8, UTF-16 and even UTF-32
-- easy ribbon user interface
-- navigation hints in the vertical scrollbar
-- coloring of open tabs according to their path
-- can open files bigger than 2GB
-- extendable with [plugins](https://tools.stefankueng.com/BowPad_plugins.html) written in JScript or VBScript
+## Features inherited from BowPad
 
-[![BowPad with default color theme](https://github.com/stefankueng/tools/raw/main/www/source/img/bowpad/BowPadDefaultTheme-small.png)](https://github.com/stefankueng/tools/raw/main/www/source/img/bowpad/BowPadDefaultTheme.png)
-[![BowPad with dark color theme](https://github.com/stefankueng/tools/raw/main/www/source/img/bowpad/BowPadDarkTheme-small.png)](https://github.com/stefankueng/tools/raw/main/www/source/img/bowpad/BowPadDarkTheme.png)
+- Syntax highlighting for over 100 file types and languages
+- Support for UTF-8, UTF-16, UTF-32, and other encodings
+- Ribbon controls, scrollbar navigation hints, and tabs colored by file path
+- Support for files larger than 2 GB
+- Extensibility through [JScript and VBScript plugins](https://tools.stefankueng.com/BowPad_plugins.html)
 
-And before you ask: the name BowPad comes from the fact that it uses the ribbon user interface.
-Ribbon → **Bow**, Editor → Note**Pad**= **BowPad**.
-And of course we all know that [Bowties are cool!](https://www.doctorwho.tv/)
+## License
 
-Please visit the [homepage](https://tools.stefankueng.com/BowPad.html) of BowPad for more information.
+FastPad retains BowPad's GNU General Public License, version 3. See [LICENSE](LICENSE) for the full text.

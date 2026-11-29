@@ -1,4 +1,4 @@
-﻿// This file is part of BowPad.
+// This file is part of BowPad.
 //
 // Copyright (C) 2013-2025 - Stefan Kueng
 //
@@ -203,7 +203,7 @@ bool CScintillaWnd::Init(HINSTANCE hInst, HWND hParent, HWND hWndAttachTo)
     m_scintilla.SetWrapVisualFlags(Scintilla::WrapVisualFlag::None);
     m_scintilla.SetWrapMode(Scintilla::Wrap::None);
 
-    m_scintilla.SetFontQuality(Scintilla::FontQuality::QualityLcdOptimized);
+    m_scintilla.SetFontQuality(Scintilla::FontQuality::QualityNonAntialiased);
 
     m_scintilla.StyleSetVisible(STYLE_CONTROLCHAR, TRUE);
 
@@ -1025,11 +1025,56 @@ void CScintillaWnd::RestoreCurrentPos(const CPosData& pos)
     UpdateLineNumberWidth();
 }
 
+static COLORREF CppDarkForeground(int style, COLORREF fallback)
+{
+    // VS Code Dark+ colors for the token classes exposed by the C/C++ lexer.
+    switch (style)
+    {
+        case SCE_C_DEFAULT:
+        case SCE_C_IDENTIFIER:
+        case SCE_C_OPERATOR:
+            return RGB(0xD4, 0xD4, 0xD4);
+        case SCE_C_COMMENT:
+        case SCE_C_COMMENTLINE:
+        case SCE_C_COMMENTDOC:
+        case SCE_C_COMMENTLINEDOC:
+        case SCE_C_PREPROCESSORCOMMENT:
+        case SCE_C_PREPROCESSORCOMMENTDOC:
+        case SCE_C_TASKMARKER:
+            return RGB(0x6A, 0x99, 0x55);
+        case SCE_C_NUMBER:
+            return RGB(0xB5, 0xCE, 0xA8);
+        case SCE_C_WORD:
+            return RGB(0x56, 0x9C, 0xD6);
+        case SCE_C_PREPROCESSOR:
+            return RGB(0xC5, 0x86, 0xC0);
+        case SCE_C_STRING:
+        case SCE_C_CHARACTER:
+        case SCE_C_STRINGEOL:
+        case SCE_C_VERBATIM:
+        case SCE_C_STRINGRAW:
+        case SCE_C_TRIPLEVERBATIM:
+        case SCE_C_HASHQUOTEDSTRING:
+            return RGB(0xCE, 0x91, 0x78);
+        case SCE_C_ESCAPESEQUENCE:
+            return RGB(0xD7, 0xBA, 0x7D);
+        case SCE_C_WORD2:
+            return RGB(0x4E, 0xC9, 0xB0);
+        case SCE_C_GLOBALCLASS:
+        case SCE_C_USERLITERAL:
+            return RGB(0xDC, 0xDC, 0xAA);
+        default:
+            return fallback;
+    }
+}
+
 void CScintillaWnd::SetupLexerForLang(const std::string& lang)
 {
     const auto& lexerData = CLexStyles::Instance().GetLexerDataForLang(lang);
     const auto& keywords  = CLexStyles::Instance().GetKeywordsForLang(lang);
     const auto& theme     = CTheme::Instance();
+    const bool cppDarkTheme = lang == "C/C++" && lexerData.name == "cpp" &&
+                              theme.IsDarkTheme() && !theme.IsHighContrastMode();
 
     wchar_t     localeName[100];
     GetUserDefaultLocaleName(localeName, _countof(localeName));
@@ -1115,12 +1160,22 @@ void CScintillaWnd::SetupLexerForLang(const std::string& lang)
     }
     for (const auto& [styleId, styleData] : lexerData.styles)
     {
-        m_scintilla.StyleSetFore(styleId, theme.GetThemeColor(styleData.foregroundColor, true));
-        m_scintilla.StyleSetBack(styleId, theme.GetThemeColor(styleData.backgroundColor, true));
+        auto foreground = theme.GetThemeColor(styleData.foregroundColor, true);
+        auto background = theme.GetThemeColor(styleData.backgroundColor, true);
+        if (cppDarkTheme)
+        {
+            foreground = CppDarkForeground(styleId, foreground);
+            if (styleData.backgroundColor == RGB(255, 255, 255))
+                background = RGB(0x1E, 0x1E, 0x1E);
+        }
+        m_scintilla.StyleSetFore(styleId, foreground);
+        m_scintilla.StyleSetBack(styleId, background);
         if (styleId == 0)
         {
-            m_scintilla.StyleSetFore(STYLE_DEFAULT, theme.GetThemeColor(styleData.foregroundColor, true));
-            m_scintilla.StyleSetBack(STYLE_DEFAULT, theme.GetThemeColor(styleData.backgroundColor, true));
+            m_scintilla.StyleSetFore(STYLE_DEFAULT, foreground);
+            m_scintilla.StyleSetBack(STYLE_DEFAULT, background);
+            if (cppDarkTheme)
+                m_scintilla.StyleSetBack(STYLE_LINENUMBER, background);
         }
         if (!styleData.fontName.empty())
             m_scintilla.StyleSetFont(styleId, CUnicodeUtils::StdGetUTF8(styleData.fontName).c_str());

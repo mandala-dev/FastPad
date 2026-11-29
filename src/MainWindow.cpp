@@ -1272,12 +1272,13 @@ LRESULT CMainWindow::HandleFileTreeEvents(const NMHDR& nmHdr, WPARAM /*wParam*/,
             }
         }
         break;
+        case NM_CLICK:
         case NM_DBLCLK:
         {
             bool isDir = false;
             bool isDot = false;
             auto path  = m_fileTree.GetPathForHitItem(&isDir, &isDot);
-            if (!path.empty())
+            if (!path.empty() && (isDir ? nmHdr.code == NM_DBLCLK : nmHdr.code == NM_CLICK))
             {
                 HandleTreePath(path, isDir, isDot);
                 PostMessage(*this, WM_SETFOCUS, TRUE, 0);

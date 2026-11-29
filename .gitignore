@@ -26,3 +26,19 @@
 /src/Setup/CustomActions/CustomActions.vcxproj.user
 /src/Setup/ARM64
 /ext/compact_enc_det.vcxproj.user
+
+# Visual Studio and local build products
+*.vcxproj.user
+*.sln.DotSettings.user
+*.suo
+*.VC.db
+*.VC.opendb
+*.aps
+*.log
+/src/Setup/Win32/
+/src/Setup/CustomActions/Win32/
+/src/Setup/CustomActions/x64/
+/src/Setup/CustomActions/ARM64/
+
+# Local publishing helper
+/publish-fastpad.bat
