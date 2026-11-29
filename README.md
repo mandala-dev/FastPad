@@ -4,13 +4,22 @@ FastPad is a lightweight Windows text editor with a ribbon UI, forked from [BowP
 
 ## Changes from BowPad 2.9.6
 
-- Dark is the default theme.
-- Editor text is unsmoothed by default. Use **Other > View > Font smoothing** to toggle smoothing.
-- Files in the workspace pane open with a single left-click.
-- Drop a folder on the workspace pane to browse it, or on the editor to open its files. FastPad asks before opening more than 20 files. Subfolders are left for browsing.
-- With Git on your PATH, workspace files and tabs show status letters. A dot marks folders with changes. Hover over a file or tab to see whether its changes are staged or unstaged.
+### Appearance
+
+- FastPad starts in the Dark theme on first launch and remembers your selection. Choose **Other > Theme > System** to follow the Windows theme.
+- Editor text is unsmoothed by default. The **Other > View > Font smoothing** checkbox takes effect immediately and keeps its setting across restarts.
 - C and C++ syntax highlighting in dark mode uses a palette based on VS Code's Dark+ theme.
-- BowPad's detected line-ending format, based on the first newline in the file, determines what Enter inserts. FastPad ignores EditorConfig's `end_of_line` setting, so opening a file leaves its line endings intact and avoids marking it modified through automatic conversion.
+- FastPad has its own application, document, and administrator icons. Windows groups FastPad windows separately from BowPad on the taskbar.
+
+### Workspace and Git
+
+- Open a file with a single left-click in the workspace pane.
+- Drop a folder on the workspace pane to browse it without opening any files. Drop it on the editor to open the files directly inside it. If more than 20 files would open, FastPad asks for confirmation and points you to the workspace pane.
+- With Git on your PATH, workspace files and open tabs show status markers such as `M` for modified, `A` for added, `?` for untracked, and `!` for conflicts. A dot marks folders that contain changes. Hover over a file or tab for details, including whether changes are staged or unstaged.
+
+### Line endings
+
+- FastPad uses the first newline in an existing file to decide what Enter inserts. Opening the file preserves its line endings, even when EditorConfig specifies a different `end_of_line`, so that mismatch alone won't mark the file as modified.
 
 ## Features inherited from BowPad
 
