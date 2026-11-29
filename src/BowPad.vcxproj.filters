@@ -228,9 +228,6 @@
     <ClInclude Include="Theme.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="Commands\CmdRandom.h">
-      <Filter>Commands</Filter>
-    </ClInclude>
     <ClInclude Include="..\ext\sktoolslib\DirFileEnum.h">
       <Filter>sktoolslib</Filter>
     </ClInclude>
@@ -307,9 +304,6 @@
       <Filter>Commands</Filter>
     </ClInclude>
     <ClInclude Include="Commands\CmdSort.h">
-      <Filter>Commands</Filter>
-    </ClInclude>
-    <ClInclude Include="Commands\CmdSummary.h">
       <Filter>Commands</Filter>
     </ClInclude>
     <ClInclude Include="Commands\CmdLineNumbers.h">
@@ -626,9 +620,6 @@
     <ClCompile Include="Commands\CmdSession.cpp">
       <Filter>Commands</Filter>
     </ClCompile>
-    <ClCompile Include="Commands\CmdRandom.cpp">
-      <Filter>Commands</Filter>
-    </ClCompile>
     <ClCompile Include="Commands\CmdNewCopy.cpp">
       <Filter>Commands</Filter>
     </ClCompile>
@@ -654,9 +645,6 @@
       <Filter>Commands</Filter>
     </ClCompile>
     <ClCompile Include="Commands\CmdFont.cpp">
-      <Filter>Commands</Filter>
-    </ClCompile>
-    <ClCompile Include="Commands\CmdSummary.cpp">
       <Filter>Commands</Filter>
     </ClCompile>
     <ClCompile Include="FileTree.cpp">

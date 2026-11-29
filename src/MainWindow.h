@@ -271,6 +271,7 @@ private:
     HICON                                          hEditorconfigActive;
     HICON                                          hEditorconfigInactive;
 
+    std::map<UINT, std::vector<std::pair<PROPERTYKEY, std::wstring>>> m_ribbonTranslations;
     std::map<int, IUIImagePtr>                     m_win7PNGWorkaroundData;
 
     LONG                                           m_cRef;

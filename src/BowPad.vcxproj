@@ -422,7 +422,6 @@
     <ClInclude Include="Commands\CmdPluginsConfig.h" />
     <ClInclude Include="Commands\CmdPrevNext.h" />
     <ClInclude Include="Commands\CmdPrint.h" />
-    <ClInclude Include="Commands\CmdRandom.h" />
     <ClInclude Include="Commands\CmdRegexCapture.h" />
     <ClInclude Include="Commands\CmdScripts.h" />
     <ClInclude Include="Commands\CmdSelectTab.h" />
@@ -430,7 +429,6 @@
     <ClInclude Include="Commands\CmdSort.h" />
     <ClInclude Include="Commands\CmdSpellcheck.h" />
     <ClInclude Include="Commands\CmdStyleConfigurator.h" />
-    <ClInclude Include="Commands\CmdSummary.h" />
     <ClInclude Include="Commands\cmdTabList.h" />
     <ClInclude Include="Commands\CmdTail.h" />
     <ClInclude Include="Commands\CmdUndo.h" />
@@ -557,7 +555,6 @@
     <ClCompile Include="Commands\CmdPluginsConfig.cpp" />
     <ClCompile Include="Commands\CmdPrevNext.cpp" />
     <ClCompile Include="Commands\CmdPrint.cpp" />
-    <ClCompile Include="Commands\CmdRandom.cpp" />
     <ClCompile Include="Commands\CmdRegexCapture.cpp" />
     <ClCompile Include="Commands\CmdScripts.cpp" />
     <ClCompile Include="Commands\CmdSelectTab.cpp" />
@@ -565,7 +562,6 @@
     <ClCompile Include="Commands\CmdSort.cpp" />
     <ClCompile Include="Commands\CmdSpellcheck.cpp" />
     <ClCompile Include="Commands\CmdStyleConfigurator.cpp" />
-    <ClCompile Include="Commands\CmdSummary.cpp" />
     <ClCompile Include="Commands\cmdTabList.cpp" />
     <ClCompile Include="Commands\CmdTail.cpp" />
     <ClCompile Include="Commands\CmdWhiteSpace.cpp" />

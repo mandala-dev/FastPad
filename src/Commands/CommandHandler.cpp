@@ -49,7 +49,6 @@
 #include "CmdPluginsConfig.h"
 #include "CmdPrevNext.h"
 #include "CmdPrint.h"
-#include "CmdRandom.h"
 #include "CmdRegexCapture.h"
 #include "CmdScripts.h"
 #include "CmdSelectTab.h"
@@ -57,7 +56,6 @@
 #include "CmdSort.h"
 #include "CmdSpellcheck.h"
 #include "CmdStyleConfigurator.h"
-#include "CmdSummary.h"
 #include "CmdTabList.h"
 #include "CmdTail.h"
 #include "CmdUndo.h"
@@ -118,7 +116,6 @@ void CCommandHandler::Init(void* obj)
     Add<CCmdSaveAs>(obj);
     Add<CCmdReload>(obj);
     Add<CCmdWriteProtect>(obj);
-    Add<CCmdSummary>(obj);
     Add<CCmdFileDelete>(obj);
     Add<CCmdPrint>(obj);
     Add<CCmdPrintNow>(obj);
@@ -237,13 +234,10 @@ void CCommandHandler::Init(void* obj)
     Add<CCmdSpellCheckUpper>(obj);
 
     Add<CCmdLaunchEdge>(obj);
-    Add<CCmdLaunchIe>(obj);
     Add<CCmdLaunchFirefox>(obj);
     Add<CCmdLaunchChrome>(obj);
-    Add<CCmdLaunchSafari>(obj);
     Add<CCmdLaunchOpera>(obj);
     Add<CCmdLaunchSearch>(obj);
-    Add<CCmdLaunchWikipedia>(obj);
     Add<CCmdLaunchConsole>(obj);
     Add<CCmdLaunchExplorer>(obj);
     Add<CCmdPlugins>(obj);
@@ -258,7 +252,6 @@ void CCommandHandler::Init(void* obj)
     Add<CCmdRegisterWin11ContextMenu>(obj);
     Add<CCmdUnRegisterWin11ContextMenu>(obj);
 
-    Add<CCmdRandom>(obj);
 
     InsertPlugins(obj);
 }

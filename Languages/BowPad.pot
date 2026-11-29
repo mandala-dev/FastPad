@@ -56,10 +56,6 @@ msgstr ""
 msgid "&Capture"
 msgstr ""
 
-#. Resource IDs: (1)
-msgid "&Close"
-msgstr ""
-
 #. Resource IDs: (60066)
 msgid "&Close Tab"
 msgstr ""
@@ -756,10 +752,6 @@ msgstr ""
 msgid "Do&n't save"
 msgstr ""
 
-#. Resource IDs: (60570)
-msgid "Document Summary"
-msgstr ""
-
 #. Resource IDs: (116)
 msgid "Document modified"
 msgstr ""
@@ -1088,11 +1080,6 @@ msgstr ""
 msgid "Frame for current line"
 msgstr ""
 
-#. Resource IDs: (203)
-#, c-format
-msgid "Full file path:\r\n%s\r\n\r\nWord count: %ld\r\nLines: %ld\r\nEmpty lines: %ld\r\nParagraphs: %ld\r\n"
-msgstr ""
-
 #. Resource IDs: (1010, 60503, 60505)
 msgid "Functions"
 msgstr ""
@@ -1278,20 +1265,8 @@ msgstr ""
 msgid "Launch in Google Chrome"
 msgstr ""
 
-#. Resource IDs: (60418)
-msgid "Launch in IE"
-msgstr ""
-
-#. Resource IDs: (60419)
-msgid "Launch in Internet Explorer"
-msgstr ""
-
 #. Resource IDs: (60434, 60435)
 msgid "Launch in Opera"
-msgstr ""
-
-#. Resource IDs: (60430, 60431)
-msgid "Launch in Safari"
 msgstr ""
 
 #. Resource IDs: (176)
@@ -1670,10 +1645,6 @@ msgstr ""
 msgid "Opens the current file in Microsoft Edge browser"
 msgstr ""
 
-#. Resource IDs: (60420)
-msgid "Opens the current file in Microsoft Internet Explorer"
-msgstr ""
-
 #. Resource IDs: (60424)
 msgid "Opens the current file in the Firefox browser"
 msgstr ""
@@ -1684,14 +1655,6 @@ msgstr ""
 
 #. Resource IDs: (60436)
 msgid "Opens the current file in the Opera browser"
-msgstr ""
-
-#. Resource IDs: (60432)
-msgid "Opens the current file in the Safari browser"
-msgstr ""
-
-#. Resource IDs: (60452)
-msgid "Opens the default browser to search Wikipedia for the selected text"
 msgstr ""
 
 #. Resource IDs: (60448)
@@ -1986,10 +1949,6 @@ msgstr ""
 msgid "Search Web"
 msgstr ""
 
-#. Resource IDs: (60450, 60451)
-msgid "Search Wikipedia"
-msgstr ""
-
 #. Resource IDs: (60184)
 msgid "Search and/or replace text in documents/tabs"
 msgstr ""
@@ -2137,10 +2096,6 @@ msgstr ""
 msgid "Shows or hides the file tree"
 msgstr ""
 
-#. Resource IDs: (60571)
-msgid "Shows statistics about the current document"
-msgstr ""
-
 #. Resource IDs: (60531)
 msgid "Shows the Windows Explorer file properties dialog for the current file"
 msgstr ""
@@ -2219,10 +2174,6 @@ msgstr ""
 
 #. Resource IDs: (1012)
 msgid "Sub Folders"
-msgstr ""
-
-#. Resource IDs: (156, 60569)
-msgid "Summary"
 msgstr ""
 
 #. Resource IDs: (60400)

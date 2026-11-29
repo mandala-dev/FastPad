@@ -546,10 +546,9 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
         <Image>res/EdgeL.png</Image>
       </Command.LargeImages>
     </Command>
-    <Command Name="cmdLaunchIE" LabelTitle="Launch in IE" TooltipTitle="Launch in Internet Explorer" TooltipDescription="Opens the current file in Microsoft Internet Explorer">
-      <Command.LargeImages>
-        <Image>res/IEL.png</Image>
-      </Command.LargeImages>
+    <!-- Retired slot 106. Preserve the four resource IDs used by language packs. -->
+    <Command Name="reserved106" Id="106" LabelTitle=" " TooltipTitle=" " TooltipDescription=" ">
+      <Command.LargeImages><Image>res/SaveAllL.png</Image></Command.LargeImages>
     </Command>
     <Command Name="cmdLaunchFirefox" LabelTitle="Launch in Firefox" TooltipTitle="Launch in Firefox" TooltipDescription="Opens the current file in the Firefox browser">
       <Command.LargeImages>
@@ -561,10 +560,9 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
         <Image>res/ChromeL.png</Image>
       </Command.LargeImages>
     </Command>
-    <Command Name="cmdLaunchSafari" LabelTitle="Launch in Safari" TooltipTitle="Launch in Safari" TooltipDescription="Opens the current file in the Safari browser">
-      <Command.LargeImages>
-        <Image>res/SafariL.png</Image>
-      </Command.LargeImages>
+    <!-- Retired slot 109. Preserve the four resource IDs used by language packs. -->
+    <Command Name="reserved109" Id="109" LabelTitle=" " TooltipTitle=" " TooltipDescription=" ">
+      <Command.LargeImages><Image>res/SaveAllL.png</Image></Command.LargeImages>
     </Command>
     <Command Name="cmdLaunchOpera" LabelTitle="Launch in Opera" TooltipTitle="Launch in Opera" TooltipDescription="Opens the current file in the Opera browser">
       <Command.LargeImages>
@@ -586,10 +584,9 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
         <Image>res/WorldL.png</Image>
       </Command.LargeImages>
     </Command>
-    <Command Name="cmdLaunchWikipedia" LabelTitle="Search Wikipedia" TooltipTitle="Search Wikipedia" TooltipDescription="Opens the default browser to search Wikipedia for the selected text">
-      <Command.LargeImages>
-        <Image>res/WikipediaL.png</Image>
-      </Command.LargeImages>
+    <!-- Retired slot 114. Preserve the four resource IDs used by language packs. -->
+    <Command Name="reserved114" Id="114" LabelTitle=" " TooltipTitle=" " TooltipDescription=" ">
+      <Command.LargeImages><Image>res/SaveAllL.png</Image></Command.LargeImages>
     </Command>
     <Command Name="cmdLaunchCustom0" TooltipTitle="Custom Command 0" TooltipDescription="runs the custom command 0">
       <Command.LargeImages>
@@ -754,10 +751,9 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
       </Command.LargeImages>
     </Command>
     <Command Name="cmdTabListDropdownMenu"/>
-    <Command Name="cmdSummary" LabelTitle="Summary" TooltipTitle="Document Summary" TooltipDescription="Shows statistics about the current document">
-      <Command.LargeImages>
-        <Image>res/SummaryL.png</Image>
-      </Command.LargeImages>
+    <!-- Retired slot 148. Preserve the four resource IDs used by language packs. -->
+    <Command Name="reserved148" Id="148" LabelTitle=" " TooltipTitle=" " TooltipDescription=" ">
+      <Command.LargeImages><Image>res/SaveAllL.png</Image></Command.LargeImages>
     </Command>
 
     <Command Name="cmdFoldGroup" LabelTitle="Folding">
@@ -866,7 +862,7 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
     <Command Name="cmdZoomOut" Id="10003" />
     <Command Name="cmdAbout" Id="10004" />
     <Command Name="cmdGotoBrace" Id="10005" />
-    <Command Name="cmdRandom" Id="10006" />
+    <!-- 10006 was Open Random File. Leave this ID unused. -->
     <Command Name="cmdCutPlain" Id="10007">
       <Command.SmallImages>
         <Image>res/Cut.png</Image>
@@ -969,7 +965,6 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
               <Button CommandName="cmdPageSetup" />
               <Button CommandName="cmdPrint" />
             </DropDownButton>
-            <Button CommandName="cmdSummary" />
           </MenuGroup>
           <MenuGroup>
             <Button CommandName="cmdReload" />
@@ -1105,13 +1100,10 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
                 <Button CommandName="cmdLaunchEdge"/>
                 <Button CommandName="cmdLaunchFirefox"/>
                 <Button CommandName="cmdLaunchChrome"/>
-                <Button CommandName="cmdLaunchSafari"/>
                 <Button CommandName="cmdLaunchOpera"/>
-                <Button CommandName="cmdLaunchIE"/>
               </MenuGroup>
               <MenuGroup>
                 <Button CommandName="cmdLaunchSearch"/>
-                <Button CommandName="cmdLaunchWikipedia"/>
               </MenuGroup>
               <MenuGroup>
                 <Button CommandName="cmdLaunchExplorer"/>
@@ -1522,7 +1514,6 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
           </MenuGroup>
           <MenuGroup>
             <Button CommandName="cmdLaunchSearch"/>
-            <Button CommandName="cmdLaunchWikipedia"/>
           </MenuGroup>
           <MenuGroup>
             <Button CommandName="cmdUppercase" />
@@ -1590,7 +1581,6 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
           </MenuGroup>
           <MenuGroup>
             <Button CommandName="cmdLaunchSearch"/>
-            <Button CommandName="cmdLaunchWikipedia"/>
           </MenuGroup>
           <MenuGroup>
             <Button CommandName="cmdUppercase" />

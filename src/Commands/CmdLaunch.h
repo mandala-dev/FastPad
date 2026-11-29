@@ -108,19 +108,6 @@ public:
     }
 };
 
-class CCmdLaunchIe : public LaunchBase
-{
-public:
-    CCmdLaunchIe(void* obj)
-        : LaunchBase(obj)
-    {
-    }
-    ~CCmdLaunchIe() override = default;
-
-    bool Execute() override { return Launch(L"iexplore \"$(TAB_PATH)\""); }
-    UINT GetCmdId() override { return cmdLaunchIE; }
-};
-
 class CCmdLaunchFirefox : public LaunchBase
 {
 public:
@@ -147,19 +134,6 @@ public:
     UINT GetCmdId() override { return cmdLaunchChrome; }
 };
 
-class CCmdLaunchSafari : public LaunchBase
-{
-public:
-    CCmdLaunchSafari(void* obj)
-        : LaunchBase(obj)
-    {
-    }
-    ~CCmdLaunchSafari() override = default;
-
-    bool Execute() override { return Launch(L"safari \"$(TAB_PATH)\""); }
-    UINT GetCmdId() override { return cmdLaunchSafari; }
-};
-
 class CCmdLaunchOpera : public LaunchBase
 {
 public:
@@ -184,19 +158,6 @@ public:
 
     bool Execute() override;
     UINT GetCmdId() override { return cmdLaunchSearch; }
-};
-
-class CCmdLaunchWikipedia : public LaunchBase
-{
-public:
-    CCmdLaunchWikipedia(void* obj)
-        : LaunchBase(obj)
-    {
-    }
-    ~CCmdLaunchWikipedia() override = default;
-
-    bool Execute() override { return Launch(L"http://en.wikipedia.org/wiki/Special:Search?search=$(SEL_TEXT_ESCAPED)"); }
-    UINT GetCmdId() override { return cmdLaunchWikipedia; }
 };
 
 class CCmdLaunchConsole : public LaunchBase

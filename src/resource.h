@@ -88,7 +88,6 @@
 #define IDI_ICON2                       155
 #define IDI_BOWPAD_DOC                  155
 #define IDS_REGEX_OK                    156
-#define IDD_SUMMARY                     156
 #define IDS_REGEX_NOTOK                 157
 #define IDC_DRAG_COPYFILE               157
 #define IDS_FINDALL                     158
@@ -140,7 +139,6 @@
 #define IDS_CREATE_CORRESPONDING_FILE   201
 #define IDS_CREATE_CORRESPONDING_FILE_CATEGORY 202
 #define IDD_SORTDLG                     203
-#define IDS_SUMMARY                     203
 #define IDS_ASCENDING                   204
 #define IDS_DESCENDING                  205
 #define IDS_STATUSTTTABSPACES           206
@@ -278,7 +276,6 @@
 #define IDC_LINE                        1022
 #define IDC_WEBSEARCHCMD                1022
 #define IDC_DESC                        1022
-#define IDC_SUMMARY                     1022
 #define IDC_LINEINFO                    1024
 #define IDC_VERSIONLABEL                1025
 #define IDC_WEBLINK                     1026

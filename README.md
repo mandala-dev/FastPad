@@ -4,6 +4,12 @@ FastPad is a lightweight Windows text editor with a ribbon UI, forked from [BowP
 
 FastPad is **independently maintained** by mandala-dev, which is responsible for FastPad releases and support. FastPad has no official affiliation with the BowPad project. Its Git history credits the BowPad developers whose work it builds on.
 
+## Rationale
+
+FastPad is built primarily for **reviewing files created or changed by coding agents** such as Codex, Claude Code, or Cursor. When an agent edits several files at once, the workspace shows which files changed. A single click opens each file so you can read the surrounding code and make corrections.
+
+For projects hosted on **GitHub**, that review starts in your local checkout. FastPad reads Git status and marks files in the workspace and on open tabs, so you can see what still needs review before you commit, push, or open a pull request on GitHub.
+
 ## Changes from BowPad 2.9.6
 
 ### Appearance
@@ -23,10 +29,15 @@ FastPad is **independently maintained** by mandala-dev, which is responsible for
 
 - FastPad uses the first newline in an existing file to decide what Enter inserts. Opening the file preserves its line endings, even when EditorConfig specifies a different `end_of_line`, so that mismatch alone won't mark the file as modified.
 
+### Removed commands
+
+FastPad has removed Open Random File, Document Summary, the Internet Explorer and Safari launch commands, and Search Wikipedia. The Run menu still offers general web search.
+
 ## Features inherited from BowPad
 
 - Syntax highlighting for over 100 file types and languages
 - Support for UTF-8, UTF-16, UTF-32, and other encodings
+- Built-in regular expression reference, available from the **(?)** link in Find/Replace
 - Ribbon controls, scrollbar navigation hints, and tabs colored by file path
 - Support for files larger than 2 GB
 - Extensibility through [JScript and VBScript plugins](https://tools.stefankueng.com/BowPad_plugins.html)

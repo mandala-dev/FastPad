@@ -511,6 +511,16 @@ STDMETHODIMP CMainWindow::UpdateProperty(
             }
         }
     }
+    if (hr == E_NOTIMPL)
+    {
+        const auto it = m_ribbonTranslations.find(nCmdID);
+        if (it != m_ribbonTranslations.end())
+        {
+            for (const auto& [property, text] : it->second)
+                if (property == key)
+                    return InitPropVariantFromString(text.c_str(), pPropVarNewValue);
+        }
+    }
     if ((hrImg != E_NOTIMPL) && FAILED(hr))
         return hrImg;
     return hr;
@@ -1893,9 +1903,39 @@ bool CMainWindow::CreateRibbon()
     // Finally, we load the binary markup.  This will initiate callbacks to the IUIApplication object
     // that was provided to the framework earlier, allowing command handlers to be bound to individual
     // commands.
-    hr = g_pFramework->LoadUI(g_hRes, L"BOWPAD_RIBBON");
+    // Language packs also contain BowPad's older ribbon layout.
+    // Use FastPad's layout and take translated text from the language pack.
+    hr = g_pFramework->LoadUI(g_hInst, L"BOWPAD_RIBBON");
     if (CAppUtils::FailedShowMessage(hr))
         return false;
+    if (g_hRes != g_hInst)
+    {
+        const auto& symbols = CKeyboardShortcutHandler::Instance().GetResourceData();
+        static const std::pair<std::wstring_view, PROPERTYKEY> properties[] = {
+            {L"_LabelTitle_RESID", UI_PKEY_Label},
+            {L"_LabelDescription_RESID", UI_PKEY_LabelDescription},
+            {L"_TooltipTitle_RESID", UI_PKEY_TooltipTitle},
+            {L"_TooltipDescription_RESID", UI_PKEY_TooltipDescription},
+            {L"_Keytip_RESID", UI_PKEY_Keytip},
+        };
+        for (const auto& [name, resourceId] : symbols)
+        {
+            for (const auto& [suffix, key] : properties)
+            {
+                if (!name.ends_with(suffix))
+                    continue;
+                auto command = symbols.find(name.substr(0, name.size() - suffix.size()));
+                if (command == symbols.end())
+                    continue;
+                auto label = LoadResourceWString(g_hRes, resourceId);
+                if (label.empty())
+                    continue;
+                m_ribbonTranslations[command->second].emplace_back(key, std::move(label));
+                g_pFramework->InvalidateUICommand(command->second, UI_INVALIDATIONS_PROPERTY, &key);
+            }
+        }
+        g_pFramework->FlushPendingInvalidations();
+    }
     return true;
 }
 
