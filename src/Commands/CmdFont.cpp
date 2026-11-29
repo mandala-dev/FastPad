@@ -21,6 +21,22 @@
 #include "AppUtils.h"
 #include "UnicodeUtils.h"
 
+bool CCmdFontSmoothing::Execute()
+{
+    const bool enable = GetEditorFontQuality() == Scintilla::FontQuality::QualityNonAntialiased;
+    CIniSettings::Instance().SetInt64(L"View", L"FontSmoothing", enable);
+    Scintilla().SetFontQuality(GetEditorFontQuality());
+    InvalidateUICommand(UI_INVALIDATIONS_PROPERTY, &UI_PKEY_BooleanValue);
+    return true;
+}
+
+HRESULT CCmdFontSmoothing::IUICommandHandlerUpdateProperty(REFPROPERTYKEY key, const PROPVARIANT*, PROPVARIANT* value)
+{
+    if (key == UI_PKEY_BooleanValue)
+        return UIInitPropertyFromBoolean(key, GetEditorFontQuality() != Scintilla::FontQuality::QualityNonAntialiased, value);
+    return E_NOTIMPL;
+}
+
 CCmdFont::CCmdFont(void* obj)
     : ICommand(obj)
     , m_bBold(false)

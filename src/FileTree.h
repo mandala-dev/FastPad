@@ -79,7 +79,7 @@ protected:
     HTREEITEM   RecurseTree(HTREEITEM hItem, ItemHandler handler);
     HTREEITEM   GetItemForPath(const std::wstring& expandpath);
     void        RefreshThread(HTREEITEM refreshRoot, const std::wstring& refreshPath, bool expanding);
-    void        MarkActiveDocument(bool ensureVisible);
+    void        MarkActiveDocument(bool ensureVisible, bool followDocument);
     void        SetActiveItem(HTREEITEM hItem);
     static bool PathIsChild(const std::wstring& parent, const std::wstring& child);
     void        HandleChangeNotifications();

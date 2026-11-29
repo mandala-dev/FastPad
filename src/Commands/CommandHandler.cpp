@@ -188,6 +188,7 @@ void CCommandHandler::Init(void* obj)
 
     Add<CCmdVerticalEdge>(obj);
     Add<CCmdFont>(obj);
+    Add<CCmdFontSmoothing>(obj);
 
     Add<CCmdComment>(obj);
     Add<CCmdUnComment>(obj);

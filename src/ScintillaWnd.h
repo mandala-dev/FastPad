@@ -28,6 +28,8 @@
 #include <array>
 #include <vector>
 
+Scintilla::FontQuality GetEditorFontQuality();
+
 class CPosData;
 
 #define INDIC_SELECTION_MARK   (INDIC_CONTAINER + 1)

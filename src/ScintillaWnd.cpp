@@ -122,6 +122,13 @@ CScintillaWnd::~CScintillaWnd()
     }
 }
 
+Scintilla::FontQuality GetEditorFontQuality()
+{
+    return CIniSettings::Instance().GetInt64(L"View", L"FontSmoothing", 0)
+               ? Scintilla::FontQuality::QualityLcdOptimized
+               : Scintilla::FontQuality::QualityNonAntialiased;
+}
+
 bool CScintillaWnd::Init(HINSTANCE hInst, HWND hParent, HWND hWndAttachTo)
 {
     if (!g_scintillaInitialized)
@@ -203,7 +210,7 @@ bool CScintillaWnd::Init(HINSTANCE hInst, HWND hParent, HWND hWndAttachTo)
     m_scintilla.SetWrapVisualFlags(Scintilla::WrapVisualFlag::None);
     m_scintilla.SetWrapMode(Scintilla::Wrap::None);
 
-    m_scintilla.SetFontQuality(Scintilla::FontQuality::QualityNonAntialiased);
+    m_scintilla.SetFontQuality(GetEditorFontQuality());
 
     m_scintilla.StyleSetVisible(STYLE_CONTROLCHAR, TRUE);
 
@@ -292,6 +299,8 @@ LRESULT CALLBACK CScintillaWnd::WinMsgHandler(HWND hwnd, UINT uMsg, WPARAM wPara
     NMHDR* hdr = reinterpret_cast<NMHDR*>(lParam);
     switch (uMsg)
     {
+        case WM_DROPFILES:
+            return SendMessage(GetParent(hwnd), WM_EDITORFILEDROP, wParam, 0);
         case WM_ERASEBKGND:
         {
             // only erase the background during startup:

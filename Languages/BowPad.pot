@@ -923,6 +923,10 @@ msgstr ""
 msgid "Failed to save the file '%s'.\r\n\r\nThe error message is:\r\n%s"
 msgstr ""
 
+#. Resource IDs: (286)
+msgid "FastPad"
+msgstr ""
+
 #. Resource IDs: (137)
 msgid "Fetch remote languages..."
 msgstr ""
@@ -1068,6 +1072,10 @@ msgstr ""
 
 #. Resource IDs: (60537, 65535)
 msgid "Font"
+msgstr ""
+
+#. Resource IDs: (60688)
+msgid "Font smoothing"
 msgstr ""
 
 #. Resource IDs: (199)
@@ -1584,6 +1592,11 @@ msgstr ""
 
 #. Resource IDs: (60631, 60632)
 msgid "Only comments"
+msgstr ""
+
+#. Resource IDs: (285)
+#, c-format
+msgid "Open %llu files in the editor?\n\nDrop the folder on the workspace pane to browse it without opening any files."
 msgstr ""
 
 #. Resource IDs: (60442, 60443)
@@ -2138,6 +2151,10 @@ msgstr ""
 
 #. Resource IDs: (60567)
 msgid "Shows the list of all opened tabs."
+msgstr ""
+
+#. Resource IDs: (60689)
+msgid "Smooth the edges of editor text"
 msgstr ""
 
 #. Resource IDs: (1130)

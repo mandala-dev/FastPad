@@ -24,7 +24,7 @@
 CCmdThemeBase::CCmdThemeBase(void* obj)
     : ICommand(obj)
 {
-    auto theme = static_cast<Theme>(CIniSettings::Instance().GetInt64(L"View", L"darktheme", 0));
+    auto theme = CTheme::GetConfiguredTheme();
     CTheme::Instance().SetTheme(theme);
 }
 

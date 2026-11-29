@@ -410,7 +410,7 @@ LRESULT CALLBACK CFileTree::WinMsgHandler(HWND hwnd, UINT uMsg, WPARAM wParam, L
                 pData = nullptr;
             }
         }
-            MarkActiveDocument(wParam == 0);
+            MarkActiveDocument(wParam == 0, false);
             break;
         case WM_TIMER:
             HandleChangeNotifications();
@@ -783,11 +783,11 @@ void CFileTree::TabNotify(TBHDR* ptbhdr)
         if (m_nBlockRefresh)
             return;
         m_bBlockExpansion = false;
-        MarkActiveDocument(true);
+        MarkActiveDocument(true, true);
     }
 }
 
-void CFileTree::MarkActiveDocument(bool ensureVisible)
+void CFileTree::MarkActiveDocument(bool ensureVisible, bool followDocument)
 {
     InvalidateUICommand(cmdFileTree, UI_INVALIDATIONS_PROPERTY, &UI_PKEY_Enabled);
     InvalidateUICommand(cmdFileTree, UI_INVALIDATIONS_PROPERTY, &UI_PKEY_BooleanValue);
@@ -797,7 +797,7 @@ void CFileTree::MarkActiveDocument(bool ensureVisible)
         const auto& doc = GetActiveDocument();
         if (!doc.m_path.empty())
         {
-            if (!PathIsChild(m_path, doc.m_path))
+            if (followDocument && !PathIsChild(m_path, doc.m_path))
             {
                 SetPath(CPathUtils::GetParentDirectory(doc.m_path));
             }

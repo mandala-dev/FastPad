@@ -525,6 +525,7 @@ class ScintillaWin :
 	HRGN hRgnUpdate;
 
 	bool hasOKText;
+	bool hasFileDrop = false;
 
 	CLIPFORMAT cfColumnSelect;
 	CLIPFORMAT cfBorlandIDEBlockType;
@@ -3715,6 +3716,13 @@ STDMETHODIMP ScintillaWin::DragEnter(LPDATAOBJECT pIDataSource, DWORD grfKeyStat
 	if (!pIDataSource )
 		return E_POINTER;
 	FORMATETC fmtu = {CF_UNICODETEXT, nullptr, DVASPECT_CONTENT, -1, TYMED_HGLOBAL };
+	FORMATETC files = {CF_HDROP, nullptr, DVASPECT_CONTENT, -1, TYMED_HGLOBAL};
+	hasFileDrop = (::GetWindowLongPtr(MainHWND(), GWL_EXSTYLE) & WS_EX_ACCEPTFILES) &&
+		pIDataSource->QueryGetData(&files) == S_OK;
+	if (hasFileDrop) {
+		*pdwEffect &= DROPEFFECT_COPY;
+		return S_OK;
+	}
 	const HRESULT hrHasUText = pIDataSource->QueryGetData(&fmtu);
 	hasOKText = (hrHasUText == S_OK);
 	if (hasOKText) {
@@ -3728,6 +3736,10 @@ STDMETHODIMP ScintillaWin::DragEnter(LPDATAOBJECT pIDataSource, DWORD grfKeyStat
 
 STDMETHODIMP ScintillaWin::DragOver(DWORD grfKeyState, POINTL pt, PDWORD pdwEffect) {
 	try {
+		if (hasFileDrop) {
+			*pdwEffect &= DROPEFFECT_COPY;
+			return S_OK;
+		}
 		if (!hasOKText || pdoc->IsReadOnly()) {
 			*pdwEffect = DROPEFFECT_NONE;
 			return S_OK;
@@ -3748,6 +3760,7 @@ STDMETHODIMP ScintillaWin::DragOver(DWORD grfKeyState, POINTL pt, PDWORD pdwEffe
 }
 
 STDMETHODIMP ScintillaWin::DragLeave() {
+	hasFileDrop = false;
 	try {
 		SetDragPosition(SelectionPosition(Sci::invalidPosition));
 		return S_OK;
@@ -3760,6 +3773,32 @@ STDMETHODIMP ScintillaWin::DragLeave() {
 STDMETHODIMP ScintillaWin::Drop(LPDATAOBJECT pIDataSource, DWORD grfKeyState,
                                 POINTL pt, PDWORD pdwEffect) {
 	try {
+		if (hasFileDrop && pIDataSource) {
+			hasFileDrop = false;
+			*pdwEffect &= DROPEFFECT_COPY;
+			if (!*pdwEffect)
+				return S_OK;
+			FORMATETC files = {CF_HDROP, nullptr, DVASPECT_CONTENT, -1, TYMED_HGLOBAL};
+			STGMEDIUM medium{};
+			const HRESULT hr = pIDataSource->GetData(&files, &medium);
+			if (FAILED(hr)) {
+				*pdwEffect = DROPEFFECT_NONE;
+				return hr;
+			}
+			// WM_DROPFILES transfers ownership. The data object retains its own medium.
+			HANDLE copy = ::OleDuplicateData(medium.hGlobal, CF_HDROP, 0);
+			::ReleaseStgMedium(&medium);
+			if (!copy) {
+				*pdwEffect = DROPEFFECT_NONE;
+				return E_OUTOFMEMORY;
+			}
+			if (!::PostMessage(MainHWND(), WM_DROPFILES, reinterpret_cast<WPARAM>(copy), 0)) {
+				::GlobalFree(copy);
+				*pdwEffect = DROPEFFECT_NONE;
+				return E_FAIL;
+			}
+			return S_OK;
+		}
 		*pdwEffect = EffectFromState(grfKeyState);
 
 		if (!pIDataSource)

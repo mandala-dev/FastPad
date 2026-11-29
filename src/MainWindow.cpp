@@ -54,6 +54,9 @@
 #include <future>
 #include <regex>
 #include <Shobjidl.h>
+#include <propkey.h>
+#include <propvarutil.h>
+#include <wrl/client.h>
 #include <dwmapi.h>
 #include <fstream>
 #include <format>
@@ -581,11 +584,9 @@ std::wstring CMainWindow::GetAppName()
     return title;
 }
 
-std::wstring CMainWindow::GetWindowClassName() const
+std::wstring CMainWindow::GetWindowClassName()
 {
-    auto className = LoadResourceWString(hResource, IDC_BOWPAD);
-    className += CAppUtils::GetSessionID();
-    return className;
+    return L"MandalaDev.FastPad.MainWindow." + CAppUtils::GetSessionID();
 }
 
 std::wstring CMainWindow::GetNewTabName()
@@ -613,7 +614,36 @@ HWND CMainWindow::FindAppMainWindow(HWND hStartWnd, bool* isThisInstance) const
     return hStartWnd;
 }
 
-bool CMainWindow::RegisterAndCreateWindow()
+static HRESULT SetTaskbarProperties(HWND window, bool elevated)
+{
+    Microsoft::WRL::ComPtr<IPropertyStore> store;
+    HRESULT hr = SHGetPropertyStoreForWindow(window, IID_PPV_ARGS(store.GetAddressOf()));
+    if (FAILED(hr))
+        return hr;
+    auto set = [&](REFPROPERTYKEY key, const std::wstring& value) {
+        PROPVARIANT prop{};
+        HRESULT result = InitPropVariantFromString(value.c_str(), &prop);
+        if (SUCCEEDED(result))
+            result = store->SetValue(key, prop);
+        PropVariantClear(&prop);
+        return result;
+    };
+    const auto path = CPathUtils::GetModulePath();
+    auto command = L"\"" + path + L"\" /multiple";
+    if (elevated)
+        command += L" /admin";
+    // The shell consumes the relaunch properties when the window AppID is assigned.
+    hr = set(PKEY_AppUserModel_RelaunchCommand, command);
+    if (SUCCEEDED(hr))
+        hr = set(PKEY_AppUserModel_RelaunchDisplayNameResource, L"@" + path + L",-" + std::to_wstring(IDS_FASTPAD_NAME));
+    if (SUCCEEDED(hr))
+        hr = set(PKEY_AppUserModel_RelaunchIconResource, path + L",-" + std::to_wstring(elevated ? IDI_FASTPAD_TASKBAR_ELEVATED : IDI_FASTPAD_TASKBAR));
+    if (SUCCEEDED(hr))
+        hr = set(PKEY_AppUserModel_ID, elevated ? APP_ID_ELEVATED : APP_ID);
+    return SUCCEEDED(hr) ? store->Commit() : hr;
+}
+
+bool CMainWindow::RegisterAndCreateWindow(bool elevated)
 {
     WNDCLASSEX wcx             = {sizeof(WNDCLASSEX)}; // Set size and zero out rest.
 
@@ -623,9 +653,9 @@ bool CMainWindow::RegisterAndCreateWindow()
     wcx.hInstance              = hResource;
     const std::wstring clsName = GetWindowClassName();
     wcx.lpszClassName          = clsName.c_str();
-    wcx.hIcon                  = LoadIcon(hResource, MAKEINTRESOURCE(IDI_BOWPAD));
+    wcx.hIcon                  = LoadIcon(GetModuleHandle(nullptr), MAKEINTRESOURCE(IDI_BOWPAD));
     wcx.hbrBackground          = reinterpret_cast<HBRUSH>((COLOR_3DFACE + 1));
-    wcx.hIconSm                = LoadIcon(wcx.hInstance, MAKEINTRESOURCE(IDI_BOWPAD));
+    wcx.hIconSm                = LoadIcon(GetModuleHandle(nullptr), MAKEINTRESOURCE(IDI_BOWPAD));
     wcx.hCursor                = LoadCursor(nullptr, static_cast<LPTSTR>(IDC_SIZEWE)); // for resizing the tree control
     if (RegisterWindow(&wcx))
     {
@@ -636,6 +666,7 @@ bool CMainWindow::RegisterAndCreateWindow()
         // monitor but that monitor is not connected now).
         if (CreateEx(WS_EX_ACCEPTFILES | WS_EX_NOINHERITLAYOUT, WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, nullptr))
         {
+            SetTaskbarProperties(*this, elevated);
             CAutoCloakWindow autoCloak(*this);
 
             SetFileTreeWidth(static_cast<int>(CIniSettings::Instance().GetInt64(L"View", L"FileTreeWidth", 200)));
@@ -685,12 +716,22 @@ LRESULT CALLBACK CMainWindow::WinMsgHandler(HWND hwnd, UINT uMsg, WPARAM wParam,
         case WM_LBUTTONUP:
             return OnLButtonUp(static_cast<UINT>(wParam), {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)});
 
+        case WM_EDITORFILEDROP:
         case WM_DROPFILES:
         {
             auto hDrop = reinterpret_cast<HDROP>(wParam);
             OnOutOfScope(
                 DragFinish(hDrop););
-            HandleDropFiles(hDrop);
+            bool overWorkspace = false;
+            bool overEditor = uMsg == WM_EDITORFILEDROP;
+            POINT pt{};
+            if (!overEditor && DragQueryPoint(hDrop, &pt) && ClientToScreen(*this, &pt))
+            {
+                RECT bounds{};
+                overWorkspace = IsWindowVisible(m_fileTree) && GetWindowRect(m_fileTree, &bounds) && PtInRect(&bounds, pt);
+                overEditor = GetWindowRect(m_editor, &bounds) && PtInRect(&bounds, pt);
+            }
+            HandleDropFiles(hDrop, overWorkspace || overEditor, overWorkspace);
         }
         break;
         case WM_COPYDATA:
@@ -1733,6 +1774,7 @@ bool CMainWindow::Initialize()
     CCommandHandler::Instance().AddCommand(cmdAbout);
 
     m_editor.Init(hResource, *this);
+    DragAcceptFiles(m_editor, TRUE);
     SendMessage(m_editor, WM_SETREDRAW, FALSE, 0);
     OnOutOfScope(SendMessage(m_editor, WM_SETREDRAW, TRUE, 0));
     m_autoCompleter.Init();
@@ -1862,15 +1904,17 @@ void CMainWindow::HandleCreate(HWND hwnd)
     m_hwnd = hwnd;
     Initialize();
 
-    if (SysInfo::Instance().IsUACEnabled() && SysInfo::Instance().IsElevated())
-    {
-        // in case we're running elevated, use a BowPad icon with a shield
-        HICON hIcon = static_cast<HICON>(::LoadImage(hResource, MAKEINTRESOURCE(IDI_BOWPAD_ELEVATED), IMAGE_ICON, 0, 0, LR_DEFAULTSIZE | LR_SHARED));
-        ::SendMessage(m_hwnd, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(hIcon));
-        ::SendMessage(m_hwnd, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(hIcon));
-    }
+    const bool elevated = SysInfo::Instance().IsUACEnabled() && SysInfo::Instance().IsElevated();
+    const auto resource = MAKEINTRESOURCE(elevated ? IDI_BOWPAD_ELEVATED : IDI_BOWPAD);
+    auto setIcon = [&](WPARAM type, int width, int height) {
+        auto icon = LoadImage(GetModuleHandle(nullptr), resource, IMAGE_ICON, GetSystemMetrics(width), GetSystemMetrics(height), LR_SHARED);
+        if (icon)
+            SendMessage(hwnd, WM_SETICON, type, reinterpret_cast<LPARAM>(icon));
+    };
+    setIcon(ICON_BIG, SM_CXICON, SM_CYICON);
+    setIcon(ICON_SMALL, SM_CXSMICON, SM_CYSMICON);
 
-    if (SysInfo::Instance().IsUACEnabled() && SysInfo::Instance().IsElevated())
+    if (elevated)
     {
         ITaskbarList3Ptr pTaskBarInterface;
         HRESULT          hr = CoCreateInstance(CLSID_TaskbarList, nullptr, CLSCTX_ALL, IID_PPV_ARGS(&pTaskBarInterface));
@@ -4018,7 +4062,7 @@ bool CMainWindow::OpenFileAs(const std::wstring& tempPath, const std::wstring& r
 // BowPad's main window. The response is to try to load all those files.
 // Note: this function is also called from clipboard functions, so we must
 // not call DragFinish() on the hDrop object here!
-void CMainWindow::HandleDropFiles(HDROP hDrop)
+void CMainWindow::HandleDropFiles(HDROP hDrop, bool externalDrop, bool overWorkspace)
 {
     if (!hDrop)
         return;
@@ -4030,6 +4074,55 @@ void CMainWindow::HandleDropFiles(HDROP hDrop)
         auto pathBuf = std::make_unique<wchar_t[]>(len + 2LL);
         DragQueryFile(hDrop, i, pathBuf.get(), len + 1);
         files.push_back(pathBuf.get());
+    }
+
+    if (externalDrop)
+    {
+        auto firstFolder = std::find_if(files.begin(), files.end(), [](const auto& path) {
+            return PathIsDirectory(path.c_str());
+        });
+        if (firstFolder != files.end())
+        {
+            if (overWorkspace)
+            {
+                m_fileTree.SetPath(*firstFolder);
+                return;
+            }
+            std::vector<std::wstring> paths;
+            for (const auto& entry : files)
+            {
+                if (!PathIsDirectory(entry.c_str()))
+                {
+                    paths.push_back(entry);
+                    continue;
+                }
+                CDirFileEnum enumerator(entry);
+                bool isDir = false;
+                std::wstring path;
+                while (enumerator.NextFile(path, &isDir, false))
+                    if (!isDir)
+                        paths.push_back(path);
+            }
+            std::sort(paths.begin(), paths.end(), [](const auto& a, const auto& b) {
+                return CPathUtils::PathCompare(a, b) < 0;
+            });
+            paths.erase(std::unique(paths.begin(), paths.end(), [](const auto& a, const auto& b) {
+                return CPathUtils::PathCompare(a, b) == 0;
+            }), paths.end());
+
+            if (paths.size() > 20)
+            {
+                auto prompt = LoadResourceWString(g_hRes, IDS_DROP_FOLDER_CONFIRM);
+                if (prompt.empty())
+                    prompt = LoadResourceWString(GetModuleHandle(nullptr), IDS_DROP_FOLDER_CONFIRM);
+                auto message = CStringUtils::Format(prompt.c_str(), static_cast<unsigned long long>(paths.size()));
+                if (::MessageBox(*this, message.c_str(), GetAppName().c_str(),
+                                 MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES)
+                    return;
+            }
+            OpenFiles(paths);
+            return;
+        }
     }
 
     if (files.size() == 1)

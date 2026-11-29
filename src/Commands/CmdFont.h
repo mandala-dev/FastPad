@@ -19,6 +19,15 @@
 #include "ICommand.h"
 #include "BowPadUI.h"
 
+class CCmdFontSmoothing : public ICommand
+{
+public:
+    using ICommand::ICommand;
+    UINT GetCmdId() override { return cmdFontSmoothing; }
+    bool Execute() override;
+    HRESULT IUICommandHandlerUpdateProperty(REFPROPERTYKEY key, const PROPVARIANT*, PROPVARIANT* value) override;
+};
+
 class CCmdFont : public ICommand
 {
 public:

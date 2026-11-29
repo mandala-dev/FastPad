@@ -361,8 +361,7 @@ static HWND FindAndWaitForBowPad()
 {
     // don't start another instance: reuse the existing one
     // find the window of the existing instance
-    ResString    clsResName(g_hInst, IDC_BOWPAD);
-    std::wstring clsName    = static_cast<LPCWSTR>(clsResName) + CAppUtils::GetSessionID();
+    const auto clsName = CMainWindow::GetWindowClassName();
 
     HWND         hBowPadWnd = ::FindWindow(clsName.c_str(), nullptr);
     // if we don't have a window yet, wait a little while
@@ -666,7 +665,7 @@ int bpMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPCTSTR lpCmdLine, int 
 
     auto mainWindow = std::make_unique<CMainWindow>(g_hRes);
 
-    if (!mainWindow->RegisterAndCreateWindow())
+    if (!mainWindow->RegisterAndCreateWindow(isAdminMode))
         return -1;
 
     ParseCommandLine(*parser, mainWindow.get());
@@ -679,15 +678,6 @@ int bpMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPCTSTR lpCmdLine, int 
     // explorer), the CWD is the directory of that file. As long as BowPad runs with the CWD
     // set to that dir, that dir can't be removed or renamed due to the lock.
     ::SetCurrentDirectory(CPathUtils::GetModuleDir().c_str());
-
-    std::wstring params = L" /multiple";
-    if (isAdminMode)
-        params += L" /admin";
-    auto         modulePath = CPathUtils::GetLongPathname(CPathUtils::GetModulePath());
-    std::wstring sIconPath  = CStringUtils::Format(L"%s,-%d", modulePath.c_str(), IDI_BOWPAD);
-    if (modulePath.find(' ') != std::wstring::npos)
-        modulePath = L"\"" + modulePath + L"\"";
-    SetRelaunchCommand(*mainWindow.get(), appID, (modulePath + params).c_str(), L"BowPad", sIconPath.c_str());
 
     // Main message loop:
     MSG   msg = {nullptr};
@@ -715,7 +705,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE     hInstance,
     g_hInst                = hInstance;
     g_hRes                 = hInstance;
 
-    const std::wstring sID = L"BowPad_EFA99E4D-68EB-4EFA-B8CE-4F5B41104540_" + CAppUtils::GetSessionID();
+    const std::wstring sID = L"FastPad_EFA99E4D-68EB-4EFA-B8CE-4F5B41104540_" + CAppUtils::GetSessionID();
     ::SetLastError(NO_ERROR); // Don't do any work between these 3 statements to spoil the error code.
     HANDLE hAppMutex   = ::CreateMutex(nullptr, false, sID.c_str());
     DWORD  mutexStatus = GetLastError();

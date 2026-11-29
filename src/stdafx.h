@@ -55,8 +55,8 @@
 #    define IsWindows10OrGreater()    (IsWindowsVersionOrGreater(HIBYTE(_WIN32_WINNT_WIN10), LOBYTE(_WIN32_WINNT_WIN10), 0))
 #endif
 
-#define APP_ID          L"TortoiseSVN.Tools.BowPad.1"
-#define APP_ID_ELEVATED L"TortoiseSVN.Tools.BowPad_elevated.1"
+#define APP_ID          L"MandalaDev.FastPad.1"
+#define APP_ID_ELEVATED L"MandalaDev.FastPad.Elevated.1"
 
 #ifdef _M_ARM64
 #    define LANGPLAT L"ARM64"
@@ -78,4 +78,5 @@
 #define WM_MOVETODESKTOP     (WM_APP + 15)
 #define WM_MOVETODESKTOP2    (WM_APP + 16)
 #define WM_GITSTATUSCHANGED (WM_APP + 18)
+#define WM_EDITORFILEDROP (WM_APP + 19)
 #define WM_SCICHAR           (WM_APP + 17)

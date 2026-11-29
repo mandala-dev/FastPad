@@ -105,6 +105,11 @@ void CTheme::Load()
     m_bLoaded = true;
 }
 
+Theme CTheme::GetConfiguredTheme()
+{
+    return static_cast<Theme>(CIniSettings::Instance().GetInt64(L"View", L"darktheme", static_cast<int>(Theme::Dark)));
+}
+
 void CTheme::OnSysColorChanged()
 {
     m_isHighContrastModeDark = false;
@@ -120,7 +125,7 @@ void CTheme::OnSysColorChanged()
         GDIHelpers::RGBtoHSL(::GetSysColor(COLOR_WINDOW), h2, s2, l2);
         m_isHighContrastModeDark = l2 < l1;
     }
-    Theme theme = static_cast<Theme>(CIniSettings::Instance().GetInt64(L"View", L"darktheme", 0));
+    Theme theme = GetConfiguredTheme();
     m_system    = theme == Theme::System;
     m_dark      = theme == Theme::Dark || (theme == Theme::System && DarkModeHelper::Instance().ShouldSystemUseDarkMode());
 }

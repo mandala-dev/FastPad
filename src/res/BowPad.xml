@@ -947,6 +947,7 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
     <Command Name="cmdPluginCmd39" Id="40039"/>
     <Command Name="cmdPluginCmdLast" Id="40040"/>
 
+    <Command Name="cmdFontSmoothing" LabelTitle="Font smoothing" TooltipDescription="Smooth the edges of editor text" />
   </Application.Commands>
   <Application.Views>
     <Ribbon>
@@ -1257,6 +1258,7 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
                 <ControlNameDefinition Name="button5"/>
                 <ControlNameDefinition Name="button6"/>
                 <ControlNameDefinition Name="button7"/>
+                <ControlNameDefinition Name="smoothing"/>
               </ControlNameMap>
               <GroupSizeDefinition Size="Large">
                 <ControlGroup>
@@ -1281,6 +1283,10 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
                 </Row>
                 <Row>
                   <ControlSizeDefinition ControlName="button7" ImageSize="Large" IsLabelVisible="true" />
+                </Row>
+                <ColumnBreak/>
+                <Row>
+                  <ControlSizeDefinition ControlName="smoothing" IsImageVisible="false" IsLabelVisible="true" />
                 </Row>
               </GroupSizeDefinition>
               <GroupSizeDefinition Size="Medium">
@@ -1307,6 +1313,10 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
                 <Row>
                   <ControlSizeDefinition ControlName="button7" ImageSize="Large" IsLabelVisible="true" />
                 </Row>
+                <ColumnBreak/>
+                <Row>
+                  <ControlSizeDefinition ControlName="smoothing" IsImageVisible="false" IsLabelVisible="true" />
+                </Row>
               </GroupSizeDefinition>
               <GroupSizeDefinition Size="Small">
                 <ControlGroup>
@@ -1332,6 +1342,10 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
                 <Row>
                   <ControlSizeDefinition ControlName="button7" ImageSize="Large" IsLabelVisible="true" />
                 </Row>
+                <ColumnBreak/>
+                <Row>
+                  <ControlSizeDefinition ControlName="smoothing" IsImageVisible="false" IsLabelVisible="true" />
+                </Row>
               </GroupSizeDefinition>
             </SizeDefinition>
             <ToggleButton CommandName="cmdFileTree" />
@@ -1346,6 +1360,7 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
             <Spinner CommandName="cmdTabSize" />
             <ToggleButton CommandName="cmdUseTabs" />
             <Spinner CommandName="cmdVerticalEdge" />
+            <CheckBox CommandName="cmdFontSmoothing"/>
           </Group>
           <Group CommandName="cmdGroupEncoding" SizeDefinition="ThreeButtons">
             <DropDownGallery CommandName="cmdLoadAsEncoding" TextPosition="Right" Type="Items" ItemHeight="16" ItemWidth="16">

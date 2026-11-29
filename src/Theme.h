@@ -35,6 +35,7 @@ private:
 
 public:
     static CTheme& Instance();
+    static Theme   GetConfiguredTheme();
 
     /// call this on every WM_SYSCOLORCHANGED message
     void           OnSysColorChanged();

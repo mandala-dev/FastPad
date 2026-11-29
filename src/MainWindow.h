@@ -72,7 +72,8 @@ public:
     CMainWindow(HINSTANCE hInst, const WNDCLASSEX* wcx = nullptr);
     ~CMainWindow() override;
 
-    bool         RegisterAndCreateWindow();
+    bool         RegisterAndCreateWindow(bool elevated);
+    static std::wstring GetWindowClassName();
     bool         Initialize();
     bool         CreateRibbon();
 
@@ -129,7 +130,6 @@ protected:
     LRESULT          DoCommand(WPARAM wParam, LPARAM lParam);
 
 private:
-    std::wstring                     GetWindowClassName() const;
     static std::wstring              GetAppName();
     HWND                             FindAppMainWindow(HWND hStartWnd, bool* isThisInstance = nullptr) const;
     void                             ResizeChildWindows();
@@ -159,7 +159,7 @@ private:
     bool                             HandleOutsideDeletedFile(int docID);
     void                             HandleCreate(HWND hwnd);
     void                             HandleAfterInit();
-    void                             HandleDropFiles(HDROP hDrop);
+    void                             HandleDropFiles(HDROP hDrop, bool externalDrop = false, bool overWorkspace = false);
     void                             HandleTabDroppedOutside(int tab, POINT pt);
     void                             HandleTabChange(const NMHDR& tbHdr);
     void                             HandleTabChanging(const NMHDR& tbHdr);
