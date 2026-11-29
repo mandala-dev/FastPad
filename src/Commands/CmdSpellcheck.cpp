@@ -17,7 +17,7 @@
 #include "stdafx.h"
 #include "CmdSpellcheck.h"
 #include "AppUtils.h"
-#include "BowPad.h"
+#include "FastPad.h"
 #include "DebugOutput.h"
 #include "LexStyles.h"
 #include "OnOutOfScope.h"

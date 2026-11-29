@@ -19,9 +19,9 @@ if defined COVDIR if not exist "%COVDIR%" (
 
 :cleanup
 if exist "cov-int" rd /q /s "cov-int"
-if exist "BowPad.lzma" del "BowPad.lzma"
-if exist "BowPad.tar"  del "BowPad.tar"
-if exist "BowPad.tgz"  del "BowPad.tgz"
+if exist "FastPad.lzma" del "FastPad.lzma"
+if exist "FastPad.tar"  del "FastPad.tar"
+if exist "FastPad.tgz"  del "FastPad.tgz"
 
 
 :main
@@ -32,16 +32,16 @@ if %ERRORLEVEL% neq 0 (
 )
 
 rem the actual coverity command
-title "%COVDIR%\bin\cov-build.exe" --dir "cov-int" nant -buildfile:../default.build BowPad
-"%COVDIR%\bin\cov-build.exe" --dir "cov-int" nant -buildfile:../default.build BowPad
+title "%COVDIR%\bin\cov-build.exe" --dir "cov-int" nant -buildfile:../default.build FastPad
+"%COVDIR%\bin\cov-build.exe" --dir "cov-int" nant -buildfile:../default.build FastPad
 
 
 :tar
 rem try the tar tool in case it's in PATH
 set PATH=C:\MSYS\bin;%PATH%
 tar --version 1>&2 2>nul || (echo. & echo ERROR: tar not found & goto SevenZip)
-title Creating "BowPad.lzma"...
-tar caf "BowPad.lzma" "cov-int"
+title Creating "FastPad.lzma"...
+tar caf "FastPad.lzma" "cov-int"
 if exist cov-upload.tmpl (
   SubWCRev .. cov-upload.tmpl cov-upload.bat
 )
@@ -54,10 +54,10 @@ call :SubDetectSevenzipPath
 rem Coverity is totally bogus with lzma...
 rem And since I cannot replicate the arguments with 7-Zip, just use tar/gzip.
 if exist "%SEVENZIP%" (
-  title Creating "BowPad.tar"...
-  "%SEVENZIP%" a -ttar "BowPad.tar" "cov-int"
-  "%SEVENZIP%" a -tgzip "BowPad.tgz" "BowPad.tar"
-  if exist "BowPad.tar" del "BowPad.tar"
+  title Creating "FastPad.tar"...
+  "%SEVENZIP%" a -ttar "FastPad.tar" "cov-int"
+  "%SEVENZIP%" a -tgzip "FastPad.tgz" "FastPad.tar"
+  if exist "FastPad.tar" del "FastPad.tar"
   if exist cov-upload.tmpl (
     SubWCRev .. cov-upload.tmpl cov-upload.bat
   )

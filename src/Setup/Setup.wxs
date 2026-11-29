@@ -19,27 +19,27 @@
     <?endif?>
 
     <Product
-      UpgradeCode="25629509-0CA5-493B-AA97-8A2B5C80EF10"
-      Name="BowPad"
+      UpgradeCode="EB934762-A810-46BA-9F5C-FBB07012745C"
+      Name="FastPad"
       Id="*"
       Language="1033"
       Codepage="1252"
       Version="$(var.MajorVersion).$(var.MinorVersion).$(var.BuildVersion)"
-      Manufacturer="Stefans Tools">
+      Manufacturer="mandala-dev">
 
         <Package Id="*" Keywords="Installer"
-              Description="BowPad Text Editor"
-              Comments="http://tools.stefankueng.com" Manufacturer="Stefan's Tools"
+              Description="FastPad Text Editor"
+              Comments="https://github.com/mandala-dev/FastPad" Manufacturer="mandala-dev"
               InstallerVersion="200" Languages="1033" Compressed="yes" SummaryCodepage="1252" Platform="$(env.WixPlatform)" />
 
-        <Upgrade Id="25629509-0CA5-493B-AA97-8A2B5C80EF10" >
+        <Upgrade Id="EB934762-A810-46BA-9F5C-FBB07012745C" >
             <!-- flag is set if the install will trigger an upgrade of an existing install -->
             <UpgradeVersion Property="PREVIOUSVERSIONSINSTALLED" Maximum="$(var.MajorVersion).$(var.MinorVersion).$(var.BuildVersion)" IncludeMaximum="no" />
         </Upgrade>
 
-        <Media Id="1" Cabinet="BowPad.cab" EmbedCab="yes" CompressionLevel="high" />
-        <Icon Id="BowPadIcon" SourceFile="..\res\BowPad.ico" />
-        <Property Id="ARPPRODUCTICON">BowPadIcon</Property>
+        <Media Id="1" Cabinet="FastPad.cab" EmbedCab="yes" CompressionLevel="high" />
+        <Icon Id="FastPadIcon" SourceFile="..\res\FastPad.ico" />
+        <Property Id="ARPPRODUCTICON">FastPadIcon</Property>
         <Property Id="WIXUI_INSTALLDIR" Value="INSTALLDIR" />
         <Property Id="RIBBONFRAMEWORK">
             <RegistrySearch Id="UIRibbon" Root="HKCR" Key="CLSID\{926749fa-2615-4987-8845-c33e65f2b957}\InProcServer32" Type="raw" />
@@ -51,14 +51,14 @@
         <Condition Message="This application requires an 64-bit OS">VersionNT64</Condition>
         <?endif?>
         <?if $(env.WixPlatform) = "x64" or $(env.WixPlatform) = "arm64"?>
-        <CustomAction Id="DefaultTargetDir" Property="INSTALLDIR" Value="[ProgramFiles64Folder]BowPad" Execute="immediate" />
+        <CustomAction Id="DefaultTargetDir" Property="INSTALLDIR" Value="[ProgramFiles64Folder]FastPad" Execute="immediate" />
         <Property Id="INSTALLDIR" Secure="yes">
-            <RegistrySearch Id="PreviousInstallLocationRegistrySearchMachine" Root="HKLM" Key="Software\BowPad" Name="Directory" Type="raw" Win64="$(var.Win64YesNo)"/>
+            <RegistrySearch Id="PreviousInstallLocationRegistrySearchMachine" Root="HKLM" Key="Software\FastPad" Name="Directory" Type="raw" Win64="$(var.Win64YesNo)"/>
         </Property>
         <?else ?>
-        <CustomAction Id="DefaultTargetDir" Property="INSTALLDIR" Value="[ProgramFilesFolder]BowPad" Execute="immediate" />
+        <CustomAction Id="DefaultTargetDir" Property="INSTALLDIR" Value="[ProgramFilesFolder]FastPad" Execute="immediate" />
         <Property Id="INSTALLDIR" Secure="yes">
-            <RegistrySearch Id="PreviousInstallLocationRegistrySearchMachine" Root="HKLM" Key="Software\BowPad" Name="Directory" Type="raw" Win64="$(var.Win64YesNo)"/>
+            <RegistrySearch Id="PreviousInstallLocationRegistrySearchMachine" Root="HKLM" Key="Software\FastPad" Name="Directory" Type="raw" Win64="$(var.Win64YesNo)"/>
         </Property>
         <?endif ?>
 
@@ -75,7 +75,7 @@
 
         <!-- properties for the custom actions to (un)register the sparse package -->
         <Property Id="SPARSEPACKAGEFILE" Value="package.msix"  Secure="yes"/>
-        <Property Id="SPARSEPACKAGENAME" Value="2BD6356E-3263-4AA6-A5FC-C48280BE5EDD"  Secure="yes"/>
+        <Property Id="SPARSEPACKAGENAME" Value="MandalaDev.FastPad.Shell"  Secure="yes"/>
 
         <Binary Id="CustomActions.dll"  SourceFile="../../bin/release/bin/CustomActions.dll" />
         <CustomAction Id="RegisterSparsePackage" BinaryKey="CustomActions.dll" DllEntry="RegisterSparsePackage"/>
@@ -83,62 +83,62 @@
 
         <Directory Id="TARGETDIR" Name="SourceDir">
             <Directory Id="$(var.ProfileProgramFilesFolder)" Name="PFiles">
-                <Directory Id="INSTALLDIR" Name="BowPad">
+                <Directory Id="INSTALLDIR" Name="FastPad">
 
-                    <Component Id="BowPad.exe" Guid="666BFAE6-68D2-4F4E-A579-32CDDDA0BA74" Win64="$(var.Win64YesNo)">
-                        <File Id="BowPad.EXE" Name="BowPad.exe" DiskId="1" Source="../../bin/$(var.releasePath)/bin/BowPad.exe" Vital="yes" />
+                    <Component Id="FastPad.exe" Guid="1D290131-7B89-4D6E-B640-2A54E5708D14" Win64="$(var.Win64YesNo)">
+                        <File Id="FastPad.EXE" Name="FastPad.exe" DiskId="1" Source="../../bin/$(var.releasePath)/bin/FastPad.exe" Vital="yes" />
                         <?if $(env.WixPlatform) = "x64" or $(env.WixPlatform) = "arm64"?>
                         <File Id="package.msix" Name="package.msix" DiskId="1" Source="../../bin/$(var.releasePath)/bin/package.msix" Vital="yes" />
                         <File Id="shelldll" Name="ExplorerCommandVerb.dll" DiskId="1" Source="../../bin/$(var.releasePath)/bin/ExplorerCommandVerb.dll" Vital="yes" />
                         <?endif?>
                     </Component>
-                    <Component Id="BowPadShellMenu" Guid="43123CE3-4D2C-4200-BB10-C128EFC6F486" Win64="$(var.Win64YesNo)">
-                        <RegistryValue Root="HKLM" Key="Software\Classes\*\shell\BowPad" Value='Edit with BowPad' Type="string" />
-                        <RegistryValue Root="HKLM" Key="Software\Classes\*\shell\BowPad" Name="Icon" Value='[INSTALLDIR]BowPad.exe,-107' Type="string" />
-                        <RegistryValue Root="HKLM" Key="Software\Classes\*\shell\BowPad" Name="MultiSelectModel" Value='Player' Type="string" />
-                        <RegistryValue Root="HKLM" Key="Software\Classes\*\shell\BowPad\command" Value='"[INSTALLDIR]BowPad.exe" /path:"%1"' Type="string" />
-                        <RegistryValue Root="HKLM" Key="Software\Classes\Directory\shell\BowPad" Value='Open Folder with BowPad' Type="string" />
-                        <RegistryValue Root="HKLM" Key="Software\Classes\Directory\shell\BowPad" Name="Icon" Value='[INSTALLDIR]BowPad.exe,-107' Type="string" />
-                        <RegistryValue Root="HKLM" Key="Software\Classes\Directory\shell\BowPad\command" Value='"[INSTALLDIR]BowPad.exe" /path:"%1"' Type="string" />
-                        <RegistryValue Root="HKLM" Key="Software\Classes\Directory\Background\shell\BowPad" Value='Open Folder with BowPad' Type="string" />
-                        <RegistryValue Root="HKLM" Key="Software\Classes\Directory\Background\shell\BowPad" Name="Icon" Value='[INSTALLDIR]BowPad.exe,-107' Type="string" />
-                        <RegistryValue Root="HKLM" Key="Software\Classes\Directory\Background\shell\BowPad\command" Value='"[INSTALLDIR]BowPad.exe" /path:"%V"' Type="string" />
-                        <RegistryValue Root="HKLM" Key="Software\BowPad" Name="installDir" Value='[INSTALLDIR]' Type="string" />
-                        <RegistryValue Root="HKLM" Key="Software\Classes\*\OpenWithProgids" Name="BowPad.file" Value="" Type="string" />
-                        <RegistryValue Root="HKLM" Key="Software\Classes\BowPad.file" Name="AppUserModelID" Value='MandalaDev.FastPad.1' Type="string" />
-                        <RegistryValue Root="HKLM" Key="Software\Classes\BowPad.file\DefaultIcon" Value='[INSTALLDIR]BowPad.exe,-155' Type="string" />
-                        <RegistryValue Root="HKLM" Key="Software\Classes\BowPad.file\shell\BowPad\command" Value='"[INSTALLDIR]BowPad.exe" /path:"%1"' Type="string" />
-                        <RegistryKey Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\BowPad.exe" />
-                        <RegistryValue Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\BowPad.exe" Name="Path" Value="[INSTALLDIR]" Type="string" />
-                        <RegistryValue Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\BowPad.exe" Value="[INSTALLDIR]BowPad.exe" Type="string" />
+                    <Component Id="FastPadShellMenu" Guid="E6E61069-0991-4C37-B29A-E127D65ABF2D" Win64="$(var.Win64YesNo)">
+                        <RegistryValue Root="HKLM" Key="Software\Classes\*\shell\FastPad" Value='Edit with FastPad' Type="string" />
+                        <RegistryValue Root="HKLM" Key="Software\Classes\*\shell\FastPad" Name="Icon" Value='[INSTALLDIR]FastPad.exe,-107' Type="string" />
+                        <RegistryValue Root="HKLM" Key="Software\Classes\*\shell\FastPad" Name="MultiSelectModel" Value='Player' Type="string" />
+                        <RegistryValue Root="HKLM" Key="Software\Classes\*\shell\FastPad\command" Value='"[INSTALLDIR]FastPad.exe" /path:"%1"' Type="string" />
+                        <RegistryValue Root="HKLM" Key="Software\Classes\Directory\shell\FastPad" Value='Open Folder with FastPad' Type="string" />
+                        <RegistryValue Root="HKLM" Key="Software\Classes\Directory\shell\FastPad" Name="Icon" Value='[INSTALLDIR]FastPad.exe,-107' Type="string" />
+                        <RegistryValue Root="HKLM" Key="Software\Classes\Directory\shell\FastPad\command" Value='"[INSTALLDIR]FastPad.exe" /path:"%1"' Type="string" />
+                        <RegistryValue Root="HKLM" Key="Software\Classes\Directory\Background\shell\FastPad" Value='Open Folder with FastPad' Type="string" />
+                        <RegistryValue Root="HKLM" Key="Software\Classes\Directory\Background\shell\FastPad" Name="Icon" Value='[INSTALLDIR]FastPad.exe,-107' Type="string" />
+                        <RegistryValue Root="HKLM" Key="Software\Classes\Directory\Background\shell\FastPad\command" Value='"[INSTALLDIR]FastPad.exe" /path:"%V"' Type="string" />
+                        <RegistryValue Root="HKLM" Key="Software\FastPad" Name="installDir" Value='[INSTALLDIR]' Type="string" />
+                        <RegistryValue Root="HKLM" Key="Software\Classes\*\OpenWithProgids" Name="FastPad.file" Value="" Type="string" />
+                        <RegistryValue Root="HKLM" Key="Software\Classes\FastPad.file" Name="AppUserModelID" Value='MandalaDev.FastPad.1' Type="string" />
+                        <RegistryValue Root="HKLM" Key="Software\Classes\FastPad.file\DefaultIcon" Value='[INSTALLDIR]FastPad.exe,-155' Type="string" />
+                        <RegistryValue Root="HKLM" Key="Software\Classes\FastPad.file\shell\FastPad\command" Value='"[INSTALLDIR]FastPad.exe" /path:"%1"' Type="string" />
+                        <RegistryKey Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\FastPad.exe" />
+                        <RegistryValue Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\FastPad.exe" Name="Path" Value="[INSTALLDIR]" Type="string" />
+                        <RegistryValue Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\FastPad.exe" Value="[INSTALLDIR]FastPad.exe" Type="string" />
 
                         <RegistryValue Root="HKLM" Key="Software\Microsoft\Active Setup\Installed Components\[UpgradeCode]" Name="Version" Value="$(var.MajorVersion).$(var.MinorVersion).$(var.BuildVersion)" Type="string" KeyPath="yes" />
-                        <RegistryValue Root="HKLM" Key="Software\Microsoft\Active Setup\Installed Components\[UpgradeCode]" Name="Stubpath" Value="[INSTALLDIR]BowPad.exe /registerwin11contextmenu" Type="string" />
+                        <RegistryValue Root="HKLM" Key="Software\Microsoft\Active Setup\Installed Components\[UpgradeCode]" Name="Stubpath" Value="[INSTALLDIR]FastPad.exe /registerwin11contextmenu" Type="string" />
                         <RegistryValue Root="HKLM" Key="Software\Microsoft\Active Setup\Installed Components\[UpgradeCode]" Value="[ProductName]" Type="string" />
                     </Component>
 
                 </Directory>
                 <Directory Id="ProgramMenuFolder" Name="Programs">
-                    <Directory Id="ProgramMenuDir" Name="BowPad" />
+                    <Directory Id="ProgramMenuDir" Name="FastPad" />
                 </Directory>
             </Directory>
 
         </Directory>
         <DirectoryRef Id="ProgramMenuDir">
-            <Component Id="StartMenuShortCut" Guid="64827EDD-A357-488F-8687-AC7740FF698A" Win64="$(var.Win64YesNo)">
-                <Shortcut Id="startMenuBowPad" Directory="ProgramMenuDir" Name="BowPad" Target="[INSTALLDIR]BowPad.exe" Description="A Text Editor with a ribbon UI" />
+            <Component Id="StartMenuShortCut" Guid="615EEDDC-9007-444B-942D-2FC58C88C842" Win64="$(var.Win64YesNo)">
+                <Shortcut Id="startMenuFastPad" Directory="ProgramMenuDir" Name="FastPad" Target="[INSTALLDIR]FastPad.exe" Description="A Text Editor with a ribbon UI" />
                 <RemoveFolder Id="ProgramMenuDir" On="uninstall" />
-                <RegistryValue Root="HKCU" Key="Software\BowPad" Name="installed" Type="integer" Value="1" KeyPath="yes" />
-                <IniFile Id="WebsiteUrl" Action="addLine" Name="Website.url" Directory="INSTALLDIR" Section="InternetShortcut" Key="URL" Value="http://tools.stefankueng.com" />
-                <Shortcut Id="WebsiteUrlShortCut" Directory="ProgramMenuDir" Name="Website" Target="[INSTALLDIR]Website.url" Description="Visit BowPad's Website" />
+                <RegistryValue Root="HKCU" Key="Software\FastPad" Name="installed" Type="integer" Value="1" KeyPath="yes" />
+                <IniFile Id="WebsiteUrl" Action="addLine" Name="Website.url" Directory="INSTALLDIR" Section="InternetShortcut" Key="URL" Value="https://github.com/mandala-dev/FastPad" />
+                <Shortcut Id="WebsiteUrlShortCut" Directory="ProgramMenuDir" Name="Website" Target="[INSTALLDIR]Website.url" Description="Visit FastPad's Website" />
             </Component>
         </DirectoryRef>
 
-        <Feature Id="Complete" Title="BowPad (64-bit)" Description="The complete package."
+        <Feature Id="Complete" Title="FastPad (64-bit)" Description="The complete package."
               Display="expand" Level="1" ConfigurableDirectory="INSTALLDIR">
             <Feature Id="MainEXE" Title="Program" Description="The main executable." Level="1">
-                <ComponentRef Id="BowPad.exe" />
-                <ComponentRef Id="BowPadShellMenu" />
+                <ComponentRef Id="FastPad.exe" />
+                <ComponentRef Id="FastPadShellMenu" />
                 <ComponentRef Id="StartMenuShortCut" />
             </Feature>
         </Feature>
@@ -156,8 +156,8 @@
         </UI>
         <WixVariable Id="WixUIBannerBmp" Value="Banner.jpg" />
         <WixVariable Id="WixUIDialogBmp" Value="Dialog.jpg" />
-        <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch BowPad" />
-        <Property Id="WixShellExecTarget" Value="[#BowPad.EXE]" />
+        <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch FastPad" />
+        <Property Id="WixShellExecTarget" Value="[#FastPad.EXE]" />
         <CustomAction Id="LaunchApplication" BinaryKey="WixCA" DllEntry="WixShellExec" Impersonate="yes" />
 
         <InstallExecuteSequence>

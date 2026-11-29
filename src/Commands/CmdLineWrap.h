@@ -17,7 +17,7 @@
 
 #pragma once
 #include "ICommand.h"
-#include "BowPadUI.h"
+#include "FastPadUI.h"
 #include "../../ext/sktoolslib/PathUtils.h"
 
 constexpr Scintilla::WrapVisualFlag operator|(Scintilla::WrapVisualFlag a, Scintilla::WrapVisualFlag b) noexcept

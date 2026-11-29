@@ -17,7 +17,7 @@
 
 #pragma once
 #include "ICommand.h"
-#include "BowPadUI.h"
+#include "FastPadUI.h"
 #include "BaseDialog.h"
 #include <deque>
 

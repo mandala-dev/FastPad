@@ -22,7 +22,7 @@
 // It's primary value is in creating .cpp and .h files.
 
 #include "stdafx.h"
-#include "BowPad.h"
+#include "FastPad.h"
 #include "CorrespondingFileDlg.h"
 #include "PathUtils.h"
 #include "StringUtils.h"

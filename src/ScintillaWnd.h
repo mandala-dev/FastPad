@@ -54,6 +54,14 @@ constexpr int        SC_MARGE_HISTORY    = 1;
 constexpr int        SC_MARGE_SYMBOL     = 2;
 constexpr int        SC_MARGE_FOLDER     = 4;
 
+constexpr int SC_MARGE_GIT = 3;
+constexpr int MARK_GIT_ADDED = 13;
+constexpr int MARK_GIT_CHANGED = 14;
+constexpr int MARK_GIT_DELETED = 15;
+constexpr int MARK_GIT_BACKGROUND = 16;
+constexpr int MARK_GIT_CHANGED_BACKGROUND = 17;
+constexpr int INDIC_GIT_CHANGED = INDIC_CONTAINER;
+
 constexpr int        MARK_BOOKMARK       = 20;
 
 constexpr int        SCN_BP_MOUSEMSG     = 4000;

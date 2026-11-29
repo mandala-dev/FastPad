@@ -16,7 +16,7 @@
 //
 
 #include "stdafx.h"
-#include "BowPad.h"
+#include "FastPad.h"
 #include "MainWindow.h"
 #include "CmdLineParser.h"
 #include "KeyboardShortcutHandler.h"
@@ -84,16 +84,13 @@ static void RegisterWin11ContextMenu(bool doRegister)
     }
 }
 
-static void LoadLanguage(HINSTANCE hInstance)
+static void LoadLanguage()
 {
     // load the language dll if required
     std::wstring lang = CIniSettings::Instance().GetString(L"UI", L"language", L"");
     if (!lang.empty())
     {
-        std::wstring langDllPath = CAppUtils::GetDataPath(hInstance);
-        langDllPath += L"\\BowPad_";
-        langDllPath += lang;
-        langDllPath += L".lang";
+        const auto langDllPath = CAppUtils::GetLanguagePackPath(lang);
         if (!CAppUtils::HasSameMajorVersion(langDllPath))
         {
             // the language dll does not exist or does not match:
@@ -107,7 +104,7 @@ static void LoadLanguage(HINSTANCE hInstance)
             // point in having this translated...
             CProgressDlg progDlg;
             progDlg.SetTitle(L"BowPad Update");
-            progDlg.SetLine(1, L"Downloading BowPad Language file...");
+            progDlg.SetLine(1, L"Downloading FastPad language file...");
             progDlg.ResetTimer();
             progDlg.SetTime();
             progDlg.ShowModal(nullptr);
@@ -477,7 +474,7 @@ static void ParseCommandLine(CCmdLineParser& parser, CMainWindow* mainWindow)
     }
 }
 
-int bpMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPCTSTR lpCmdLine, int nCmdShow, bool bAlreadyRunning, HANDLE& hAppMutex)
+int bpMain(HINSTANCE hPrevInstance, LPCTSTR lpCmdLine, int nCmdShow, bool bAlreadyRunning, HANDLE& hAppMutex)
 {
     UNREFERENCED_PARAMETER(hPrevInstance);
     UNREFERENCED_PARAMETER(nCmdShow);
@@ -628,7 +625,7 @@ int bpMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPCTSTR lpCmdLine, int 
     SetJumplist(appID);
 
     CIniSettings::Instance().SetIniPath(CAppUtils::GetDataPath() + L"\\settings");
-    LoadLanguage(hInstance);
+    LoadLanguage();
 
     SetIcon();
 
@@ -713,7 +710,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE     hInstance,
     bool bAlreadyRunning = (mutexStatus == ERROR_ALREADY_EXISTS || mutexStatus == ERROR_ACCESS_DENIED);
     firstInstance        = !bAlreadyRunning;
 
-    auto mainResult      = bpMain(hInstance, hPrevInstance, lpCmdLine, nCmdShow, bAlreadyRunning, hAppMutex);
+    auto mainResult      = bpMain(hPrevInstance, lpCmdLine, nCmdShow, bAlreadyRunning, hAppMutex);
 
     Scintilla_ReleaseResources();
 

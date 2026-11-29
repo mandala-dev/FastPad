@@ -46,7 +46,7 @@
 
   <target name="setup" depends="VersionInfo">
     <property name="verstring" value="${environment::get-variable('MajorVersion')}.${environment::get-variable('MinorVersion')}.${environment::get-variable('MicroVersion')}" />
-    <property name="msifilename" value="BowPad-${verstring}" />
+    <property name="msifilename" value="FastPad-${verstring}" />
 
     <exec program="MakeAppX.exe">
         <arg value="pack" />
@@ -115,7 +115,7 @@
       </exec>
     </if>
     <!-- x64 -->
-    <property name="msifilename64" value="BowPad64-${verstring}" />
+    <property name="msifilename64" value="FastPad64-${verstring}" />
     <setenv>
         <variable name="WixPlatform" value="x64" />
     </setenv>
@@ -150,7 +150,7 @@
       </exec>
     </if>
     <!-- ARM64 -->
-    <property name="msifilenameARM64" value="BowPadARM64-${verstring}" />
+    <property name="msifilenameARM64" value="FastPadARM64-${verstring}" />
     <setenv>
         <variable name="WixPlatform" value="arm64" />
     </setenv>

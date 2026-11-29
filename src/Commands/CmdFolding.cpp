@@ -20,7 +20,7 @@
 #include "ResString.h"
 #include "StringUtils.h"
 #include "UnicodeUtils.h"
-#include "BowPad.h"
+#include "FastPad.h"
 
 #include <functional>
 

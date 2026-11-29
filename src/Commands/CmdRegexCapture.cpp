@@ -18,7 +18,7 @@
 #include "stdafx.h"
 #include "CmdRegexCapture.h"
 
-#include "BowPad.h"
+#include "FastPad.h"
 #include "ScintillaWnd.h"
 #include "UnicodeUtils.h"
 #include "StringUtils.h"

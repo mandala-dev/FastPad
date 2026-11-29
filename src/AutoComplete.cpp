@@ -17,7 +17,7 @@
 #include "stdafx.h"
 #include "AutoComplete.h"
 #include "AppUtils.h"
-#include "BowPad.h"
+#include "FastPad.h"
 #include "DarkModeHelper.h"
 #include "DirFileEnum.h"
 #include "LexStyles.h"

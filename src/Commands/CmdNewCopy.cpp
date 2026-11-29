@@ -20,7 +20,7 @@
 #include "StringUtils.h"
 #include "PathUtils.h"
 #include "ResString.h"
-#include "BowPad.h"
+#include "FastPad.h"
 
 bool CCmdNewCopy::Execute()
 {

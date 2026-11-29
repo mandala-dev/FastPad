@@ -16,7 +16,7 @@
 //
 #include "stdafx.h"
 #include "CmdDefaultEncoding.h"
-#include "BowPad.h"
+#include "FastPad.h"
 #include "Theme.h"
 
 LRESULT CDefaultEncodingDlg::DlgFunc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)

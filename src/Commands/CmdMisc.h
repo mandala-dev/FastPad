@@ -17,7 +17,7 @@
 
 #pragma once
 #include "ICommand.h"
-#include "BowPadUI.h"
+#include "FastPadUI.h"
 #include "../Theme.h"
 
 class CCmdDelete : public ICommand

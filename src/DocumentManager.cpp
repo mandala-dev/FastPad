@@ -16,7 +16,7 @@
 //
 
 #include "stdafx.h"
-#include "BowPad.h"
+#include "FastPad.h"
 #include "DocumentManager.h"
 #include "SmartHandle.h"
 #include "UnicodeUtils.h"

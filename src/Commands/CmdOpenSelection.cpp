@@ -17,7 +17,7 @@
 
 #include "stdafx.h"
 #include "CmdOpenselection.h"
-#include "BowPad.h"
+#include "FastPad.h"
 #include "StringUtils.h"
 #include "UnicodeUtils.h"
 #include "PathUtils.h"

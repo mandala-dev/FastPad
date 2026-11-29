@@ -17,7 +17,7 @@
 #include "stdafx.h"
 #include "CmdLoadEncoding.h"
 #include "PropertySet.h"
-#include "BowPad.h"
+#include "FastPad.h"
 #include "StringUtils.h"
 #include "AppUtils.h"
 

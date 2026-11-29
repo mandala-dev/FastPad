@@ -17,8 +17,8 @@
 
 #include "stdafx.h"
 #include "ICommand.h"
-#include "BowPadUI.h"
-#include "BowPad.h"
+#include "FastPadUI.h"
+#include "FastPad.h"
 
 #include "CmdSession.h"
 

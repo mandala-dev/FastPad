@@ -2,11 +2,12 @@
 /bin
 /obj
 /default.build.user
+/ext/obj/
 /ext/coolsb/obj
 /ext/editorconfig-core/obj
 /ext/scintilla/obj
 /signinfo.txt
-/src/BowPad.vcxproj.user
+/src/FastPad.vcxproj.user
 /ext/scintilla/Scintilla.vcxproj.user
 /src/*.aps
 /version.build
@@ -17,7 +18,7 @@
 /ext/editorconfig-core/editorconfig.vcxproj.user
 /test
 /_ReSharper.Caches
-/BowPad.sln.DotSettings.user
+/FastPad.sln.DotSettings.user
 /enc_temp_folder
 /packages
 /src/ExplorerCommandVerb/ExplorerCommandVerb.vcxproj.user

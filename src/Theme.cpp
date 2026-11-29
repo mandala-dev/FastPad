@@ -16,7 +16,7 @@
 //
 #include "stdafx.h"
 #include "Theme.h"
-#include "BowPad.h"
+#include "FastPad.h"
 #include "AppUtils.h"
 #include "GDIHelpers.h"
 #include "DarkModeHelper.h"

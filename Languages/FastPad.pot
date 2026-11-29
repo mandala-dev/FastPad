@@ -471,6 +471,10 @@ msgstr ""
 msgid "Comments the selected text"
 msgstr ""
 
+#. Resource IDs: (60692)
+msgid "Compare the current editor buffer with HEAD"
+msgstr ""
+
 #. Resource IDs: (60650, 60651)
 msgid "Configure Code Snippets"
 msgstr ""
@@ -1096,6 +1100,10 @@ msgstr ""
 msgid "Get captures of a regular expression from the current tab"
 msgstr ""
 
+#. Resource IDs: (60690)
+msgid "Git"
+msgstr ""
+
 #. Resource IDs: (145, 60323, 60325)
 msgid "Go to line"
 msgstr ""
@@ -1517,6 +1525,10 @@ msgstr ""
 msgid "Next Bookmark"
 msgstr ""
 
+#. Resource IDs: (60693)
+msgid "Next Git Change"
+msgstr ""
+
 #. Resource IDs: (215)
 msgid "No corrections found!"
 msgstr ""
@@ -1739,6 +1751,10 @@ msgstr ""
 
 #. Resource IDs: (60382)
 msgid "Previous Bookmark"
+msgstr ""
+
+#. Resource IDs: (60694)
+msgid "Previous Git Change"
 msgstr ""
 
 #. Resource IDs: (60300, 60303, 60306, 60309)
@@ -2058,6 +2074,10 @@ msgstr ""
 
 #. Resource IDs: (266)
 msgid "Setting"
+msgstr ""
+
+#. Resource IDs: (60691)
+msgid "Show Git Changes"
 msgstr ""
 
 #. Resource IDs: (60529, 60530)

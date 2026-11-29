@@ -15,7 +15,7 @@
 // See <http://www.gnu.org/licenses/> for a copy of the full license text
 //
 #include "stdafx.h"
-#include "BowPad.h"
+#include "FastPad.h"
 #include "ChoseDlg.h"
 #include "Theme.h"
 #include <string>

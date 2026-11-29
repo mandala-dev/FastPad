@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<package xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <metadata>
+    <id>fastpad</id>
+    <title>FastPad</title>
+    <version>$MajorVersion$.$MinorVersion$.$MicroVersion$</version>
+    <authors>Stefan Kueng</authors>
+    <owners>mandala-dev</owners>
+    <summary>FastPad is a small and fast text editor with a ribbon user interface and syntax highlighting.</summary>
+    <description>FastPad is a small and fast text editor with a ribbon user interface and syntax highlighting. It supports plugins written in jscript or vbscript and has a lot of useful features.</description>
+    <projectUrl>https://github.com/mandala-dev/FastPad</projectUrl>
+    <tags>fastpad notepad editor text plugins admin</tags>
+    <licenseUrl>http://www.gnu.org/licenses/licenses/gpl-3.0.html</licenseUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <iconUrl>https://github.com/mandala-dev/FastPad/raw/main/src/res/FastPad256.png</iconUrl>
+    <projectSourceUrl>https://github.com/mandala-dev/FastPad</projectSourceUrl>
+    <bugTrackerUrl>https://github.com/mandala-dev/FastPad/issues</bugTrackerUrl>
+  </metadata>
+  <files>
+    <file src="tools\**" target="tools" />
+  </files>
+</package>

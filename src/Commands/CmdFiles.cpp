@@ -15,7 +15,7 @@
 // See <http://www.gnu.org/licenses/> for a copy of the full license text
 //
 #include "stdafx.h"
-#include "BowPad.h"
+#include "FastPad.h"
 #include "CmdFiles.h"
 #include "MRU.h"
 #include "LexStyles.h"

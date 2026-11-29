@@ -6,7 +6,7 @@
     <!-- Switching architectures at the same release replaces the previous MSI. -->
     <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of FastPad is already installed." />
     <MediaTemplate EmbedCab="yes" />
-    <Icon Id="FastPadIcon" SourceFile="src\res\BowPad.ico"/>
+    <Icon Id="FastPadIcon" SourceFile="src\res\FastPad.ico"/>
     <Property Id="ARPPRODUCTICON" Value="FastPadIcon"/>
     <Property Id="ARPURLINFOABOUT" Value="https://github.com/mandala-dev/FastPad"/>
     <Directory Id="TARGETDIR" Name="SourceDir">

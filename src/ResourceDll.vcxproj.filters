@@ -7,12 +7,12 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ResourceCompile Include="BowPad.rc">
+    <ResourceCompile Include="FastPad.rc">
       <Filter>Resource Files</Filter>
     </ResourceCompile>
   </ItemGroup>
   <ItemGroup>
-    <None Include="res\BowPad.rc2">
+    <None Include="res\FastPad.rc2">
       <Filter>Resource Files</Filter>
     </None>
     <None Include="res\drag.cur">
@@ -40,7 +40,7 @@
     <None Include="res\Shortcuts-internal.ini" />
   </ItemGroup>
   <ItemGroup>
-    <Image Include="res\BowPad.ico">
+    <Image Include="res\FastPad.ico">
       <Filter>Resource Files</Filter>
     </Image>
     <Image Include="res\readonly.ico">
@@ -52,13 +52,13 @@
     <Image Include="res\unsaved.ico">
       <Filter>Resource Files</Filter>
     </Image>
-    <Image Include="res\BowPad_elevated.ico">
+    <Image Include="res\FastPad_elevated.ico">
       <Filter>Resource Files</Filter>
     </Image>
     <Image Include="res\Shield.ico">
       <Filter>Resource Files</Filter>
     </Image>
-    <Image Include="res\BowPadDoc.ico">
+    <Image Include="res\FastPadDoc.ico">
       <Filter>Resource Files</Filter>
     </Image>
     <Image Include="res\capslock.ico">
@@ -96,7 +96,7 @@
     </Image>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="BowPadUI.h" />
+    <ClInclude Include="FastPadUI.h" />
     <ClInclude Include="..\ext\scintilla\include\Scintilla.h" />
   </ItemGroup>
 </Project>

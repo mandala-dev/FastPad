@@ -17,7 +17,7 @@
 #include "stdafx.h"
 #include "CmdLanguage.h"
 #include "PropertySet.h"
-#include "BowPad.h"
+#include "FastPad.h"
 #include "StringUtils.h"
 #include "ResString.h"
 #include "DirFileEnum.h"
@@ -80,32 +80,14 @@ HRESULT CCmdLanguage::IUICommandHandlerUpdateProperty(REFPROPERTYKEY key, const 
             if (bIsDir)   // Only interested in files.
                 continue; // Continue on to the next, save indentation.
 
-            // Only interested in files that match BowPad*_*.lang, to extract the
-            // DE part as a locale name. If no "_" is present, the file is either
-            // incorrectly named or is an  unrelated file that just happens to
-            // have a .lang extension. Either way, if it happens we can't process it.
             if (CPathUtils::PathCompare(CPathUtils::GetFileExtension(resPath), L"lang") != 0)
-                continue; // Name of no interest.
-
-            // Make sure the file matches our naming convention of BowPad*_Local.
-            // If not, alert attention to any problems if in testing or diagnostic
-            // mode but otherwise we'll just ignore the files.
-            std::wstring filename = CPathUtils::GetFileNameWithoutExtension(resPath);
-            auto         pos      = filename.find_last_of(L'_');
-            if (pos == std::wstring::npos) // No "_"
-            {
-                APPVERIFY(false);
                 continue;
-            }
-            // Extract the locale name, note the extension is already removed.
-            std::wstring sLocale = filename.substr(pos + 1);
-            if (sLocale.empty()) // Just BowPad_, no language name.
-            {
-                APPVERIFY(false);
+            const auto filename = CPathUtils::GetFileNameWithoutExtension(resPath);
+            if (!filename.starts_with(L"FastPad_") && !filename.starts_with(L"BowPad_"))
                 continue;
-            }
-            // Now that we're sure the file obeys all the name conventions to
-            // be expected to be a file we want, check the version.
+            const auto sLocale = filename.substr(filename.find(L'_') + 1);
+            if (sLocale.empty() || std::find(gLanguages.begin(), gLanguages.end(), sLocale) != gLanguages.end())
+                continue;
             if (!CAppUtils::HasSameMajorVersion(resPath))
                 continue; // Assume old/unversioned, so ignore it.
 
@@ -212,10 +194,7 @@ HRESULT CCmdLanguage::IUICommandHandlerExecute(UI_EXECUTIONVERB verb, const PROP
             }
             else
             {
-                std::wstring langFile = CAppUtils::GetDataPath();
-                langFile += L"\\BowPad_";
-                langFile += gLanguages[selected];
-                langFile += L".lang";
+                const auto langFile = CAppUtils::GetLanguagePackPath(gLanguages[selected]);
                 if (!gLanguages[selected].empty() && !CAppUtils::HasSameMajorVersion(langFile))
                 {
                     DeleteFile(langFile.c_str());

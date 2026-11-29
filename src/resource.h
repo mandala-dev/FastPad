@@ -1,6 +1,6 @@
 ﻿//{{NO_DEPENDENCIES}}
 // Microsoft Visual C++ generated include file.
-// Used by BowPad.rc
+// Used by FastPad.rc
 //
 #define IDC_MYICON                      2
 #define IDD_BOWPAD_DIALOG               102
@@ -77,7 +77,7 @@
 #define IDI_ELEVATED                    151
 #define IDS_NOFUNCTIONSFOUND            151
 #define IDR_CONFIG2                     152
-#define IDR_BOWPADUIH                   152
+#define IDR_FASTPADUIH                   152
 #define IDS_FINDRESULT_HEADERFILE       152
 #define IDS_FINDRESULT_HEADERLINE       153
 #define IDD_DEFAULTENCODING             153

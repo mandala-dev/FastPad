@@ -29,7 +29,7 @@
   <PropertyGroup Label="Globals">
     <ProjectGuid>{F767677D-B0FE-4C4F-B886-09E501C543B2}</ProjectGuid>
     <Keyword>Win32Proj</Keyword>
-    <RootNamespace>BowPad</RootNamespace>
+    <RootNamespace>FastPad</RootNamespace>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
@@ -252,7 +252,7 @@
       <EnableDpiAwareness>true</EnableDpiAwareness>
     </Manifest>
     <PostBuildEvent>
-      <Command>"$(ProjectDir)..\tools\ResText.exe" extract "$(TargetPath)" "$(ProjectDir)..\Languages\BowPad.pot"</Command>
+      <Command>"$(ProjectDir)..\tools\ResText.exe" extract "$(TargetPath)" "$(ProjectDir)..\Languages\FastPad.pot"</Command>
       <Message>Extracting resources, creating pot file</Message>
     </PostBuildEvent>
   </ItemDefinitionGroup>
@@ -290,7 +290,7 @@
       <EnableDpiAwareness>true</EnableDpiAwareness>
     </Manifest>
     <PostBuildEvent>
-      <Command>"$(ProjectDir)..\tools\ResText.exe" extract "$(TargetPath)" "$(ProjectDir)..\Languages\BowPad.pot"</Command>
+      <Command>"$(ProjectDir)..\tools\ResText.exe" extract "$(TargetPath)" "$(ProjectDir)..\Languages\FastPad.pot"</Command>
       <Message>Extracting resources, creating pot file</Message>
     </PostBuildEvent>
   </ItemDefinitionGroup>
@@ -326,7 +326,7 @@
       <EnableDpiAwareness>true</EnableDpiAwareness>
     </Manifest>
     <PostBuildEvent>
-      <Command>"$(ProjectDir)..\tools\ResText.exe" extract "$(TargetPath)" "$(ProjectDir)..\Languages\BowPad.pot"</Command>
+      <Command>"$(ProjectDir)..\tools\ResText.exe" extract "$(TargetPath)" "$(ProjectDir)..\Languages\FastPad.pot"</Command>
       <Message>Extracting resources, creating pot file</Message>
     </PostBuildEvent>
   </ItemDefinitionGroup>
@@ -379,7 +379,7 @@
     <ClInclude Include="AboutDlg.h" />
     <ClInclude Include="AppUtils.h" />
     <ClInclude Include="AutoComplete.h" />
-    <ClInclude Include="BowPadUI.h">
+    <ClInclude Include="FastPadUI.h">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
@@ -444,6 +444,7 @@
     <ClInclude Include="DocScroll.h" />
     <ClInclude Include="Document.h" />
     <ClInclude Include="GitStatus.h" />
+    <ClInclude Include="GitOverlay.h" />
     <ClInclude Include="DocumentManager.h" />
     <ClInclude Include="EditorConfigHandler.h" />
     <ClInclude Include="FileTree.h" />
@@ -455,7 +456,7 @@
     <ClInclude Include="ProgressBar.h" />
     <ClInclude Include="PropertySet.h" />
     <ClInclude Include="Resource.h" />
-    <ClInclude Include="BowPad.h" />
+    <ClInclude Include="FastPad.h" />
     <ClInclude Include="ScintillaWnd.h" />
     <ClInclude Include="SciTextReader.h" />
     <ClInclude Include="scripting\BasicScriptHost.h" />
@@ -522,7 +523,7 @@
     <ClCompile Include="AboutDlg.cpp" />
     <ClCompile Include="AppUtils.cpp" />
     <ClCompile Include="AutoComplete.cpp" />
-    <ClCompile Include="BowPad.cpp" />
+    <ClCompile Include="FastPad.cpp" />
     <ClCompile Include="BPBaseDialog.cpp" />
     <ClCompile Include="ChoseDlg.cpp" />
     <ClCompile Include="ColorButton.cpp" />
@@ -577,6 +578,7 @@
     <ClCompile Include="DocScroll.cpp" />
     <ClCompile Include="Document.cpp" />
     <ClCompile Include="GitStatus.cpp" />
+    <ClCompile Include="GitOverlay.cpp" />
     <ClCompile Include="DocumentManager.cpp" />
     <ClCompile Include="EditorConfigHandler.cpp" />
     <ClCompile Include="FileTree.cpp" />
@@ -605,12 +607,12 @@
     <ClCompile Include="UICollection.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ResourceCompile Include="BowPad.rc" />
+    <ResourceCompile Include="FastPad.rc" />
   </ItemGroup>
   <ItemGroup>
-    <Image Include="res\BowPad.ico" />
-    <Image Include="res\BowPadDoc.ico" />
-    <Image Include="res\BowPad_elevated.ico" />
+    <Image Include="res\FastPad.ico" />
+    <Image Include="res\FastPadDoc.ico" />
+    <Image Include="res\FastPad_elevated.ico" />
     <Image Include="res\capslock.ico" />
     <Image Include="res\closeTabButton.bmp" />
     <Image Include="res\closeTabButton_hover.bmp" />
@@ -633,31 +635,31 @@
     <Image Include="res\zoomdark.ico" />
   </ItemGroup>
   <ItemGroup>
-    <CustomBuild Include="res\BowPad.xml">
-      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">uicc.exe res\BowPad.xml $(IntDir)BowPad.bml /header:$(IntDir)BowPadUI.h /res:$(IntDir)BowPadUI.rc /name:BowPad</Command>
-      <Message Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Building BowPad.xml</Message>
-      <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(IntDir)BowPad.bml;$(IntDir)BowPadUI.h;$(IntDir)BowPadUI.rc</Outputs>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">uicc.exe res\BowPad.xml $(IntDir)BowPad.bml /header:$(IntDir)BowPadUI.h /res:$(IntDir)BowPadUI.rc /name:BowPad</Command>
-      <Message Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Building BowPad.xml</Message>
-      <Outputs Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">$(IntDir)BowPad.bml;$(IntDir)BowPadUI.h;$(IntDir)BowPadUI.rc</Outputs>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">uicc.exe res\BowPad.xml $(IntDir)BowPad.bml /header:$(IntDir)BowPadUI.h /res:$(IntDir)BowPadUI.rc /name:BowPad</Command>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">uicc.exe res\BowPad.xml $(IntDir)BowPad.bml /header:$(IntDir)BowPadUI.h /res:$(IntDir)BowPadUI.rc /name:BowPad</Command>
-      <Message Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Building BowPad.xml</Message>
-      <Message Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">Building BowPad.xml</Message>
-      <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(IntDir)BowPad.bml;$(IntDir)BowPadUI.h;$(IntDir)BowPadUI.rc</Outputs>
-      <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">$(IntDir)BowPad.bml;$(IntDir)BowPadUI.h;$(IntDir)BowPadUI.rc</Outputs>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Release|x64'">uicc.exe res\BowPad.xml $(IntDir)BowPad.bml /header:$(IntDir)BowPadUI.h /res:$(IntDir)BowPadUI.rc /name:BowPad</Command>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">uicc.exe res\BowPad.xml $(IntDir)BowPad.bml /header:$(IntDir)BowPadUI.h /res:$(IntDir)BowPadUI.rc /name:BowPad</Command>
-      <Message Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Building BowPad.xml</Message>
-      <Message Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">Building BowPad.xml</Message>
-      <Outputs Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(IntDir)BowPad.bml;$(IntDir)BowPadUI.h;$(IntDir)BowPadUI.rc</Outputs>
-      <Outputs Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">$(IntDir)BowPad.bml;$(IntDir)BowPadUI.h;$(IntDir)BowPadUI.rc</Outputs>
+    <CustomBuild Include="res\FastPad.xml">
+      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">uicc.exe res\FastPad.xml $(IntDir)FastPad.bml /header:$(IntDir)FastPadUI.h /res:$(IntDir)FastPadUI.rc /name:FastPad</Command>
+      <Message Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Building FastPad.xml</Message>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(IntDir)FastPad.bml;$(IntDir)FastPadUI.h;$(IntDir)FastPadUI.rc</Outputs>
+      <Command Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">uicc.exe res\FastPad.xml $(IntDir)FastPad.bml /header:$(IntDir)FastPadUI.h /res:$(IntDir)FastPadUI.rc /name:FastPad</Command>
+      <Message Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Building FastPad.xml</Message>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">$(IntDir)FastPad.bml;$(IntDir)FastPadUI.h;$(IntDir)FastPadUI.rc</Outputs>
+      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">uicc.exe res\FastPad.xml $(IntDir)FastPad.bml /header:$(IntDir)FastPadUI.h /res:$(IntDir)FastPadUI.rc /name:FastPad</Command>
+      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">uicc.exe res\FastPad.xml $(IntDir)FastPad.bml /header:$(IntDir)FastPadUI.h /res:$(IntDir)FastPadUI.rc /name:FastPad</Command>
+      <Message Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Building FastPad.xml</Message>
+      <Message Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">Building FastPad.xml</Message>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(IntDir)FastPad.bml;$(IntDir)FastPadUI.h;$(IntDir)FastPadUI.rc</Outputs>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">$(IntDir)FastPad.bml;$(IntDir)FastPadUI.h;$(IntDir)FastPadUI.rc</Outputs>
+      <Command Condition="'$(Configuration)|$(Platform)'=='Release|x64'">uicc.exe res\FastPad.xml $(IntDir)FastPad.bml /header:$(IntDir)FastPadUI.h /res:$(IntDir)FastPadUI.rc /name:FastPad</Command>
+      <Command Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">uicc.exe res\FastPad.xml $(IntDir)FastPad.bml /header:$(IntDir)FastPadUI.h /res:$(IntDir)FastPadUI.rc /name:FastPad</Command>
+      <Message Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Building FastPad.xml</Message>
+      <Message Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">Building FastPad.xml</Message>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(IntDir)FastPad.bml;$(IntDir)FastPadUI.h;$(IntDir)FastPadUI.rc</Outputs>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">$(IntDir)FastPad.bml;$(IntDir)FastPadUI.h;$(IntDir)FastPadUI.rc</Outputs>
       <SubType>Designer</SubType>
     </CustomBuild>
   </ItemGroup>
   <ItemGroup>
     <None Include="res\AutoComplete.ini" />
-    <None Include="res\BowPad.rc2" />
+    <None Include="res\FastPad.rc2" />
     <None Include="res\darktheme.ini" />
     <None Include="res\drag.cur" />
     <None Include="res\drag_interdit.cur" />

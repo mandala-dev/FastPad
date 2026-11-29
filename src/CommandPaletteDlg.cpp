@@ -16,7 +16,7 @@
 //
 #include "stdafx.h"
 #include "CommandPaletteDlg.h"
-#include "BowPadUI.h"
+#include "FastPadUI.h"
 #include "CommandHandler.h"
 #include "KeyboardShortcutHandler.h"
 #include "resource.h"

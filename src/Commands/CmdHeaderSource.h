@@ -22,7 +22,7 @@
 #include <vector>
 
 #include "ScintillaWnd.h"
-#include "BowPadUI.h"
+#include "FastPadUI.h"
 
 enum class RelatedType
 {

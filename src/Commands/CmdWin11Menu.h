@@ -17,7 +17,7 @@
 
 #pragma once
 #include "ICommand.h"
-#include "BowPadUI.h"
+#include "FastPadUI.h"
 
 class CCmdRegisterWin11ContextMenu : public ICommand
 {

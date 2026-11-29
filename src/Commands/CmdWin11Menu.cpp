@@ -20,7 +20,7 @@
 #include "PathUtils.h"
 #include "UnicodeUtils.h"
 #include "ResString.h"
-#include "BowPad.h"
+#include "FastPad.h"
 #include <future>
 
 bool CCmdRegisterWin11ContextMenu::Execute()

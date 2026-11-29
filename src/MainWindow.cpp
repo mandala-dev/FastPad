@@ -17,8 +17,8 @@
 
 #include "stdafx.h"
 #include "MainWindow.h"
-#include "BowPad.h"
-#include "BowPadUI.h"
+#include "FastPad.h"
+#include "FastPadUI.h"
 #include "AboutDlg.h"
 #include "SettingsDlg.h"
 #include "StringUtils.h"
@@ -58,6 +58,9 @@
 #include <propvarutil.h>
 #include <wrl/client.h>
 #include <dwmapi.h>
+#include <richedit.h>
+#include <oleacc.h>
+#pragma comment(lib, "oleacc.lib")
 #include <fstream>
 #include <format>
 
@@ -65,6 +68,114 @@ IUIFramework* g_pFramework = nullptr; // Reference to the Ribbon framework.
 
 namespace
 {
+// The ribbon uses native Rich Edit children for font and numeric fields.
+LRESULT CALLBACK RibbonEditSubclass(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam, UINT_PTR id, DWORD_PTR)
+{
+    if (message == EM_SETBKGNDCOLOR)
+    {
+        // Remember the ribbon's requested color so light mode can restore it.
+        SetWindowSubclass(hwnd, RibbonEditSubclass, id, wParam ? CLR_DEFAULT : static_cast<COLORREF>(lParam));
+        const auto& theme = CTheme::Instance();
+        if (theme.IsDarkTheme() && !theme.IsHighContrastMode())
+        {
+            const auto color = wParam ? GetSysColor(COLOR_WINDOW) : static_cast<COLORREF>(lParam);
+            if (GetRValue(color) > 160 && GetGValue(color) > 160 && GetBValue(color) > 160)
+                return DefSubclassProc(hwnd, message, FALSE, theme.GetThemeColor(GetSysColor(COLOR_WINDOW)));
+        }
+    }
+    else if (message == EM_SETCHARFORMAT && lParam && CTheme::Instance().IsDarkTheme() && !CTheme::Instance().IsHighContrastMode())
+    {
+        const auto* requested = reinterpret_cast<const CHARFORMATW*>(lParam);
+        if (requested->cbSize >= sizeof(CHARFORMATW) && requested->cbSize <= sizeof(CHARFORMAT2W) &&
+            (requested->dwMask & CFM_COLOR))
+        {
+            CHARFORMAT2W format{};
+            memcpy(&format, requested, requested->cbSize);
+            format.dwEffects &= ~CFE_AUTOCOLOR;
+            format.crTextColor = CTheme::Instance().GetThemeColor(GetSysColor(COLOR_WINDOWTEXT));
+            return DefSubclassProc(hwnd, message, wParam, reinterpret_cast<LPARAM>(&format));
+        }
+    }
+    else if (message == WM_NCDESTROY)
+        RemoveWindowSubclass(hwnd, RibbonEditSubclass, id);
+    return DefSubclassProc(hwnd, message, wParam, lParam);
+}
+
+// Querying the visible ribbon page makes NetUI instantiate the native editors
+// it otherwise paints as white placeholders until the pointer enters a field.
+void MaterializeRibbonFields(IAccessible* page)
+{
+    long count = 0;
+    if (FAILED(page->get_accChildCount(&count)) || count <= 0)
+        return;
+
+    std::vector<VARIANT> children(count);
+    long fetched = 0;
+    if (SUCCEEDED(AccessibleChildren(page, 0, count, children.data(), &fetched)))
+    {
+        for (long i = 0; i < fetched; ++i)
+        {
+            if (children[i].vt == VT_DISPATCH && children[i].pdispVal)
+            {
+                Microsoft::WRL::ComPtr<IAccessible> child;
+                if (SUCCEEDED(children[i].pdispVal->QueryInterface(IID_PPV_ARGS(&child))))
+                    MaterializeRibbonFields(child.Get());
+            }
+        }
+    }
+    for (auto& child : children)
+        VariantClear(&child);
+}
+
+BOOL CALLBACK ThemeRibbonEdit(HWND hwnd, LPARAM)
+{
+    wchar_t name[32];
+    if (!GetClassName(hwnd, name, _countof(name)))
+        return TRUE;
+    if (wcscmp(name, L"NetUICtrlNotifySink") == 0 && !GetWindow(hwnd, GW_CHILD) &&
+        CTheme::Instance().IsDarkTheme() && !CTheme::Instance().IsHighContrastMode())
+    {
+        Microsoft::WRL::ComPtr<IAccessible> page;
+        if (SUCCEEDED(AccessibleObjectFromWindow(GetParent(hwnd), static_cast<DWORD>(OBJID_CLIENT), IID_PPV_ARGS(&page))))
+            MaterializeRibbonFields(page.Get());
+        return TRUE;
+    }
+    if (_wcsicmp(name, MSFTEDIT_CLASS) != 0 ||
+        !GetClassName(GetParent(hwnd), name, _countof(name)) || wcscmp(name, L"NetUICtrlNotifySink") != 0)
+        return TRUE;
+
+    const auto& theme = CTheme::Instance();
+    DWORD_PTR original = 0;
+    const bool hooked = GetWindowSubclass(hwnd, RibbonEditSubclass, 0, &original) != FALSE;
+    if (theme.IsDarkTheme() && !theme.IsHighContrastMode())
+    {
+        if (!hooked)
+        {
+            const auto previous = SendMessage(hwnd, EM_SETBKGNDCOLOR, FALSE, theme.GetThemeColor(GetSysColor(COLOR_WINDOW)));
+            SetWindowSubclass(hwnd, RibbonEditSubclass, 0, previous);
+            // The ribbon can retain the light theme's text color on a theme switch.
+            CHARFORMAT2 format{};
+            format.cbSize = sizeof(format);
+            format.dwMask = CFM_COLOR;
+            format.crTextColor = theme.GetThemeColor(GetSysColor(COLOR_WINDOWTEXT));
+            SendMessage(hwnd, EM_SETCHARFORMAT, SCF_ALL, reinterpret_cast<LPARAM>(&format));
+        }
+    }
+    else if (hooked)
+    {
+        RemoveWindowSubclass(hwnd, RibbonEditSubclass, 0);
+        SendMessage(hwnd, EM_SETBKGNDCOLOR, original == CLR_DEFAULT, original);
+    }
+    return TRUE;
+}
+
+// The ribbon creates its edit windows lazily when a tab or popup opens.
+void CALLBACK OnRibbonWindowEvent(HWINEVENTHOOK, DWORD event, HWND hwnd, LONG object, LONG child, DWORD, DWORD)
+{
+    if ((event == EVENT_OBJECT_CREATE || event == EVENT_OBJECT_SHOW) && object == OBJID_WINDOW && child == CHILDID_SELF)
+        ThemeRibbonEdit(hwnd, 0);
+}
+
 constexpr COLORREF folderColors[] = {
     RGB(177, 199, 253),
     RGB(221, 253, 177),
@@ -270,6 +381,8 @@ extern void regexCaptureFinish();
 
 CMainWindow::~CMainWindow()
 {
+    if (m_ribbonEditHook)
+        UnhookWinEvent(m_ribbonEditHook);
     DestroyIcon(m_hShieldIcon);
     DestroyIcon(m_hCapsLockIcon);
     DestroyIcon(m_hLexerIcon);
@@ -448,6 +561,8 @@ STDMETHODIMP CMainWindow::UpdateProperty(
 {
     UNREFERENCED_PARAMETER(pPropVarCurrentValue);
 
+    if (nCmdID == cmdShowGitChanges && key == UI_PKEY_BooleanValue)
+        return UIInitPropertyFromBoolean(key, m_showGitChanges, pPropVarNewValue);
     HRESULT hr    = E_NOTIMPL;
     HRESULT hrImg = E_NOTIMPL;
     if ((key == UI_PKEY_LargeImage) ||
@@ -826,7 +941,10 @@ LRESULT CALLBACK CMainWindow::WinMsgHandler(HWND hwnd, UINT uMsg, WPARAM wParam,
             return 0;
         case WM_ACTIVATEAPP:
             if (wParam)
+            {
                 m_gitRefreshNeeded = true;
+                m_baselineTime = 0;
+            }
             break;
         case WM_SETFOCUS: // lParam HWND that is losing focus.
         {
@@ -852,6 +970,7 @@ LRESULT CALLBACK CMainWindow::WinMsgHandler(HWND hwnd, UINT uMsg, WPARAM wParam,
             {
                 case TIMER_GITSTATUS:
                     RefreshGitStatus();
+                    RefreshGitOverlay();
                     break;
                 case TIMER_UPDATECHECK:
                     KillTimer(*this, TIMER_UPDATECHECK);
@@ -1277,7 +1396,21 @@ LRESULT CMainWindow::HandleEditorEvents(const NMHDR& nmHdr, WPARAM wParam, LPARA
             HandleSavePoint(scn);
             break;
         case SCN_MARGINCLICK:
-            m_editor.MarginClick(pScn);
+            if (scn.margin == SC_MARGE_GIT && m_drawnVersion == m_overlayVersion)
+            {
+                auto& sci = m_editor.Scintilla();
+                auto line = sci.LineFromPosition(scn.position);
+                for (const auto& hunk : m_overlay.hunks)
+                {
+                    if (hunk.deletionLine == line)
+                    {
+                        sci.CallTipShow(sci.PositionFromLine(line), ("Deleted from HEAD:\n" + hunk.deleted).c_str());
+                        break;
+                    }
+                }
+            }
+            else
+                m_editor.MarginClick(pScn);
             break;
         case SCN_UPDATEUI:
             HandleUpdateUI(scn);
@@ -1308,6 +1441,7 @@ LRESULT CMainWindow::HandleEditorEvents(const NMHDR& nmHdr, WPARAM wParam, LPARA
         {
             if (pScn->modificationType & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT))
             {
+                ++m_overlayVersion;
                 RefreshAnnotations();
             }
         }
@@ -1317,6 +1451,119 @@ LRESULT CMainWindow::HandleEditorEvents(const NMHDR& nmHdr, WPARAM wParam, LPARA
     }
     return 0;
 }
+
+void CMainWindow::ClearGitOverlay()
+{
+    ++m_overlayVersion;
+    m_overlay = {};
+    m_overlayPath.clear();
+    m_baselineTime = 0;
+    DrawGitOverlay();
+}
+
+void CMainWindow::DrawGitOverlay()
+{
+    auto& sci = m_editor.Scintilla();
+    for (int mark : {MARK_GIT_ADDED, MARK_GIT_CHANGED, MARK_GIT_DELETED, MARK_GIT_BACKGROUND, MARK_GIT_CHANGED_BACKGROUND})
+        sci.MarkerDeleteAll(mark);
+    const auto previous = sci.IndicatorCurrent();
+    sci.SetIndicatorCurrent(INDIC_GIT_CHANGED);
+    sci.IndicatorClearRange(0, sci.Length());
+    sci.SetMarginWidthN(SC_MARGE_GIT, m_overlay.hunks.empty() ? 0 : CDPIAware::Instance().Scale(m_editor, 10));
+    for (const auto& hunk : m_overlay.hunks)
+    {
+        for (int i = 0; i < hunk.modified; ++i)
+            sci.MarkerAddSet(hunk.line + i, (1 << MARK_GIT_CHANGED) | (1 << MARK_GIT_CHANGED_BACKGROUND));
+        for (int i = 0; i < hunk.added; ++i)
+        {
+            auto line = hunk.line + hunk.modified + i;
+            sci.MarkerAddSet(line, (1 << MARK_GIT_ADDED) | (1 << MARK_GIT_BACKGROUND));
+        }
+        for (const auto& span : hunk.spans)
+            sci.IndicatorFillRange(span.offset, span.length);
+        if (hunk.deletionLine >= 0)
+            sci.MarkerAdd(hunk.deletionLine, MARK_GIT_DELETED);
+    }
+    sci.SetIndicatorCurrent(previous);
+}
+
+void CMainWindow::RefreshGitOverlay()
+{
+    auto id = m_tabBar.GetCurrentTabId();
+    if (!m_showGitChanges || !m_docManager.HasDocumentID(id))
+        return;
+    const auto& doc = m_docManager.GetDocumentFromID(id);
+    auto path = doc.m_path;
+    const auto mark = m_gitMarks.find(path);
+    if (mark != m_gitMarks.end() && !mark->second.originalPath.empty())
+        path = mark->second.originalPath;
+    if (path != m_overlayPath)
+    {
+        ClearGitOverlay();
+        m_overlayPath = path;
+    }
+    if (m_overlayJob.valid())
+    {
+        if (m_overlayJob.wait_for(std::chrono::milliseconds(0)) != std::future_status::ready)
+            return;
+        auto result = m_overlayJob.get();
+        if (m_jobVersion == m_overlayVersion)
+        {
+            const bool redraw = m_drawnVersion != m_overlayVersion || m_overlay.hunks != result.hunks;
+            m_overlay = std::move(result);
+            if (m_jobRefreshedBaseline) m_baselineTime = GetTickCount64();
+            if (redraw) DrawGitOverlay();
+            m_drawnVersion = m_overlayVersion;
+        }
+    }
+    auto& sci = m_editor.Scintilla();
+    const auto length = sci.Length();
+    if (path.empty() || length > static_cast<Scintilla::Position>(GitOverlayMaxBytes) || sci.LineCount() > 150000)
+    {
+        if (!m_overlay.hunks.empty())
+        {
+            m_overlay.hunks.clear();
+            DrawGitOverlay();
+        }
+        return;
+    }
+    const auto now = GetTickCount64();
+    const bool refresh = !m_baselineTime || (GetForegroundWindow() == m_hwnd && now - m_baselineTime > 15000);
+    if (!refresh && m_drawnVersion == m_overlayVersion)
+        return;
+
+    std::string buffer;
+    if (length && (refresh || m_overlay.baseline))
+        buffer.assign(static_cast<const char*>(sci.RangePointer(0, length)), length);
+    m_jobVersion = m_overlayVersion;
+    m_overlayJob = std::async(std::launch::async, CompareGitBuffer, std::move(path), doc.m_encoding,
+                              std::move(buffer), m_overlay.baseline, refresh, std::cref(m_gitStopping));
+    m_jobRefreshedBaseline = refresh;
+}
+
+void CMainWindow::NavigateGitChange(bool forward)
+{
+    if (m_overlay.hunks.empty() || m_drawnVersion != m_overlayVersion)
+        return;
+    auto& sci = m_editor.Scintilla();
+    const auto line = sci.LineFromPosition(sci.CurrentPos());
+    const auto& hunks = m_overlay.hunks;
+    int target;
+    if (forward)
+    {
+        auto it = std::find_if(hunks.begin(), hunks.end(), [line](const auto& hunk) { return hunk.line > line; });
+        target = it == hunks.end() ? hunks.front().line : it->line;
+    }
+    else
+    {
+        auto it = std::find_if(hunks.rbegin(), hunks.rend(), [line](const auto& hunk) { return hunk.line < line; });
+        target = it == hunks.rend() ? hunks.back().line : it->line;
+    }
+    sci.EnsureVisible(target);
+    sci.GotoLine(target);
+    SetFocus(m_editor);
+}
+
 
 void CMainWindow::RefreshGitStatus()
 {
@@ -1668,6 +1915,16 @@ LRESULT CMainWindow::DoCommand(WPARAM wParam, LPARAM lParam)
     auto id = LOWORD(wParam);
     switch (id)
     {
+        case cmdShowGitChanges:
+            m_showGitChanges = !m_showGitChanges;
+            CIniSettings::Instance().SetInt64(L"View", L"ShowGitChanges", m_showGitChanges);
+            ClearGitOverlay();
+            g_pFramework->InvalidateUICommand(id, UI_INVALIDATIONS_PROPERTY, &UI_PKEY_BooleanValue);
+            break;
+        case cmdNextGitChange:
+        case cmdPrevGitChange:
+            NavigateGitChange(id == cmdNextGitChange);
+            break;
         case cmdExit:
             PostMessage(m_hwnd, WM_CLOSE, 0, 0);
             break;
@@ -1839,6 +2096,7 @@ bool CMainWindow::Initialize()
     DestroyIcon(hIcon);
     m_tabBar.SetImageList(hImgList);
 
+    m_showGitChanges = CIniSettings::Instance().GetInt64(L"View", L"ShowGitChanges", 1) != 0;
     if (!CreateRibbon())
         return false;
 
@@ -1905,7 +2163,9 @@ bool CMainWindow::CreateRibbon()
     // commands.
     // Language packs also contain BowPad's older ribbon layout.
     // Use FastPad's layout and take translated text from the language pack.
-    hr = g_pFramework->LoadUI(g_hInst, L"BOWPAD_RIBBON");
+    m_ribbonEditHook = SetWinEventHook(EVENT_OBJECT_CREATE, EVENT_OBJECT_SHOW, nullptr, OnRibbonWindowEvent,
+                                       GetCurrentProcessId(), GetCurrentThreadId(), WINEVENT_OUTOFCONTEXT);
+    hr = g_pFramework->LoadUI(g_hInst, L"FASTPAD_RIBBON");
     if (CAppUtils::FailedShowMessage(hr))
         return false;
     if (g_hRes != g_hInst)
@@ -3794,6 +4054,7 @@ void CMainWindow::HandleTabChange(const NMHDR& /*nmhdr*/)
 
     auto& doc = m_docManager.GetModDocumentFromID(docID);
     m_editor.Scintilla().SetDocPointer(doc.m_document);
+    ClearGitOverlay();
     m_editor.SetEOLType(toEolMode(doc.m_format));
     m_editor.SetupLexerForLang(doc.GetLanguage());
     m_editor.RestoreCurrentPos(doc.m_position);
@@ -4793,6 +5054,7 @@ bool CMainWindow::ReloadTab(int tab, int encoding, bool dueToOutsideChanges)
 
         // Apply the new one.
         editor->Scintilla().SetDocPointer(docReload.m_document);
+        ClearGitOverlay();
     }
 
     docReload.m_position          = doc.m_position;
@@ -5281,6 +5543,7 @@ void CMainWindow::SetTheme(bool dark)
                 spPropertyStore->Commit();
             }
         }
+
         DarkModeHelper::Instance().AllowDarkModeForApp(TRUE);
 
         auto darkModeForWindow = [](HWND hWnd) {
@@ -5355,6 +5618,7 @@ void CMainWindow::SetTheme(bool dark)
         RefreshAnnotations();
     }
     DarkModeHelper::Instance().RefreshTitleBarThemeColor(*this, dark);
+    EnumChildWindows(*this, ThemeRibbonEdit, 0);
     CCommandHandler::Instance().OnThemeChanged(dark);
     RedrawWindow(*this, nullptr, nullptr, RDW_FRAME | RDW_INVALIDATE | RDW_ERASE | RDW_INTERNALPAINT | RDW_ALLCHILDREN | RDW_UPDATENOW | RDW_ERASENOW);
     RECT rc{0};

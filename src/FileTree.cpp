@@ -17,7 +17,7 @@
 
 #include "stdafx.h"
 #include "FileTree.h"
-#include "BowPadUI.h"
+#include "FastPadUI.h"
 #include "DarkModeHelper.h"
 #include "DirFileEnum.h"
 #include "GDIHelpers.h"

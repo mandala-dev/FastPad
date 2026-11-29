@@ -10,6 +10,7 @@ struct GitMark
     bool staged = false;
     bool unstaged = false;
     bool folder = false;
+    std::wstring originalPath;
     bool operator==(const GitMark&) const = default;
     COLORREF Color(bool dark) const;
     std::wstring Tooltip() const;
@@ -26,3 +27,6 @@ using GitDirectories = std::set<std::wstring, GitPathLess>;
 using GitStatusMap = std::map<std::wstring, GitMark, GitPathLess>;
 GitStatusMap ReadGitStatus(const GitDirectories& directories, const std::atomic_bool& stopping);
 
+
+constexpr size_t GitOverlayMaxBytes = 8 * 1024 * 1024;
+bool ReadGitBlob(const std::wstring& name, std::string& bytes, const std::atomic_bool& stopping);

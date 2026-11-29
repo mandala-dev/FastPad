@@ -26,7 +26,7 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ResourceDll", "src\Resource
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "editorconfig", "ext\editorconfig-core\editorconfig.vcxproj", "{DDECDF19-8125-4EFE-BF88-72A61AF8FF4B}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "BowPad", "src\BowPad.vcxproj", "{F767677D-B0FE-4C4F-B886-09E501C543B2}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "FastPad", "src\FastPad.vcxproj", "{F767677D-B0FE-4C4F-B886-09E501C543B2}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Scintilla", "ext\scintilla\Scintilla.vcxproj", "{5877B917-512B-49F5-B514-1B4159E7A9CA}"
 EndProject

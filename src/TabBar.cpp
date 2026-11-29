@@ -18,8 +18,8 @@
 #include "TabBar.h"
 #include "AppUtils.h"
 #include "Theme.h"
-#include "BowPad.h"
-#include "BowPadUI.h"
+#include "FastPad.h"
+#include "FastPadUI.h"
 #include "GDIHelpers.h"
 #include "DPIAware.h"
 
@@ -1157,11 +1157,11 @@ void CTabBar::DrawItem(const LPDRAWITEMSTRUCT lpDrawItemStruct, float fraction) 
     if (mark.kind)
     {
         RECT badge = rItem;
-        badge.left = (std::max)(badge.left, badge.right - CDPIAware::Instance().Scale(*this, 14));
+        badge.left = (std::max)(badge.left, badge.right - CDPIAware::Instance().Scale(*this, mark.kind == L'?' ? 30 : 14));
         rItem.right = badge.left;
         auto dc = lpDrawItemStruct->hDC;
         auto previous = SetTextColor(dc, mark.Color(CTheme::Instance().IsDarkTheme()));
-        DrawText(dc, &mark.kind, 1, &badge, DT_CENTER | DT_SINGLELINE | DT_VCENTER);
+        DrawText(dc, mark.kind == L'?' ? L"New" : &mark.kind, mark.kind == L'?' ? 3 : 1, &badge, DT_CENTER | DT_SINGLELINE | DT_VCENTER);
         SetTextColor(dc, previous);
     }
     ::DrawText(lpDrawItemStruct->hDC, buf, -1, &rItem, DT_SINGLELINE | DT_MODIFYSTRING | DT_END_ELLIPSIS | DT_NOPREFIX | DT_CENTER | DT_VCENTER);

@@ -23,7 +23,8 @@ For projects hosted on **GitHub**, that review starts in your local checkout. Fa
 
 - Open a file with a single left-click in the workspace pane.
 - Drop a folder on the workspace pane to browse it without opening any files. Drop it on the editor to open the files directly inside it. If more than 20 files would open, FastPad asks for confirmation and points you to the workspace pane.
-- With Git on your PATH, workspace files and open tabs show status markers such as `M` for modified, `A` for added, `?` for untracked, and `!` for conflicts. A dot marks folders that contain changes. Hover over a file or tab for details, including whether changes are staged or unstaged.
+- With Git on your PATH, workspace files and open tabs show status markers such as `M` for modified, `A` for added, `?` for untracked (`New` on tabs), and `!` for conflicts. A dot marks folders that contain changes. Hover over a file or tab for details, including whether changes are staged or unstaged.
+- **Other > Git > Show Git Changes** compares the open buffer against `HEAD`, including staged, unstaged, and unsaved edits. Green marks added lines, blue marks modified lines and highlights changed words, and red marks a deletion. Click the red marker to read the deleted lines. **F7** and **Shift+F7** jump between changes. Untracked files get a tab badge. The overlay is on by default for text buffers up to 8 MiB and 150,000 lines.
 
 ### Line endings
 
@@ -43,6 +44,8 @@ FastPad has removed Open Random File, Document Summary, the Internet Explorer an
 - Extensibility through [JScript and VBScript plugins](https://tools.stefankueng.com/BowPad_plugins.html)
 
 ## Building a Windows release
+
+For an editor-only build, open `FastPad.sln` in Visual Studio and build the FastPad project. The x64 Release executable is `bin/Release64/bin/FastPad.exe`.
 
 Run `create-release.bat --package-only` from a checkout with the submodules present. It builds the Release configuration for x64, x86, and ARM64 with Visual Studio 2022 (C++ tools for all three architectures and the Windows SDK). The first run downloads a checksum-verified copy of WiX 3.14.1. The MSI installers, portable ZIPs, and update manifest are written to `bin/releases/1.0/`.
 

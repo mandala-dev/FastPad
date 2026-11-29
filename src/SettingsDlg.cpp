@@ -16,7 +16,7 @@
 //
 #include "stdafx.h"
 #include "SettingsDlg.h"
-#include "BowPad.h"
+#include "FastPad.h"
 #include "OnOutOfScope.h"
 #include "AppUtils.h"
 #include "PathUtils.h"

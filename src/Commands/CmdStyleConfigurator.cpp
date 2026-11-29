@@ -40,7 +40,7 @@
 
 #include "stdafx.h"
 #include "CmdStyleConfigurator.h"
-#include "BowPad.h"
+#include "FastPad.h"
 #include "MainWindow.h"
 #include "UnicodeUtils.h"
 #include "LexStyles.h"

@@ -944,6 +944,10 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
     <Command Name="cmdPluginCmdLast" Id="40040"/>
 
     <Command Name="cmdFontSmoothing" LabelTitle="Font smoothing" TooltipDescription="Smooth the edges of editor text" />
+    <Command Name="cmdGitGroup" LabelTitle="Git" />
+    <Command Name="cmdShowGitChanges" LabelTitle="Show Git Changes" TooltipDescription="Compare the current editor buffer with HEAD" />
+    <Command Name="cmdNextGitChange" LabelTitle="Next Git Change" />
+    <Command Name="cmdPrevGitChange" LabelTitle="Previous Git Change" />
   </Application.Commands>
   <Application.Views>
     <Ribbon>
@@ -1353,6 +1357,23 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
             <ToggleButton CommandName="cmdUseTabs" />
             <Spinner CommandName="cmdVerticalEdge" />
             <CheckBox CommandName="cmdFontSmoothing"/>
+          </Group>
+          <Group CommandName="cmdGitGroup">
+            <SizeDefinition>
+              <ControlNameMap>
+                <ControlNameDefinition Name="show" />
+                <ControlNameDefinition Name="next" />
+                <ControlNameDefinition Name="previous" />
+              </ControlNameMap>
+              <GroupSizeDefinition Size="Large">
+                <Row><ControlSizeDefinition ControlName="show" IsImageVisible="false" IsLabelVisible="true" /></Row>
+                <Row><ControlSizeDefinition ControlName="next" IsImageVisible="false" IsLabelVisible="true" /></Row>
+                <Row><ControlSizeDefinition ControlName="previous" IsImageVisible="false" IsLabelVisible="true" /></Row>
+              </GroupSizeDefinition>
+            </SizeDefinition>
+            <CheckBox CommandName="cmdShowGitChanges" />
+            <Button CommandName="cmdNextGitChange" />
+            <Button CommandName="cmdPrevGitChange" />
           </Group>
           <Group CommandName="cmdGroupEncoding" SizeDefinition="ThreeButtons">
             <DropDownGallery CommandName="cmdLoadAsEncoding" TextPosition="Right" Type="Items" ItemHeight="16" ItemWidth="16">

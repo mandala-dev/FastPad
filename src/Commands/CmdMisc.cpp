@@ -17,7 +17,7 @@
 
 #include "stdafx.h"
 #include "CmdMisc.h"
-#include "BowPad.h"
+#include "FastPad.h"
 #include "AppUtils.h"
 #include "Theme.h"
 

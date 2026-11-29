@@ -18,7 +18,7 @@
 #include "stdafx.h"
 #include "CmdFunctions.h"
 #include "PropertySet.h"
-#include "BowPad.h"
+#include "FastPad.h"
 #include "StringUtils.h"
 #include "UnicodeUtils.h"
 #include "LexStyles.h"

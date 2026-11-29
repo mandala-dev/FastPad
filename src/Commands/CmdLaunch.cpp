@@ -16,7 +16,7 @@
 //
 #include "stdafx.h"
 #include "CmdLaunch.h"
-#include "BowPad.h"
+#include "FastPad.h"
 #include "StringUtils.h"
 #include "PathUtils.h"
 #include "UnicodeUtils.h"

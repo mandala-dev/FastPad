@@ -25,6 +25,7 @@ public:
     ~CAppUtils();
 
     static std::wstring             GetDataPath(HMODULE hMod = nullptr);
+    static std::wstring             GetLanguagePackPath(const std::wstring& locale);
     static std::wstring             GetSessionID();
     static bool                     CheckForUpdate(bool force);
     static bool                     DownloadUpdate(HWND hWnd, bool bInstall);

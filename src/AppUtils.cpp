@@ -16,7 +16,7 @@
 //
 #include "stdafx.h"
 #include "AppUtils.h"
-#include "BowPad.h"
+#include "FastPad.h"
 #include "StringUtils.h"
 #include "PathUtils.h"
 #include "TempFile.h"
@@ -103,6 +103,18 @@ std::wstring CAppUtils::GetDataPath(HMODULE hMod)
         }
     }
     return dataPath;
+}
+
+std::wstring CAppUtils::GetLanguagePackPath(const std::wstring& locale)
+{
+    const auto directory = GetDataPath();
+    const auto filename = directory + L"\\FastPad_" + locale + L".lang";
+    if (HasSameMajorVersion(filename))
+        return filename;
+
+    // FastPad 1.0 installed translations under the original filenames.
+    const auto previous = directory + L"\\BowPad_" + locale + L".lang";
+    return HasSameMajorVersion(previous) ? previous : filename;
 }
 
 std::wstring CAppUtils::GetSessionID()

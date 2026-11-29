@@ -18,6 +18,7 @@
 #include "BaseWindow.h"
 #include "RichStatusBar.h"
 #include "TabBar.h"
+#include "GitOverlay.h"
 #include "DocumentManager.h"
 #include "ScintillaWnd.h"
 #include "FileTree.h"
@@ -214,6 +215,17 @@ private:
     void RefreshGitStatus();
     std::atomic_bool          m_gitStopping{false};
     std::future<GitStatusMap> m_gitJob;
+    void RefreshGitOverlay();
+    void ClearGitOverlay();
+    void DrawGitOverlay();
+    void NavigateGitChange(bool forward);
+    std::future<GitOverlay> m_overlayJob;
+    GitOverlay m_overlay;
+    std::wstring m_overlayPath;
+    uint64_t m_overlayVersion = 1, m_jobVersion = 0, m_drawnVersion = 0;
+    ULONGLONG m_baselineTime = 0;
+    bool m_jobRefreshedBaseline = false;
+    bool m_showGitChanges = true;
     GitStatusMap              m_gitMarks;
     bool                      m_gitRefreshNeeded = true;
     ULONGLONG                 m_gitLastRefresh = 0;
@@ -277,5 +289,6 @@ private:
     LONG                                           m_cRef;
     int                                            m_newCount;
     IUIRibbon*                                     m_pRibbon;
+    HWINEVENTHOOK                                  m_ribbonEditHook = nullptr;
     UINT                                           m_ribbonHeight;
 };

@@ -17,7 +17,7 @@
 #include "stdafx.h"
 #include "CmdTabList.h"
 #include "PropertySet.h"
-#include "BowPad.h"
+#include "FastPad.h"
 #include "StringUtils.h"
 #include "ResString.h"
 #include "AppUtils.h"

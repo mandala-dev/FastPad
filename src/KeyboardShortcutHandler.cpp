@@ -17,8 +17,8 @@
 #include "stdafx.h"
 #include "KeyboardShortcutHandler.h"
 #include "AppUtils.h"
-#include "BowPad.h"
-#include "BowPadUI.h"
+#include "FastPad.h"
+#include "FastPadUI.h"
 #include "ResString.h"
 #include "SimpleIni.h"
 #include "StringUtils.h"
@@ -352,7 +352,7 @@ void CKeyboardShortcutHandler::LoadUIHeaders()
 {
     m_resourceData.clear();
     DWORD       resSize = 0;
-    const char* resData = CAppUtils::GetResourceData(L"config", IDR_BOWPADUIH, resSize);
+    const char* resData = CAppUtils::GetResourceData(L"config", IDR_FASTPADUIH, resSize);
     LoadUIHeader(resData, resSize);
 
     resData = CAppUtils::GetResourceData(L"config", IDR_SCINTILLAH, resSize);

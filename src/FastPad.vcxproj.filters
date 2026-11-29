@@ -39,7 +39,7 @@
     <ClInclude Include="Resource.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="BowPad.h">
+    <ClInclude Include="FastPad.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="MainWindow.h">
@@ -94,6 +94,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="GitStatus.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="GitOverlay.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="DocumentManager.h">
@@ -273,7 +276,7 @@
     <ClInclude Include="COMPtrs.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="BowPadUI.h">
+    <ClInclude Include="FastPadUI.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\ext\sktoolslib\Registry.h">
@@ -425,7 +428,7 @@
     <ClCompile Include="stdafx.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="BowPad.cpp">
+    <ClCompile Include="FastPad.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="MainWindow.cpp">
@@ -465,6 +468,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="GitStatus.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="GitOverlay.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="DocumentManager.cpp">
@@ -763,7 +769,7 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ResourceCompile Include="BowPad.rc">
+    <ResourceCompile Include="FastPad.rc">
       <Filter>Resource Files</Filter>
     </ResourceCompile>
   </ItemGroup>
@@ -792,16 +798,16 @@
     <Image Include="res\empty.bmp">
       <Filter>Resource Files</Filter>
     </Image>
-    <Image Include="res\BowPad_elevated.ico">
+    <Image Include="res\FastPad_elevated.ico">
       <Filter>Resource Files</Filter>
     </Image>
-    <Image Include="res\BowPad.ico">
+    <Image Include="res\FastPad.ico">
       <Filter>Resource Files</Filter>
     </Image>
     <Image Include="res\Shield.ico">
       <Filter>Resource Files</Filter>
     </Image>
-    <Image Include="res\BowPadDoc.ico">
+    <Image Include="res\FastPadDoc.ico">
       <Filter>Resource Files</Filter>
     </Image>
     <Image Include="res\capslock.ico">
@@ -839,7 +845,7 @@
     </Image>
   </ItemGroup>
   <ItemGroup>
-    <CustomBuild Include="res\BowPad.xml" />
+    <CustomBuild Include="res\FastPad.xml" />
   </ItemGroup>
   <ItemGroup>
     <None Include="res\drag.cur">
@@ -856,7 +862,7 @@
     </None>
     <None Include="res\Properties.ini" />
     <None Include="res\Shortcuts.ini" />
-    <None Include="res\BowPad.rc2">
+    <None Include="res\FastPad.rc2">
       <Filter>Resource Files</Filter>
     </None>
     <None Include="version.in">

@@ -16,7 +16,7 @@
 //
 #include "stdafx.h"
 #include "ScintillaWnd.h"
-#include "BowPadUI.h"
+#include "FastPadUI.h"
 #include "CommandHandler.h"
 #include "DarkModeHelper.h"
 #include "DocScroll.h"
@@ -189,6 +189,30 @@ bool CScintillaWnd::Init(HINSTANCE hInst, HWND hParent, HWND hWndAttachTo)
     m_scintilla.SetMarginCursorN(SC_MARGE_SYMBOL, Scintilla::CursorShape::Arrow);
     m_scintilla.MarkerSetAlpha(MARK_BOOKMARK, static_cast<Scintilla::Alpha>(70));
     m_scintilla.MarkerDefine(MARK_BOOKMARK, Scintilla::MarkerSymbol::VerticalBookmark);
+
+    m_scintilla.SetMarginMaskN(SC_MARGE_GIT, (1 << MARK_GIT_ADDED) | (1 << MARK_GIT_CHANGED) | (1 << MARK_GIT_DELETED) | (1 << MARK_GIT_BACKGROUND) | (1 << MARK_GIT_CHANGED_BACKGROUND));
+    m_scintilla.SetMarginSensitiveN(SC_MARGE_GIT, true);
+    m_scintilla.SetMarginCursorN(SC_MARGE_GIT, Scintilla::CursorShape::Arrow);
+    m_scintilla.MarkerDefine(MARK_GIT_ADDED, Scintilla::MarkerSymbol::LeftRect);
+    m_scintilla.MarkerDefine(MARK_GIT_CHANGED, Scintilla::MarkerSymbol::LeftRect);
+    m_scintilla.MarkerDefine(MARK_GIT_DELETED, Scintilla::MarkerSymbol::ShortArrow);
+    m_scintilla.MarkerDefine(MARK_GIT_BACKGROUND, Scintilla::MarkerSymbol::Background);
+    m_scintilla.MarkerSetBack(MARK_GIT_ADDED, RGB(58, 161, 94));
+    m_scintilla.MarkerSetBack(MARK_GIT_CHANGED, RGB(68, 148, 220));
+    m_scintilla.MarkerSetBack(MARK_GIT_DELETED, RGB(220, 76, 76));
+    m_scintilla.MarkerSetFore(MARK_GIT_DELETED, RGB(220, 76, 76));
+    m_scintilla.MarkerSetBack(MARK_GIT_BACKGROUND, RGB(65, 180, 93));
+    m_scintilla.MarkerSetAlpha(MARK_GIT_BACKGROUND, static_cast<Scintilla::Alpha>(38));
+    m_scintilla.MarkerSetLayer(MARK_GIT_BACKGROUND, Scintilla::Layer::UnderText);
+    m_scintilla.MarkerDefine(MARK_GIT_CHANGED_BACKGROUND, Scintilla::MarkerSymbol::Background);
+    m_scintilla.MarkerSetBack(MARK_GIT_CHANGED_BACKGROUND, RGB(64, 130, 194));
+    m_scintilla.MarkerSetAlpha(MARK_GIT_CHANGED_BACKGROUND, static_cast<Scintilla::Alpha>(68));
+    m_scintilla.MarkerSetLayer(MARK_GIT_CHANGED_BACKGROUND, Scintilla::Layer::UnderText);
+    m_scintilla.IndicSetStyle(INDIC_GIT_CHANGED, Scintilla::IndicatorStyle::StraightBox);
+    m_scintilla.IndicSetUnder(INDIC_GIT_CHANGED, true);
+    m_scintilla.IndicSetFore(INDIC_GIT_CHANGED, RGB(66, 150, 226));
+    m_scintilla.IndicSetAlpha(INDIC_GIT_CHANGED, static_cast<Scintilla::Alpha>(98));
+    m_scintilla.IndicSetOutlineAlpha(INDIC_GIT_CHANGED, static_cast<Scintilla::Alpha>(180));
 
     m_scintilla.SetMarginSensitiveN(SC_MARGE_FOLDER, true);
     m_scintilla.SetMarginSensitiveN(SC_MARGE_SYMBOL, true);

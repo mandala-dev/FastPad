@@ -20,7 +20,7 @@
 #include "StringUtils.h"
 #include "UnicodeUtils.h"
 #include "PathUtils.h"
-#include "BowPad.h"
+#include "FastPad.h"
 #include "AppUtils.h"
 #include "OnOutOfScope.h"
 #include "GDIHelpers.h"

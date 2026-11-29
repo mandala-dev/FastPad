@@ -38,8 +38,8 @@ $installer = New-Object -ComObject WindowsInstaller.Installer
 $platforms = [ordered]@{ x64 = @('x64','Release64'); x86 = @('Win32','Release'); arm64 = @('ARM64','ReleaseARM64') }
 foreach ($arch in $platforms.Keys) {
     $platform, $configuration = $platforms[$arch]
-    Run $msbuild @('BowPad.sln','/t:BowPad','/m:3','/v:minimal','/p:Configuration=Release',"/p:Platform=$platform")
-    $exe = Get-Item "bin\$configuration\bin\BowPad.exe"
+    Run $msbuild @('FastPad.sln','/t:FastPad','/m:3','/v:minimal','/p:Configuration=Release',"/p:Platform=$platform")
+    $exe = Get-Item "bin\$configuration\bin\FastPad.exe"
     if ($exe.VersionInfo.ProductVersion -ne '1.0.0.0') { throw "Unexpected product version in $exe." }
 
     $stage = "$work\$arch"

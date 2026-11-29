@@ -27,11 +27,11 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
-    <ResourceCompile Include="BowPad.rc" />
+    <ResourceCompile Include="FastPad.rc" />
   </ItemGroup>
   <ItemGroup>
     <None Include="res\AutoComplete.ini" />
-    <None Include="res\BowPad.rc2" />
+    <None Include="res\FastPad.rc2" />
     <None Include="res\darktheme.ini" />
     <None Include="res\drag.cur" />
     <None Include="res\drag_interdit.cur" />
@@ -44,14 +44,14 @@
     <None Include="res\Shortcuts.ini" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="BowPad.vcxproj">
+    <ProjectReference Include="FastPad.vcxproj">
       <Project>{f767677d-b0fe-4c4f-b886-09e501c543b2}</Project>
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
-    <Image Include="res\BowPad.ico" />
-    <Image Include="res\BowPadDoc.ico" />
-    <Image Include="res\BowPad_elevated.ico" />
+    <Image Include="res\FastPad.ico" />
+    <Image Include="res\FastPadDoc.ico" />
+    <Image Include="res\FastPad_elevated.ico" />
     <Image Include="res\capslock.ico" />
     <Image Include="res\code.ico" />
     <Image Include="res\EditorConfigActive.ico" />
@@ -70,7 +70,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\ext\scintilla\include\Scintilla.h" />
-    <ClInclude Include="BowPadUI.h" />
+    <ClInclude Include="FastPadUI.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <ProjectGuid>{26DD7834-6269-413C-960A-AA7CCB72243C}</ProjectGuid>
@@ -183,7 +183,7 @@
       <GenerateDebugInformation>false</GenerateDebugInformation>
     </Link>
     <ResourceCompile>
-      <AdditionalIncludeDirectories>..\obj\BowPad\$(Configuration);last;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\obj\FastPad\$(Configuration);last;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ResourceCompile>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
@@ -193,7 +193,7 @@
       <GenerateDebugInformation>false</GenerateDebugInformation>
     </Link>
     <ResourceCompile>
-      <AdditionalIncludeDirectories>..\obj\BowPad\$(Configuration)64;last;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\obj\FastPad\$(Configuration)64;last;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ResourceCompile>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">
@@ -203,7 +203,7 @@
       <GenerateDebugInformation>false</GenerateDebugInformation>
     </Link>
     <ResourceCompile>
-      <AdditionalIncludeDirectories>..\obj\BowPad\$(Configuration)64;last;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\obj\FastPad\$(Configuration)64;last;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ResourceCompile>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
@@ -216,7 +216,7 @@
       <SetChecksum>true</SetChecksum>
     </Link>
     <ResourceCompile>
-      <AdditionalIncludeDirectories>..\obj\BowPad\$(Configuration);last;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\obj\FastPad\$(Configuration);last;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ResourceCompile>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -229,7 +229,7 @@
       <SetChecksum>true</SetChecksum>
     </Link>
     <ResourceCompile>
-      <AdditionalIncludeDirectories>..\obj\BowPad\$(Configuration)64;last;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\obj\FastPad\$(Configuration)64;last;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ResourceCompile>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">
@@ -242,7 +242,7 @@
       <SetChecksum>true</SetChecksum>
     </Link>
     <ResourceCompile>
-      <AdditionalIncludeDirectories>..\obj\BowPad\$(Configuration)64;last;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\obj\FastPad\$(Configuration)64;last;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ResourceCompile>
   </ItemDefinitionGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

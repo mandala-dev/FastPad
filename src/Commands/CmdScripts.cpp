@@ -20,7 +20,7 @@
 #include "AppUtils.h"
 #include "UnicodeUtils.h"
 #include "OnOutOfScope.h"
-#include "BowPadUI.h"
+#include "FastPadUI.h"
 
 #include "scripting/BasicScriptObject.h"
 #include "scripting/BasicScriptHost.h"

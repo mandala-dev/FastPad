@@ -20,7 +20,7 @@
 #include "Theme.h"
 #include "GDIHelpers.h"
 #include "DPIAware.h"
-#include "BowPad.h"
+#include "FastPad.h"
 
 constexpr long margin  = 10;
 constexpr long spacing = 2;
