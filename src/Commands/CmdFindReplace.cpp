@@ -1,4 +1,4 @@
-﻿// This file is part of BowPad.
+﻿// Part of FastPad, derived from BowPad.
 //
 // Copyright (C) 2013-2025 - Stefan Kueng
 //

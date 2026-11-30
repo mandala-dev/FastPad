@@ -6,7 +6,7 @@ FastPad is **independently maintained** by mandala-dev, which is responsible for
 
 ## Rationale
 
-FastPad is built primarily for **reviewing files created or changed by coding agents** such as Codex, Claude Code, or Cursor. When an agent edits several files at once, the workspace shows which files changed. A single click opens each file so you can read the surrounding code and make corrections.
+FastPad is built primarily for **reviewing and quickly changing files created or changed by coding agents** such as Codex, Claude Code, or Cursor. When an agent edits several files at once, the workspace shows which files changed. A single click opens each file so you can read the surrounding code and make corrections.
 
 For projects hosted on **GitHub**, that review starts in your local checkout. FastPad reads Git status and marks files in the workspace and on open tabs, so you can see what still needs review before you commit, push, or open a pull request on GitHub.
 
