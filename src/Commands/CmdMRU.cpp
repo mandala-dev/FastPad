@@ -17,67 +17,79 @@
 
 #include "stdafx.h"
 #include "CmdMRU.h"
+#include "FastPad.h"
+#include "OnOutOfScope.h"
 #include "MRU.h"
-#include "PathUtils.h"
-#include "AppUtils.h"
+#include "ResString.h"
+#include "StringUtils.h"
 
-HRESULT CCmdMRU::IUICommandHandlerUpdateProperty(REFPROPERTYKEY key, const PROPVARIANT* /*pPropVarCurrentValue*/, PROPVARIANT* pPropVarNewValue)
+bool CCmdMRU::Execute()
 {
-    if (UI_PKEY_RecentItems == key)
-    {
-        return CMRU::Instance().PopulateRibbonRecentItems(pPropVarNewValue);
-    }
-    return E_NOTIMPL;
-}
+    const bool foldersOnly = m_command == cmdRecentFolder;
+    const auto items = CMRU::Instance().RecentItems(foldersOnly);
+    HMENU menu = CreatePopupMenu();
+    if (!menu)
+        return false;
+    OnOutOfScope(DestroyMenu(menu));
 
-HRESULT CCmdMRU::IUICommandHandlerExecute(UI_EXECUTIONVERB /*verb*/, const PROPERTYKEY* key, const PROPVARIANT* pPropVarValue, IUISimplePropertySet* pCommandExecutionProperties)
-{
-    HRESULT hr = E_NOTIMPL;
-    if (*key == UI_PKEY_RecentItems)
+    const auto count = static_cast<UINT>(items.size());
+    HMENU pins = count ? CreatePopupMenu() : nullptr;
+    for (UINT i = 0; i < count; ++i)
     {
-        if (pPropVarValue)
+        const auto& item = items[i];
+        if (i && item.folder != items[i - 1].folder)
         {
-            SAFEARRAY* psa = V_ARRAY(pPropVarValue);
-            LONG       lStart, lEnd;
-            hr = SafeArrayGetLBound(psa, 1, &lStart);
-            if (CAppUtils::FailedShowMessage(hr))
-                return hr;
-            hr = SafeArrayGetUBound(psa, 1, &lEnd);
-            if (CAppUtils::FailedShowMessage(hr))
-                return hr;
-            IUISimplePropertySet** data = nullptr;
-            hr                          = SafeArrayAccessData(psa, reinterpret_cast<void**>(&data));
-            for (LONG idx = lStart; idx <= lEnd; ++idx)
-            {
-                IUISimplePropertySet* ppSet = static_cast<IUISimplePropertySet*>(data[idx]);
-                if (ppSet)
-                {
-                    PROPVARIANT var;
-                    ppSet->GetValue(UI_PKEY_LabelDescription, &var);
-                    std::wstring path = var.bstrVal;
-                    PropVariantClear(&var);
-                    ppSet->GetValue(UI_PKEY_Pinned, &var);
-                    bool bPinned = VARIANT_TRUE == var.boolVal;
-                    PropVariantClear(&var);
-                    CMRU::Instance().PinPath(path, bPinned);
-                }
-            }
-            hr = SafeArrayUnaccessData(psa);
-            return hr;
+            AppendMenu(menu, MF_SEPARATOR, 0, nullptr);
+            if (pins)
+                AppendMenu(pins, MF_SEPARATOR, 0, nullptr);
         }
+
+        auto label = item.path;
+        if (item.folder && !label.ends_with(L'\\'))
+            label += L'\\';
+        SearchReplace(label, L"&", L"&&");
+        AppendMenu(menu, MF_STRING, i + 1, label.c_str());
+        if (pins)
+            AppendMenu(pins, MF_STRING | (item.pinned ? MF_CHECKED : MF_UNCHECKED), count + i + 1, label.c_str());
     }
-    if (*key == UI_PKEY_SelectedItem)
+    const auto menuText = [](UINT id) {
+        auto label = LoadResourceWString(g_hRes, id);
+        return label.empty() ? LoadResourceWString(GetModuleHandle(nullptr), id) : label;
+    };
+    if (pins)
     {
-        if (pCommandExecutionProperties)
-        {
-            PROPVARIANT var;
-            pCommandExecutionProperties->GetValue(UI_PKEY_LabelDescription, &var);
-            std::wstring path = var.bstrVal;
-            PropVariantClear(&var);
-            CPathUtils::NormalizeFolderSeparators(path);
+        AppendMenu(menu, MF_SEPARATOR, 0, nullptr);
+        if (!AppendMenu(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(pins), menuText(IDS_RECENT_PIN).c_str()))
+            DestroyMenu(pins);
+    }
+    if (!count)
+        AppendMenu(menu, MF_STRING | MF_GRAYED, 0, menuText(foldersOnly ? IDS_NO_RECENT_FOLDERS : IDS_NO_RECENT_ITEMS).c_str());
+
+    POINT point{};
+    GetCursorPos(&point);
+    RECT bounds{};
+    GetWindowRect(GetHwnd(), &bounds);
+    if (!PtInRect(&bounds, point))
+    {
+        point = {};
+        ClientToScreen(GetHwnd(), &point);
+    }
+    const auto selection = static_cast<UINT>(TrackPopupMenuEx(menu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_TOPALIGN,
+                                                              point.x, point.y, GetHwnd(), nullptr));
+    if (!selection)
+        return true;
+    if (selection > count)
+    {
+        const auto& item = items[selection - count - 1];
+        CMRU::Instance().PinPath(item.path, !item.pinned);
+    }
+    else
+    {
+        const auto& path = items[selection - 1].path;
+        if (PathFileExists(path.c_str()))
             OpenFile(path.c_str(), OpenFlags::AddToMRU);
-            return S_OK;
-        }
+        else
+            CMRU::Instance().RemovePath(path, true);
     }
-    return E_NOTIMPL;
+    return true;
 }

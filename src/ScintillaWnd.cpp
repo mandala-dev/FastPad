@@ -200,7 +200,8 @@ bool CScintillaWnd::Init(HINSTANCE hInst, HWND hParent, HWND hWndAttachTo)
     m_scintilla.MarkerSetBack(MARK_GIT_ADDED, RGB(58, 161, 94));
     m_scintilla.MarkerSetBack(MARK_GIT_CHANGED, RGB(68, 148, 220));
     m_scintilla.MarkerSetBack(MARK_GIT_DELETED, RGB(220, 76, 76));
-    m_scintilla.MarkerSetFore(MARK_GIT_DELETED, RGB(220, 76, 76));
+    m_scintilla.MarkerSetFore(MARK_GIT_DELETED, RGB(255, 225, 64));
+    m_scintilla.MarkerSetStrokeWidth(MARK_GIT_DELETED, 200);
     m_scintilla.MarkerSetBack(MARK_GIT_BACKGROUND, RGB(65, 180, 93));
     m_scintilla.MarkerSetAlpha(MARK_GIT_BACKGROUND, static_cast<Scintilla::Alpha>(38));
     m_scintilla.MarkerSetLayer(MARK_GIT_BACKGROUND, Scintilla::Layer::UnderText);

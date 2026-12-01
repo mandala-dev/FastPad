@@ -56,22 +56,3 @@ public:
         InvalidateUICommand(UI_INVALIDATIONS_PROPERTY, &UI_PKEY_BooleanValue);
     }
 };
-
-class CCmdConvertTitlecase : public ICommand
-{
-public:
-    CCmdConvertTitlecase(void* obj)
-        : ICommand(obj)
-    {
-    }
-
-    ~CCmdConvertTitlecase() override = default;
-
-    bool Execute() override;
-
-    UINT GetCmdId() override { return cmdTitlecase; }
-    void AfterInit() override
-    {
-        InvalidateUICommand(UI_INVALIDATIONS_PROPERTY, &UI_PKEY_BooleanValue);
-    }
-};

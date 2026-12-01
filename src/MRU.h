@@ -20,10 +20,9 @@
 
 struct MRUItem
 {
-    MRUItem(const std::wstring& path, bool pinned)
-        : path(path), pinned(pinned) { }
     std::wstring path;
     bool pinned;
+    bool folder;
 };
 
 class CMRU
@@ -34,15 +33,16 @@ private:
 
 public:
     static CMRU& Instance();
+    void Load();
 
-    HRESULT                         PopulateRibbonRecentItems(PROPVARIANT* pvarValue);
+    std::vector<MRUItem>            RecentItems(bool foldersOnly);
     void                            AddPath(const std::wstring& path);
     void                            RemovePath(const std::wstring& path, bool removeEvenIfPinned);
     void                            PinPath(const std::wstring& path, bool bPin);
 
 private:
     static std::wstring GetMRUFilename();
-    void                Load();
+    bool                ReadHistory(bool pruneMissing);
     void                Save() const;
 
 private:

@@ -330,10 +330,6 @@ msgstr "Converteste toate taburile din document in spatii"
 msgid "Converts the file to the specified encoding"
 msgstr "Converteste fisierul la codarea specificata"
 
-#. Resource IDs: (3764)
-msgid "Converts the selection to Title Case"
-msgstr "Converteste selectia la Titlu"
-
 #. Resource IDs: (3760)
 msgid "Converts the selection to UPPERcase"
 msgstr "Converteste selectia la majuscule"
@@ -695,18 +691,6 @@ msgstr "Limba selectata.\nTrebuie sa reporniti BowPad ca schimbarile sa aiba efe
 msgid "Language:"
 msgstr "Limba :"
 
-#. Resource IDs: (3768)
-msgid "Launch in Chrome"
-msgstr "Lanseaza in Chrome"
-
-#. Resource IDs: (3768)
-msgid "Launch in Firefox"
-msgstr "Lanseaza in Firefox"
-
-#. Resource IDs: (3768)
-msgid "Launch in Google Chrome"
-msgstr "Lanseaza in Google Chrome"
-
 #. Resource IDs: (3767)
 msgid "Launch in IE"
 msgstr "Lanseaza in IE"
@@ -714,10 +698,6 @@ msgstr "Lanseaza in IE"
 #. Resource IDs: (3767)
 msgid "Launch in Internet Explorer"
 msgstr "Lanseaza in Internet Explorer"
-
-#. Resource IDs: (3768)
-msgid "Launch in Opera"
-msgstr "Lanseaza in Opera"
 
 #. Resource IDs: (3768)
 msgid "Launch in Safari"
@@ -961,28 +941,12 @@ msgid "Opens the current file in Microsoft Internet Explorer"
 msgstr "Deschide fisierul curent in Microsoft Internet Explorer"
 
 #. Resource IDs: (3768)
-msgid "Opens the current file in the Firefox browser"
-msgstr "Deschide fisierul curent in Firefox"
-
-#. Resource IDs: (3768)
-msgid "Opens the current file in the Google Chrome browser"
-msgstr "Deschide fisierul curent in Google Chrome"
-
-#. Resource IDs: (3768)
-msgid "Opens the current file in the Opera browser"
-msgstr "Deschide fisierul curent in Opera"
-
-#. Resource IDs: (3768)
 msgid "Opens the current file in the Safari browser"
 msgstr "Deschide fisierul curent in Safari"
 
 #. Resource IDs: (3769)
 msgid "Opens the default browser to search Wikipedia for the selected text"
 msgstr "Deschide navigatorul implicit pentru a cauta in Wikipedia textul selectat"
-
-#. Resource IDs: (3769)
-msgid "Opens the default browser to search for the selected text"
-msgstr "Deschide navigatorul implicit pentru a cauta textul selectat"
 
 #. Resource IDs: (3766)
 msgid "P"
@@ -1143,10 +1107,6 @@ msgstr "Salveaza fila curenta"
 #. Resource IDs: (1009)
 msgid "Search Regex mode"
 msgstr "Cautare in mod Regex"
-
-#. Resource IDs: (3769)
-msgid "Search Web"
-msgstr "Cauta in Web"
 
 #. Resource IDs: (3769)
 msgid "Search Wikipedia"
@@ -1382,10 +1342,6 @@ msgstr "W"
 #. Resource IDs: (3757)
 msgid "WS"
 msgstr "WS"
-
-#. Resource IDs: (1059)
-msgid "Web Search:"
-msgstr "Cautare pe internet:"
 
 #. Resource IDs: (3755)
 msgid "Whitespace"

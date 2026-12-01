@@ -450,10 +450,6 @@ msgstr "Converte todas as tabulações no documento para espaços"
 msgid "Converts the file to the specified encoding"
 msgstr "Converte o arquivo para a codificação especificada"
 
-#. Resource IDs: (60237)
-msgid "Converts the selection to Title Case"
-msgstr "Converte a seleção para capitalização de título"
-
 #. Resource IDs: (60227)
 msgid "Converts the selection to UPPERcase"
 msgstr "Converte a seleção para MAIÚCULAS"
@@ -1161,22 +1157,6 @@ msgstr ""
 msgid "Language:"
 msgstr "Linguagem:"
 
-#. Resource IDs: (60396)
-msgid "Launch in Chrome"
-msgstr "Abrir no Chrome"
-
-#. Resource IDs: (60384, 60385)
-msgid "Launch in Edge"
-msgstr "Abrir no Edge"
-
-#. Resource IDs: (60392, 60393)
-msgid "Launch in Firefox"
-msgstr "Abrir no Firefox"
-
-#. Resource IDs: (60397)
-msgid "Launch in Google Chrome"
-msgstr "Abrir no Google Chrome"
-
 #. Resource IDs: (60388)
 msgid "Launch in IE"
 msgstr "Abrir no IE"
@@ -1184,10 +1164,6 @@ msgstr "Abrir no IE"
 #. Resource IDs: (60389)
 msgid "Launch in Internet Explorer"
 msgstr "Abrir no Internet Explorer"
-
-#. Resource IDs: (60404, 60405)
-msgid "Launch in Opera"
-msgstr "Abrir no Opera"
 
 #. Resource IDs: (60400, 60401)
 msgid "Launch in Safari"
@@ -1567,25 +1543,9 @@ msgstr ""
 "Abre o arquivo correspondente na aba atual.\n"
 "(h/cpp, aspx/cs/vb)"
 
-#. Resource IDs: (60386)
-msgid "Opens the current file in Microsoft Edge browser"
-msgstr "Abre o arquivo atual no Microsoft Edge"
-
 #. Resource IDs: (60390)
 msgid "Opens the current file in Microsoft Internet Explorer"
 msgstr "Abre o arquivo atual no Microsoft Internet Explorer"
-
-#. Resource IDs: (60394)
-msgid "Opens the current file in the Firefox browser"
-msgstr "Abre o arquivo atual no Firefox"
-
-#. Resource IDs: (60398)
-msgid "Opens the current file in the Google Chrome browser"
-msgstr "Abre o arquivo atual no Google Chrome"
-
-#. Resource IDs: (60406)
-msgid "Opens the current file in the Opera browser"
-msgstr "Abre o arquivo atual no Opera"
 
 #. Resource IDs: (60402)
 msgid "Opens the current file in the Safari browser"
@@ -1594,10 +1554,6 @@ msgstr "Abre o arquivo atual no Safari"
 #. Resource IDs: (60422)
 msgid "Opens the default browser to search Wikipedia for the selected text"
 msgstr "Abre o navegador padrão para procurar o texto selecionado na Wikipedia"
-
-#. Resource IDs: (60418)
-msgid "Opens the default browser to search for the selected text"
-msgstr "Abre o navegador padrão para procurar o texto selecionado"
 
 #. Resource IDs: (60520)
 msgid "Opens the file/path that's at the cursor position"
@@ -1859,10 +1815,6 @@ msgstr "Salva automaticamente as alterações quando o separador for mudado ou f
 msgid "Saves the current tab"
 msgstr "Salva a aba atual"
 
-#. Resource IDs: (60416, 60417)
-msgid "Search Web"
-msgstr "Procurar na Web"
-
 #. Resource IDs: (60420, 60421)
 msgid "Search Wikipedia"
 msgstr "Procurar na Wikipedia"
@@ -2122,10 +2074,6 @@ msgstr "O arquivo está marcado para leitura apenas. Tem a certeza que deseja ed
 msgid "The file is write protected"
 msgstr "O arquivo está protegido contra escrita"
 
-#. Resource IDs: (60234, 60236)
-msgid "Titlecase"
-msgstr "Letra de título"
-
 #. Resource IDs: (60349)
 msgid "Toggle Bookmark"
 msgstr "Ocultar marcador"
@@ -2322,10 +2270,6 @@ msgstr "WL"
 #. Resource IDs: (60115)
 msgid "WS"
 msgstr "WS"
-
-#. Resource IDs: (1059)
-msgid "Web Search:"
-msgstr "﻿Procurar na Web:"
 
 #. Resource IDs: (1094)
 msgid "When loading, prefer utf8 over ANSI/Local"

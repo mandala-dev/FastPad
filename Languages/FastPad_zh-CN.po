@@ -411,7 +411,7 @@ msgstr "选择新文件的行尾符"
 msgid "Clear Bookmarks"
 msgstr "清除全部书签"
 
-#. Resource IDs: (60010, 60083, 60088, 60093, 60098)
+#. Resource IDs: (60010, 60083, 60088, 60093)
 msgid "Clipboard"
 msgstr "剪贴板"
 
@@ -542,10 +542,6 @@ msgstr "转换文档中的所有制表符为空格"
 #. Resource IDs: (60147)
 msgid "Converts the file to the specified encoding"
 msgstr "转换文件为指定的编码"
-
-#. Resource IDs: (60249)
-msgid "Converts the selection to Title Case"
-msgstr "转换选中内容为标题式大写"
 
 #. Resource IDs: (60239)
 msgid "Converts the selection to UPPERcase"
@@ -1283,10 +1279,6 @@ msgstr "插入制表符或空格"
 msgid "Inserts the content of the clipboard at the cursor position"
 msgstr "在光标位置插入剪贴板内容"
 
-#. Resource IDs: (60099)
-msgid "Inserts the html content of the clipboard at the cursor position"
-msgstr "在光标位置插入剪贴板的 HTML 内容"
-
 #. Resource IDs: (193)
 #, c-format
 msgid "Installation of plugin \"%s\" failed!"
@@ -1368,22 +1360,6 @@ msgstr ""
 msgid "Language:"
 msgstr "语言："
 
-#. Resource IDs: (60414)
-msgid "Launch in Chrome"
-msgstr "在 Chrome 中启动"
-
-#. Resource IDs: (60402, 60403)
-msgid "Launch in Edge"
-msgstr "在 Edge 中启动"
-
-#. Resource IDs: (60410, 60411)
-msgid "Launch in Firefox"
-msgstr "在 Firefox 中启动"
-
-#. Resource IDs: (60415)
-msgid "Launch in Google Chrome"
-msgstr "在 Google Chrome 中启动"
-
 #. Resource IDs: (60406)
 msgid "Launch in IE"
 msgstr "在 IE 中启动"
@@ -1391,10 +1367,6 @@ msgstr "在 IE 中启动"
 #. Resource IDs: (60407)
 msgid "Launch in Internet Explorer"
 msgstr "在 Internet Explorer 中启动"
-
-#. Resource IDs: (60422, 60423)
-msgid "Launch in Opera"
-msgstr "在 Opera 中启动"
 
 #. Resource IDs: (60418, 60419)
 msgid "Launch in Safari"
@@ -1794,25 +1766,9 @@ msgstr ""
 "打开当前标签页中的文件的相应文件。\n"
 "(h/cpp, aspx/cs/vb)"
 
-#. Resource IDs: (60404)
-msgid "Opens the current file in Microsoft Edge browser"
-msgstr "在 Microsoft Edge 浏览器打开当前文件"
-
 #. Resource IDs: (60408)
 msgid "Opens the current file in Microsoft Internet Explorer"
 msgstr "在 Microsoft Internet Explorer 浏览器打开当前文件"
-
-#. Resource IDs: (60412)
-msgid "Opens the current file in the Firefox browser"
-msgstr "在 Firefox 浏览器打开当前文件"
-
-#. Resource IDs: (60416)
-msgid "Opens the current file in the Google Chrome browser"
-msgstr "在 Google Chrome 浏览器打开当前文件"
-
-#. Resource IDs: (60424)
-msgid "Opens the current file in the Opera browser"
-msgstr "在 Opera 浏览器打开当前文件"
 
 #. Resource IDs: (60420)
 msgid "Opens the current file in the Safari browser"
@@ -1821,10 +1777,6 @@ msgstr "在 Safari 浏览器打开当前文件"
 #. Resource IDs: (60440)
 msgid "Opens the default browser to search Wikipedia for the selected text"
 msgstr "打开默认浏览器从维基百科搜索选中文本"
-
-#. Resource IDs: (60436)
-msgid "Opens the default browser to search for the selected text"
-msgstr "打开默认浏览器搜索选中文本"
 
 #. Resource IDs: (60533)
 msgid "Opens the file/path that's at the cursor position"
@@ -1869,10 +1821,6 @@ msgstr "页面设置"
 #. Resource IDs: (60091)
 msgid "Paste"
 msgstr "粘贴"
-
-#. Resource IDs: (60096)
-msgid "Paste Html"
-msgstr "粘贴 HTML"
 
 #. Resource IDs: (282)
 msgid "Path"
@@ -2118,10 +2066,6 @@ msgstr "Scintilla"
 #. Resource IDs: (270)
 msgid "Scrollbar style"
 msgstr "滚动条样式"
-
-#. Resource IDs: (60434, 60435)
-msgid "Search Web"
-msgstr "在线搜索"
 
 #. Resource IDs: (60438, 60439)
 msgid "Search Wikipedia"
@@ -2409,10 +2353,6 @@ msgstr "文件标记为只读。您是否确定你想要编辑这个文件？"
 msgid "The file is write protected"
 msgstr "文件是写保护的"
 
-#. Resource IDs: (60246, 60248)
-msgid "Titlecase"
-msgstr "标题式大写"
-
 #. Resource IDs: (60367)
 msgid "Toggle Bookmark"
 msgstr "切换书签"
@@ -2619,10 +2559,6 @@ msgstr "WL"
 #. Resource IDs: (60120, 60628)
 msgid "WS"
 msgstr "WS"
-
-#. Resource IDs: (1059)
-msgid "Web Search:"
-msgstr "在线搜索："
 
 #. Resource IDs: (261)
 #, c-format

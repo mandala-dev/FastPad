@@ -1469,7 +1469,7 @@ void CMainWindow::DrawGitOverlay()
     const auto previous = sci.IndicatorCurrent();
     sci.SetIndicatorCurrent(INDIC_GIT_CHANGED);
     sci.IndicatorClearRange(0, sci.Length());
-    sci.SetMarginWidthN(SC_MARGE_GIT, m_overlay.hunks.empty() ? 0 : CDPIAware::Instance().Scale(m_editor, 10));
+    sci.SetMarginWidthN(SC_MARGE_GIT, m_overlay.hunks.empty() ? 0 : CDPIAware::Instance().Scale(m_editor, 18));
     for (const auto& hunk : m_overlay.hunks)
     {
         for (int i = 0; i < hunk.modified; ++i)
@@ -1719,6 +1719,7 @@ void CMainWindow::HandleTreePath(const std::wstring& path, bool isDir, bool isDo
     {
         if (isDot)
         {
+            CMRU::Instance().AddPath(path);
             m_fileTree.SetPath(path);
         }
     }
@@ -2229,12 +2230,15 @@ void CMainWindow::HandleAfterInit()
 {
     UpdateWindow(*this);
 
+    CMRU::Instance().Load();
     CCommandHandler::Instance().BeforeLoad();
 
     if ((m_pathsToOpen.size() == 1) && (PathIsDirectory(m_pathsToOpen.begin()->first.c_str())))
     {
         if (!m_fileTree.GetPath().empty()) // File tree not empty: create a new empty tab first.
             OpenNewTab();
+        if (m_bPathsToOpenMRU)
+            CMRU::Instance().AddPath(m_pathsToOpen.begin()->first);
         m_fileTree.SetPath(m_pathsToOpen.begin()->first);
         ShowFileTree(true);
     }
@@ -4148,6 +4152,15 @@ int CMainWindow::OpenFile(const std::wstring& file, unsigned int openFlags)
     if (bCreateTabOnly)
         return createTab();
 
+    if (PathIsDirectory(file.c_str()))
+    {
+        m_fileTree.SetPath(file);
+        ShowFileTree(true);
+        if (bAddToMRU)
+            CMRU::Instance().AddPath(file);
+        return -1; // Opening a workspace does not create a document tab.
+    }
+
     // if we're opening the first file, we have to activate it
     // to ensure all the activation stuff is handled for that first
     // file.
@@ -4164,6 +4177,8 @@ int CMainWindow::OpenFile(const std::wstring& file, unsigned int openFlags)
     if (id.IsValid())
     {
         index = m_tabBar.GetIndexFromID(id);
+        if (bAddToMRU)
+            CMRU::Instance().AddPath(filepath);
         // document already open.
         if (IsWindowEnabled(*this) && m_tabBar.GetCurrentTabIndex() != index)
         {
@@ -4386,6 +4401,13 @@ void CMainWindow::HandleDropFiles(HDROP hDrop, bool externalDrop, bool overWorks
         {
             if (overWorkspace)
             {
+                for (const auto& entry : files)
+                {
+                    if (PathIsDirectory(entry.c_str()))
+                        CMRU::Instance().AddPath(entry);
+                    else
+                        OpenFile(entry, OpenFlags::AddToMRU);
+                }
                 m_fileTree.SetPath(*firstFolder);
                 return;
             }
@@ -4421,7 +4443,10 @@ void CMainWindow::HandleDropFiles(HDROP hDrop, bool externalDrop, bool overWorks
                                  MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES)
                     return;
             }
-            OpenFiles(paths);
+            OpenFiles(paths, false);
+            for (const auto& entry : files)
+                if (PathIsDirectory(entry.c_str()) || m_docManager.GetIdForPath(entry).IsValid())
+                    CMRU::Instance().AddPath(entry);
             return;
         }
     }
@@ -4504,6 +4529,7 @@ void CMainWindow::HandleDropFiles(HDROP hDrop, bool externalDrop, bool overWorks
                               return CPathUtils::PathCompare(lhs, rhs) < 0;
                           });
 
+                CMRU::Instance().AddPath(filename);
                 for (const auto& f : recurseFiles)
                     OpenFile(f, 0);
             }
@@ -4523,6 +4549,7 @@ void CMainWindow::HandleCopyDataCommandLine(const COPYDATASTRUCT& cds)
         {
             if (!m_fileTree.GetPath().empty()) // File tree not empty: create a new empty tab first.
                 OpenNewTab();
+            CMRU::Instance().AddPath(path);
             m_fileTree.SetPath(path);
             ShowFileTree(true);
         }
@@ -4579,6 +4606,7 @@ void CMainWindow::HandleCopyDataCommandLine(const COPYDATASTRUCT& cds)
                 {
                     if (!m_fileTree.GetPath().empty()) // File tree not empty: create a new empty tab first.
                         OpenNewTab();
+                    CMRU::Instance().AddPath(szArgList[i]);
                     m_fileTree.SetPath(szArgList[i]);
                     ShowFileTree(true);
                 }
@@ -5244,13 +5272,14 @@ COLORREF CMainWindow::GetColorForDocument(DocID id)
     return folderColors[m_lastFolderColorIndex++ % MAX_FOLDERCOLORS];
 }
 
-void CMainWindow::OpenFiles(const std::vector<std::wstring>& paths)
+void CMainWindow::OpenFiles(const std::vector<std::wstring>& paths, bool addToRecent)
 {
+    const unsigned int recentFlag = addToRecent ? OpenFlags::AddToMRU : 0;
     if (paths.size() == 1)
     {
         if (!paths[0].empty())
         {
-            unsigned int openFlags = OpenFlags::AddToMRU;
+            unsigned int openFlags = recentFlag;
             if ((GetKeyState(VK_CONTROL) & 0x8000) != 0)
                 openFlags |= OpenFlags::OpenIntoActiveTab;
             OpenFile(paths[0], openFlags);
@@ -5271,7 +5300,7 @@ void CMainWindow::OpenFiles(const std::vector<std::wstring>& paths)
             ++fileCounter;
             SetProgress(fileCounter, static_cast<DWORD32>(paths.size()));
             // Remember whatever we first successfully open in order to return to it.
-            if (OpenFile(file, OpenFlags::AddToMRU) >= 0 && !docToActivate.IsValid())
+            if (OpenFile(file, recentFlag) >= 0 && !docToActivate.IsValid())
                 docToActivate = m_docManager.GetIdForPath(file);
         }
 

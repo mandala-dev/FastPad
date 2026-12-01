@@ -99,14 +99,6 @@ bool LaunchBase::Launch(const std::wstring& cmdline) const
     return !!ShellExecuteEx(&shi);
 }
 
-bool CCmdLaunchSearch::Execute()
-{
-    std::wstring sLaunch = CIniSettings::Instance().GetString(L"CustomLaunch", L"websearch", L"http://www.bing.com/search?q=$(SEL_TEXT_ESCAPED)");
-    if (sLaunch.empty())
-        sLaunch = L"http://www.bing.com/search?q=$(SEL_TEXT_ESCAPED)";
-    return Launch(sLaunch);
-}
-
 CCmdLaunchCustom::CCmdLaunchCustom(UINT customId, void* obj)
     : LaunchBase(obj)
     , m_customId(customId)
@@ -170,10 +162,14 @@ LRESULT CALLBACK CCustomCommandsDlg::DlgFunc(HWND hwndDlg, UINT uMsg, WPARAM wPa
             ResString sInfo(g_hRes, IDS_CUSTOMCOMMANDSINFO);
             SetDlgItemText(hwndDlg, IDC_INFO, sInfo);
 
-            m_resizer.Init(hwndDlg);
-            m_resizer.AddControl(hwndDlg, IDC_STATICWEB, RESIZER_TOPLEFT);
-            m_resizer.AddControl(hwndDlg, IDC_WEBSEARCHCMD, RESIZER_TOPLEFTRIGHT);
+            // Older language packs include a web search field and label in this dialog.
+            for (int legacyControlId : {1022, 1059})
+            {
+                if (HWND control = ::GetDlgItem(hwndDlg, legacyControlId))
+                    ::DestroyWindow(control);
+            }
 
+            m_resizer.Init(hwndDlg);
             m_resizer.AddControl(hwndDlg, IDC_STATICNAME, RESIZER_TOPLEFT);
             m_resizer.AddControl(hwndDlg, IDC_STATICCMDLINE, RESIZER_TOPLEFTRIGHT);
 
@@ -211,11 +207,6 @@ LRESULT CALLBACK CCustomCommandsDlg::DlgFunc(HWND hwndDlg, UINT uMsg, WPARAM wPa
 
             m_resizer.AddControl(hwndDlg, IDOK, RESIZER_BOTTOMRIGHT);
             m_resizer.AddControl(hwndDlg, IDCANCEL, RESIZER_BOTTOMRIGHT);
-
-            std::wstring sWebSearch = CIniSettings::Instance().GetString(L"CustomLaunch", L"websearch", L"http://www.google.com/search?q=$(SEL_TEXT_ESCAPED)");
-            if (sWebSearch.empty())
-                sWebSearch = L"http://www.google.com/search?q=$(SEL_TEXT_ESCAPED)";
-            SetDlgItemText(*this, IDC_WEBSEARCHCMD, sWebSearch.c_str());
 
             std::wstring sName = CIniSettings::Instance().GetString(L"CustomLaunch", L"Command0Label", L"");
             SetDlgItemText(*this, IDC_CUSTNAME0, sName.c_str());
@@ -323,9 +314,6 @@ LRESULT CCustomCommandsDlg::DoCommand(int id)
             CIniSettings::Instance().SetString(L"CustomLaunch", L"Command9Label", name.get());
             cmd = GetDlgItemText(IDC_CUSTCMD9);
             CIniSettings::Instance().SetString(L"CustomLaunch", L"Command9", cmd.get());
-
-            cmd = GetDlgItemText(IDC_WEBSEARCHCMD);
-            CIniSettings::Instance().SetString(L"CustomLaunch", L"websearch", cmd.get());
 
             EndDialog(*this, id);
         }

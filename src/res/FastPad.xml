@@ -66,7 +66,7 @@
     <Command Name="cmdFileMenu" Keytip="F"/>
     <Command Name="cmdMRUList" Keytip="M">
       <Command.LabelTitle>
-        <String>MRU List</String>
+        <String>Open Recent</String>
       </Command.LabelTitle>
     </Command>
     <Command Name="cmdExit" LabelTitle="E&amp;xit" Keytip="X">
@@ -142,10 +142,8 @@
         <Image>res/Paste.png</Image>
       </Command.LargeImages>
     </Command>
-    <Command Name="cmdPasteHtml" LabelTitle="Paste Html" TooltipTitle="Clipboard" TooltipDescription="Inserts the html content of the clipboard at the cursor position" Keytip="H">
-      <Command.LargeImages>
-        <Image>res/PasteHtml.png</Image>
-      </Command.LargeImages>
+    <Command Name="reserved28" Id="28" LabelTitle=" " TooltipTitle=" " TooltipDescription=" " Keytip="H">
+      <Command.LargeImages><Image>res/SaveAllL.png</Image></Command.LargeImages>
     </Command>
     <Command Name="cmdUndo" LabelTitle="Undo" TooltipTitle="Undo" TooltipDescription="Undo the last change" Keytip="Z">
       <Command.LargeImages>
@@ -336,10 +334,8 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
         <Image>res/LowerCaseS.png</Image>
       </Command.SmallImages>
     </Command>
-    <Command Name="cmdTitlecase" LabelTitle="Titlecase" TooltipTitle="Titlecase" TooltipDescription="Converts the selection to Title Case" Keytip="ML">
-      <Command.SmallImages>
-        <Image>res/TitleCaseS.png</Image>
-      </Command.SmallImages>
+    <Command Name="reserved64" Id="64" LabelTitle=" " TooltipTitle=" " TooltipDescription=" " Keytip="ML">
+      <Command.SmallImages><Image>res/TitleCaseS.png</Image></Command.SmallImages>
     </Command>
     <Command Name="cmdTabSize" LabelTitle="Tab Size" TooltipTitle="Tab Size" TooltipDescription="Set the number of columns for one tabulator." Keytip="TS">
       <Command.SmallImages>
@@ -541,33 +537,25 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
         <Image>res/PlayL.png</Image>
       </Command.LargeImages>
     </Command>
-    <Command Name="cmdLaunchEdge" LabelTitle="Launch in Edge" TooltipTitle="Launch in Edge" TooltipDescription="Opens the current file in Microsoft Edge browser">
-      <Command.LargeImages>
-        <Image>res/EdgeL.png</Image>
-      </Command.LargeImages>
+    <Command Name="reserved105" Id="105" LabelTitle=" " TooltipTitle=" " TooltipDescription=" ">
+      <Command.LargeImages><Image>res/SaveAllL.png</Image></Command.LargeImages>
     </Command>
     <!-- Retired slot 106. Preserve the four resource IDs used by language packs. -->
     <Command Name="reserved106" Id="106" LabelTitle=" " TooltipTitle=" " TooltipDescription=" ">
       <Command.LargeImages><Image>res/SaveAllL.png</Image></Command.LargeImages>
     </Command>
-    <Command Name="cmdLaunchFirefox" LabelTitle="Launch in Firefox" TooltipTitle="Launch in Firefox" TooltipDescription="Opens the current file in the Firefox browser">
-      <Command.LargeImages>
-        <Image>res/FirefoxL.png</Image>
-      </Command.LargeImages>
+    <Command Name="reserved107" Id="107" LabelTitle=" " TooltipTitle=" " TooltipDescription=" ">
+      <Command.LargeImages><Image>res/SaveAllL.png</Image></Command.LargeImages>
     </Command>
-    <Command Name="cmdLaunchChrome" LabelTitle="Launch in Chrome" TooltipTitle="Launch in Google Chrome" TooltipDescription="Opens the current file in the Google Chrome browser">
-      <Command.LargeImages>
-        <Image>res/ChromeL.png</Image>
-      </Command.LargeImages>
+    <Command Name="reserved108" Id="108" LabelTitle=" " TooltipTitle=" " TooltipDescription=" ">
+      <Command.LargeImages><Image>res/SaveAllL.png</Image></Command.LargeImages>
     </Command>
     <!-- Retired slot 109. Preserve the four resource IDs used by language packs. -->
     <Command Name="reserved109" Id="109" LabelTitle=" " TooltipTitle=" " TooltipDescription=" ">
       <Command.LargeImages><Image>res/SaveAllL.png</Image></Command.LargeImages>
     </Command>
-    <Command Name="cmdLaunchOpera" LabelTitle="Launch in Opera" TooltipTitle="Launch in Opera" TooltipDescription="Opens the current file in the Opera browser">
-      <Command.LargeImages>
-        <Image>res/OperaL.png</Image>
-      </Command.LargeImages>
+    <Command Name="reserved110" Id="110" LabelTitle=" " TooltipTitle=" " TooltipDescription=" ">
+      <Command.LargeImages><Image>res/SaveAllL.png</Image></Command.LargeImages>
     </Command>
     <Command Name="cmdLaunchExplorer" LabelTitle="Open Explorer" TooltipTitle="Open Explorer" TooltipDescription="Opens the Windows Explorer at the current file location">
       <Command.SmallImages>
@@ -579,10 +567,8 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
         <Image>res/ConsoleL.png</Image>
       </Command.SmallImages>
     </Command>
-    <Command Name="cmdLaunchSearch" LabelTitle="Search Web" TooltipTitle="Search Web" TooltipDescription="Opens the default browser to search for the selected text">
-      <Command.LargeImages>
-        <Image>res/WorldL.png</Image>
-      </Command.LargeImages>
+    <Command Name="reserved113" Id="113" LabelTitle=" " TooltipTitle=" " TooltipDescription=" ">
+      <Command.LargeImages><Image>res/SaveAllL.png</Image></Command.LargeImages>
     </Command>
     <!-- Retired slot 114. Preserve the four resource IDs used by language packs. -->
     <Command Name="reserved114" Id="114" LabelTitle=" " TooltipTitle=" " TooltipDescription=" ">
@@ -948,6 +934,10 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
     <Command Name="cmdShowGitChanges" LabelTitle="Show Git Changes" TooltipDescription="Compare the current editor buffer with HEAD" />
     <Command Name="cmdNextGitChange" LabelTitle="Next Git Change" />
     <Command Name="cmdPrevGitChange" LabelTitle="Previous Git Change" />
+    <Command Name="cmdRecentFolder" LabelTitle="Open Recent Folder" Keytip="RF">
+      <Command.SmallImages><Image>res/ExplorerS.png</Image></Command.SmallImages>
+      <Command.LargeImages><Image>res/FileTreeL.png</Image></Command.LargeImages>
+    </Command>
   </Application.Commands>
   <Application.Views>
     <Ribbon>
@@ -956,12 +946,11 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
       </Ribbon.HelpButton>
       <Ribbon.ApplicationMenu>
         <ApplicationMenu CommandName="cmdFileMenu">
-          <ApplicationMenu.RecentItems>
-            <RecentItems CommandName="cmdMRUList" EnablePinning="true" MaxCount="20"/>
-          </ApplicationMenu.RecentItems>
           <MenuGroup Class="MajorItems">
-            <Button CommandName="cmdNew" />
+            <Button CommandName="cmdRecentFolder" />
             <Button CommandName="cmdOpen" />
+            <Button CommandName="cmdMRUList" />
+            <Button CommandName="cmdNew" />
           </MenuGroup>
           <MenuGroup>
             <DropDownButton CommandName="cmdGroupPrint">
@@ -996,7 +985,7 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
               <ScalingPolicy.IdealSizes>
                 <!-- This describes the maximum size of each group in the tab. -->
                 <Scale Group="cmdGroupFile" Size="Medium" />
-                <Scale Group="cmdGroupClipboard" Size="Medium" />
+                <Scale Group="cmdGroupClipboard" Size="Large" />
                 <Scale Group="cmdGroupUndo" Size="Large" />
                 <Scale Group="cmdGroupFind" Size="Large" />
                 <Scale Group="cmdGroupBookmarks" Size="Large" />
@@ -1008,7 +997,7 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
               resized. -->
               <Scale Group="cmdGroupFind" Size="Medium" />
               <Scale Group="cmdGroupFile" Size="Small" />
-              <Scale Group="cmdGroupClipboard" Size="Small" />
+              <Scale Group="cmdGroupClipboard" Size="Medium" />
               <Scale Group="cmdGroupFind" Size="Small" />
               <Scale Group="cmdGroupGoto" Size="Medium" />
               <Scale Group="cmdGroupBookmarks" Size="Medium" />
@@ -1018,7 +1007,56 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
               <Scale Group="cmdSpellCheckGroup" Size="Small" />
             </ScalingPolicy>
           </Tab.ScalingPolicy>
-          <Group CommandName="cmdGroupFile" SizeDefinition="SevenButtons">
+          <Group CommandName="cmdGroupFile">
+            <SizeDefinition>
+              <ControlNameMap>
+                <ControlNameDefinition Name="recentFolder"/>
+                <ControlNameDefinition Name="open"/>
+                <ControlNameDefinition Name="new"/>
+                <ControlNameDefinition Name="save"/>
+                <ControlNameDefinition Name="saveAll"/>
+                <ControlNameDefinition Name="loadSession"/>
+                <ControlNameDefinition Name="session"/>
+                <ControlNameDefinition Name="tail"/>
+              </ControlNameMap>
+              <GroupSizeDefinition Size="Large">
+                <Row><ControlSizeDefinition ControlName="recentFolder" ImageSize="Small" IsImageVisible="true" IsLabelVisible="true"/></Row>
+                <Row><ControlSizeDefinition ControlName="open" ImageSize="Small" IsImageVisible="true" IsLabelVisible="true"/></Row>
+                <Row><ControlSizeDefinition ControlName="new" ImageSize="Small" IsImageVisible="true" IsLabelVisible="true"/></Row>
+                <ColumnBreak/>
+                <Row><ControlSizeDefinition ControlName="save" ImageSize="Small" IsImageVisible="true" IsLabelVisible="true"/></Row>
+                <Row><ControlSizeDefinition ControlName="saveAll" ImageSize="Small" IsImageVisible="true" IsLabelVisible="true"/></Row>
+                <Row><ControlSizeDefinition ControlName="loadSession" ImageSize="Small" IsImageVisible="true" IsLabelVisible="true"/></Row>
+                <ColumnBreak/>
+                <Row><ControlSizeDefinition ControlName="session" ImageSize="Small" IsImageVisible="true" IsLabelVisible="true"/></Row>
+                <Row><ControlSizeDefinition ControlName="tail" ImageSize="Small" IsImageVisible="true" IsLabelVisible="true"/></Row>
+              </GroupSizeDefinition>
+              <GroupSizeDefinition Size="Medium">
+                <Row><ControlSizeDefinition ControlName="recentFolder" ImageSize="Small" IsImageVisible="true" IsLabelVisible="true"/></Row>
+                <Row><ControlSizeDefinition ControlName="open" ImageSize="Small" IsImageVisible="true" IsLabelVisible="true"/></Row>
+                <Row><ControlSizeDefinition ControlName="new" ImageSize="Small" IsImageVisible="true" IsLabelVisible="true"/></Row>
+                <ColumnBreak/>
+                <Row><ControlSizeDefinition ControlName="save" ImageSize="Small" IsImageVisible="true" IsLabelVisible="true"/></Row>
+                <Row><ControlSizeDefinition ControlName="saveAll" ImageSize="Small" IsImageVisible="true" IsLabelVisible="true"/></Row>
+                <Row><ControlSizeDefinition ControlName="loadSession" ImageSize="Small" IsImageVisible="true" IsLabelVisible="true"/></Row>
+                <ColumnBreak/>
+                <Row><ControlSizeDefinition ControlName="session" ImageSize="Small" IsImageVisible="true" IsLabelVisible="true"/></Row>
+                <Row><ControlSizeDefinition ControlName="tail" ImageSize="Small" IsImageVisible="true" IsLabelVisible="true"/></Row>
+              </GroupSizeDefinition>
+              <GroupSizeDefinition Size="Small">
+                <Row><ControlSizeDefinition ControlName="recentFolder" ImageSize="Small" IsImageVisible="true" IsLabelVisible="false"/></Row>
+                <Row><ControlSizeDefinition ControlName="open" ImageSize="Small" IsImageVisible="true" IsLabelVisible="false"/></Row>
+                <Row><ControlSizeDefinition ControlName="new" ImageSize="Small" IsImageVisible="true" IsLabelVisible="false"/></Row>
+                <ColumnBreak/>
+                <Row><ControlSizeDefinition ControlName="save" ImageSize="Small" IsImageVisible="true" IsLabelVisible="false"/></Row>
+                <Row><ControlSizeDefinition ControlName="saveAll" ImageSize="Small" IsImageVisible="true" IsLabelVisible="false"/></Row>
+                <Row><ControlSizeDefinition ControlName="loadSession" ImageSize="Small" IsImageVisible="true" IsLabelVisible="false"/></Row>
+                <ColumnBreak/>
+                <Row><ControlSizeDefinition ControlName="session" ImageSize="Small" IsImageVisible="true" IsLabelVisible="false"/></Row>
+                <Row><ControlSizeDefinition ControlName="tail" ImageSize="Small" IsImageVisible="true" IsLabelVisible="false"/></Row>
+              </GroupSizeDefinition>
+            </SizeDefinition>
+            <Button CommandName="cmdRecentFolder" />
             <Button CommandName="cmdOpen" />
             <SplitButton CommandName="cmdGroupNewBtn">
               <SplitButton.ButtonItem>
@@ -1056,9 +1094,8 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
               <ToggleButton CommandName="cmdWriteProtect" />
             </SplitButton>
           </Group>
-          <Group CommandName="cmdGroupClipboard" SizeDefinition="FourButtons">
+          <Group CommandName="cmdGroupClipboard" SizeDefinition="ThreeButtons">
             <Button CommandName="cmdPaste" />
-            <Button CommandName="cmdPasteHtml" />
             <Button CommandName="cmdCopy" />
             <Button CommandName="cmdCut" />
           </Group>
@@ -1100,15 +1137,6 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
           </Group>
           <Group CommandName="cmdGroupLaunch" SizeDefinition="OneButton">
             <DropDownButton CommandName="cmdLaunchGroup">
-              <MenuGroup>
-                <Button CommandName="cmdLaunchEdge"/>
-                <Button CommandName="cmdLaunchFirefox"/>
-                <Button CommandName="cmdLaunchChrome"/>
-                <Button CommandName="cmdLaunchOpera"/>
-              </MenuGroup>
-              <MenuGroup>
-                <Button CommandName="cmdLaunchSearch"/>
-              </MenuGroup>
               <MenuGroup>
                 <Button CommandName="cmdLaunchExplorer"/>
                 <Button CommandName="cmdLaunchConsole"/>
@@ -1170,7 +1198,6 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
               <MenuGroup>
                 <Button CommandName="cmdUppercase" />
                 <Button CommandName="cmdLowercase" />
-                <Button CommandName="cmdTitlecase" />
               </MenuGroup>
             </DropDownButton>
             <SplitButton CommandName="cmdGroupWrapLines">
@@ -1513,7 +1540,6 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
             <Button CommandName="cmdCut" />
             <Button CommandName="cmdCopy" />
             <Button CommandName="cmdPaste" />
-            <Button CommandName="cmdPasteHtml" />
           </MenuGroup>
         </MiniToolbar>
       </ContextPopup.MiniToolbars>
@@ -1531,15 +1557,10 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
             <Button CommandName="cmdCut" />
             <Button CommandName="cmdCopy" />
             <Button CommandName="cmdPaste" />
-            <Button CommandName="cmdPasteHtml" />
-          </MenuGroup>
-          <MenuGroup>
-            <Button CommandName="cmdLaunchSearch"/>
           </MenuGroup>
           <MenuGroup>
             <Button CommandName="cmdUppercase" />
             <Button CommandName="cmdLowercase" />
-            <Button CommandName="cmdTitlecase" />
           </MenuGroup>
           <MenuGroup>
             <Button CommandName="cmdOpenSelection" />
@@ -1601,12 +1622,8 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
             </DropDownGallery>
           </MenuGroup>
           <MenuGroup>
-            <Button CommandName="cmdLaunchSearch"/>
-          </MenuGroup>
-          <MenuGroup>
             <Button CommandName="cmdUppercase" />
             <Button CommandName="cmdLowercase" />
-            <Button CommandName="cmdTitlecase" />
           </MenuGroup>
           <MenuGroup>
             <Button CommandName="cmdOpenSelection" />

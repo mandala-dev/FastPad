@@ -419,7 +419,7 @@ msgstr "책갈피 지우기"
 msgid "Clear all styles"
 msgstr "모든 스타일 지우기"
 
-#. Resource IDs: (60010, 60083, 60088, 60093, 60098)
+#. Resource IDs: (60010, 60083, 60088, 60093)
 msgid "Clipboard"
 msgstr "클립보드"
 
@@ -550,10 +550,6 @@ msgstr "문서의 모든 탭을 공백으로 변환합니다"
 #. Resource IDs: (60147)
 msgid "Converts the file to the specified encoding"
 msgstr "파일을 지정된 인코딩으로 변환합니다"
-
-#. Resource IDs: (60249)
-msgid "Converts the selection to Title Case"
-msgstr "선택 영역을 대소문자로 변환합니다"
 
 #. Resource IDs: (60239)
 msgid "Converts the selection to UPPERcase"
@@ -1304,10 +1300,6 @@ msgstr "탭 또는 공백 삽입"
 msgid "Inserts the content of the clipboard at the cursor position"
 msgstr "클립보드의 내용을 커서 위치에 삽입합니다"
 
-#. Resource IDs: (60099)
-msgid "Inserts the html content of the clipboard at the cursor position"
-msgstr "클립보드의 HTML 내용을 커서 위치에 삽입합니다"
-
 #. Resource IDs: (193)
 #, c-format
 msgid "Installation of plugin \"%s\" failed!"
@@ -1389,22 +1381,6 @@ msgstr ""
 msgid "Language:"
 msgstr "언어:"
 
-#. Resource IDs: (60426)
-msgid "Launch in Chrome"
-msgstr "Chrome에서 실행"
-
-#. Resource IDs: (60414, 60415)
-msgid "Launch in Edge"
-msgstr "Edge에서 실행"
-
-#. Resource IDs: (60422, 60423)
-msgid "Launch in Firefox"
-msgstr "Firefox에서 실행"
-
-#. Resource IDs: (60427)
-msgid "Launch in Google Chrome"
-msgstr "Google Chrome에서 실행"
-
 #. Resource IDs: (60418)
 msgid "Launch in IE"
 msgstr "IE에서 실행"
@@ -1412,10 +1388,6 @@ msgstr "IE에서 실행"
 #. Resource IDs: (60419)
 msgid "Launch in Internet Explorer"
 msgstr "Internet Explorer에서 실행"
-
-#. Resource IDs: (60434, 60435)
-msgid "Launch in Opera"
-msgstr "Opera에서 실행"
 
 #. Resource IDs: (60430, 60431)
 msgid "Launch in Safari"
@@ -1824,25 +1796,9 @@ msgstr ""
 "현재 탭의 파일에 해당하는 파일을 엽니다.\n"
 "(h/cpp, aspx/cs/vb)"
 
-#. Resource IDs: (60416)
-msgid "Opens the current file in Microsoft Edge browser"
-msgstr "Microsoft Edge 브라우저에서 현재 파일을 엽니다"
-
 #. Resource IDs: (60420)
 msgid "Opens the current file in Microsoft Internet Explorer"
 msgstr "Microsoft Internet Explorer에서 현재 파일을 엽니다"
-
-#. Resource IDs: (60424)
-msgid "Opens the current file in the Firefox browser"
-msgstr "Firefox 브라우저에서 현재 파일을 엽니다"
-
-#. Resource IDs: (60428)
-msgid "Opens the current file in the Google Chrome browser"
-msgstr "Google Chrome 브라우저에서 현재 파일을 엽니다"
-
-#. Resource IDs: (60436)
-msgid "Opens the current file in the Opera browser"
-msgstr "Opera 브라우저에서 현재 파일을 엽니다"
 
 #. Resource IDs: (60432)
 msgid "Opens the current file in the Safari browser"
@@ -1851,10 +1807,6 @@ msgstr "Safari 브라우저에서 현재 파일을 엽니다"
 #. Resource IDs: (60452)
 msgid "Opens the default browser to search Wikipedia for the selected text"
 msgstr "기본 브라우저를 열어 선택한 텍스트에 대한 위키피디아를 검색합니다"
-
-#. Resource IDs: (60448)
-msgid "Opens the default browser to search for the selected text"
-msgstr "선택한 텍스트를 검색할 기본 브라우저를 엽니다"
 
 #. Resource IDs: (60545)
 msgid "Opens the file/path that's at the cursor position"
@@ -1899,10 +1851,6 @@ msgstr "페이지 설정"
 #. Resource IDs: (60091)
 msgid "Paste"
 msgstr "붙여넣기"
-
-#. Resource IDs: (60096)
-msgid "Paste Html"
-msgstr "HTML 붙여넣기"
 
 #. Resource IDs: (282)
 msgid "Path"
@@ -2151,10 +2099,6 @@ msgstr "Scintilla"
 #. Resource IDs: (270)
 msgid "Scrollbar style"
 msgstr "스크롤 막대 스타일"
-
-#. Resource IDs: (60446, 60447)
-msgid "Search Web"
-msgstr "웹 검색"
 
 #. Resource IDs: (60450, 60451)
 msgid "Search Wikipedia"
@@ -2488,10 +2432,6 @@ msgstr "파일이 쓰기 금지되어 있습니다"
 msgid "Theme"
 msgstr "테마"
 
-#. Resource IDs: (60246, 60248)
-msgid "Titlecase"
-msgstr "제목 대소문자"
-
 #. Resource IDs: (60367)
 msgid "Toggle Bookmark"
 msgstr "책갈피 전환"
@@ -2696,10 +2636,6 @@ msgstr "WL"
 #. Resource IDs: (60120, 60640)
 msgid "WS"
 msgstr "WS"
-
-#. Resource IDs: (1059)
-msgid "Web Search:"
-msgstr "웹 검색:"
 
 #. Resource IDs: (261)
 #, c-format

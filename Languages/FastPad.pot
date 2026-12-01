@@ -391,7 +391,7 @@ msgstr ""
 msgid "Clear all styles"
 msgstr ""
 
-#. Resource IDs: (60010, 60083, 60088, 60093, 60098)
+#. Resource IDs: (60010, 60083, 60088, 60093)
 msgid "Clipboard"
 msgstr ""
 
@@ -521,10 +521,6 @@ msgstr ""
 
 #. Resource IDs: (60147)
 msgid "Converts the file to the specified encoding"
-msgstr ""
-
-#. Resource IDs: (60249)
-msgid "Converts the selection to Title Case"
 msgstr ""
 
 #. Resource IDs: (60239)
@@ -1180,10 +1176,6 @@ msgstr ""
 msgid "Inserts the content of the clipboard at the cursor position"
 msgstr ""
 
-#. Resource IDs: (60099)
-msgid "Inserts the html content of the clipboard at the cursor position"
-msgstr ""
-
 #. Resource IDs: (193)
 #, c-format
 msgid "Installation of plugin \"%s\" failed!"
@@ -1255,26 +1247,6 @@ msgstr ""
 
 #. Resource IDs: (1132, 65535)
 msgid "Language:"
-msgstr ""
-
-#. Resource IDs: (60426)
-msgid "Launch in Chrome"
-msgstr ""
-
-#. Resource IDs: (60414, 60415)
-msgid "Launch in Edge"
-msgstr ""
-
-#. Resource IDs: (60422, 60423)
-msgid "Launch in Firefox"
-msgstr ""
-
-#. Resource IDs: (60427)
-msgid "Launch in Google Chrome"
-msgstr ""
-
-#. Resource IDs: (60434, 60435)
-msgid "Launch in Opera"
 msgstr ""
 
 #. Resource IDs: (176)
@@ -1397,10 +1369,6 @@ msgstr ""
 
 #. Resource IDs: (60242, 60247)
 msgid "ML"
-msgstr ""
-
-#. Resource IDs: (60027)
-msgid "MRU List"
 msgstr ""
 
 #. Resource IDs: (60237)
@@ -1553,6 +1521,14 @@ msgstr ""
 msgid "No plugins loaded"
 msgstr ""
 
+#. Resource IDs: (291)
+msgid "No recent files or folders"
+msgstr ""
+
+#. Resource IDs: (290)
+msgid "No recent folders"
+msgstr ""
+
 #. Resource IDs: (226)
 msgid "No search folder."
 msgstr ""
@@ -1600,6 +1576,14 @@ msgstr ""
 
 #. Resource IDs: (60044)
 msgid "Open Files"
+msgstr ""
+
+#. Resource IDs: (60027)
+msgid "Open Recent"
+msgstr ""
+
+#. Resource IDs: (60695)
+msgid "Open Recent Folder"
 msgstr ""
 
 #. Resource IDs: (60677)
@@ -1653,26 +1637,6 @@ msgstr ""
 msgid "Opens the corresponding file to the file in the current tab.\n(h/cpp, aspx/cs/vb)"
 msgstr ""
 
-#. Resource IDs: (60416)
-msgid "Opens the current file in Microsoft Edge browser"
-msgstr ""
-
-#. Resource IDs: (60424)
-msgid "Opens the current file in the Firefox browser"
-msgstr ""
-
-#. Resource IDs: (60428)
-msgid "Opens the current file in the Google Chrome browser"
-msgstr ""
-
-#. Resource IDs: (60436)
-msgid "Opens the current file in the Opera browser"
-msgstr ""
-
-#. Resource IDs: (60448)
-msgid "Opens the default browser to search for the selected text"
-msgstr ""
-
 #. Resource IDs: (60545)
 msgid "Opens the file/path that's at the cursor position"
 msgstr ""
@@ -1717,12 +1681,12 @@ msgstr ""
 msgid "Paste"
 msgstr ""
 
-#. Resource IDs: (60096)
-msgid "Paste Html"
-msgstr ""
-
 #. Resource IDs: (282)
 msgid "Path"
+msgstr ""
+
+#. Resource IDs: (289)
+msgid "Pin or unpin"
 msgstr ""
 
 #. Resource IDs: (232)
@@ -1779,6 +1743,10 @@ msgstr ""
 
 #. Resource IDs: (60355)
 msgid "RELOAD"
+msgstr ""
+
+#. Resource IDs: (60696)
+msgid "RF"
 msgstr ""
 
 #. Resource IDs: (256)
@@ -1959,10 +1927,6 @@ msgstr ""
 
 #. Resource IDs: (270)
 msgid "Scrollbar style"
-msgstr ""
-
-#. Resource IDs: (60446, 60447)
-msgid "Search Web"
 msgstr ""
 
 #. Resource IDs: (60184)
@@ -2280,10 +2244,6 @@ msgstr ""
 msgid "Theme"
 msgstr ""
 
-#. Resource IDs: (60246, 60248)
-msgid "Titlecase"
-msgstr ""
-
 #. Resource IDs: (60367)
 msgid "Toggle Bookmark"
 msgstr ""
@@ -2487,10 +2447,6 @@ msgstr ""
 
 #. Resource IDs: (60120, 60640)
 msgid "WS"
-msgstr ""
-
-#. Resource IDs: (1059)
-msgid "Web Search:"
 msgstr ""
 
 #. Resource IDs: (261)

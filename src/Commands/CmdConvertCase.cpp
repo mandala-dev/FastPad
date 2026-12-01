@@ -69,24 +69,3 @@ bool CCmdConvertLowercase::Execute()
 {
     return ChangeCase(CCmdConvertLowercase::Scintilla(), [](auto& selText) { CharLower(selText.data()); });
 }
-
-bool CCmdConvertTitlecase::Execute()
-{
-    return ChangeCase(CCmdConvertTitlecase::Scintilla(), [](auto& selText) {
-        if (selText.length() > 0)
-        {
-            wchar_t upperChar[] = {selText[0], 0};
-            CharUpper(upperChar);
-            selText[0] = upperChar[0];
-            for (std::wstring::iterator it = selText.begin() + 1; it != selText.end(); ++it)
-            {
-                if (!IsCharAlpha(*(it - 1)) && IsCharLower(*it))
-                {
-                    upperChar[0] = *it;
-                    CharUpper(upperChar);
-                    *it = upperChar[0];
-                }
-            }
-        }
-    });
-}

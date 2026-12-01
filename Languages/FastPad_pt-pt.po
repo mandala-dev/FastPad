@@ -430,10 +430,6 @@ msgstr "Converte todas as tabulações no documento para espaços"
 msgid "Converts the file to the specified encoding"
 msgstr "Converte o ficheiro para a codificação especificada"
 
-#. Resource IDs: (60232)
-msgid "Converts the selection to Title Case"
-msgstr "Converte a selecção para Capitalização de Título"
-
 #. Resource IDs: (60222)
 msgid "Converts the selection to UPPERcase"
 msgstr "Converte a selecção para MAIÚCULAS"
@@ -1039,18 +1035,6 @@ msgstr ""
 msgid "Language:"
 msgstr "Linguagem:"
 
-#. Resource IDs: (60382)
-msgid "Launch in Chrome"
-msgstr "Abrir no Chrome"
-
-#. Resource IDs: (60378, 60379)
-msgid "Launch in Firefox"
-msgstr "Abrir no Firefox"
-
-#. Resource IDs: (60383)
-msgid "Launch in Google Chrome"
-msgstr "Abrir no Google Chrome"
-
 #. Resource IDs: (60374)
 msgid "Launch in IE"
 msgstr "Abrir no IE"
@@ -1058,10 +1042,6 @@ msgstr "Abrir no IE"
 #. Resource IDs: (60375)
 msgid "Launch in Internet Explorer"
 msgstr "Abrir no Internet Explorer"
-
-#. Resource IDs: (60390, 60391)
-msgid "Launch in Opera"
-msgstr "Abrir no Opera"
 
 #. Resource IDs: (60386, 60387)
 msgid "Launch in Safari"
@@ -1388,18 +1368,6 @@ msgstr ""
 msgid "Opens the current file in Microsoft Internet Explorer"
 msgstr "Abre o ficheiro actual no Microsoft Internet Explorer"
 
-#. Resource IDs: (60380)
-msgid "Opens the current file in the Firefox browser"
-msgstr "Abre o ficheiro actual no Firefox"
-
-#. Resource IDs: (60384)
-msgid "Opens the current file in the Google Chrome browser"
-msgstr "Abre o ficheiro actual no Google Chrome"
-
-#. Resource IDs: (60392)
-msgid "Opens the current file in the Opera browser"
-msgstr "Abre o ficheiro actual no Opera"
-
 #. Resource IDs: (60388)
 msgid "Opens the current file in the Safari browser"
 msgstr "Abre o ficheiro actual no Safari"
@@ -1407,10 +1375,6 @@ msgstr "Abre o ficheiro actual no Safari"
 #. Resource IDs: (60408)
 msgid "Opens the default browser to search Wikipedia for the selected text"
 msgstr "Abre o navegador padrão para procurar o texto seleccionado na Wikipedia"
-
-#. Resource IDs: (60404)
-msgid "Opens the default browser to search for the selected text"
-msgstr "Abre o navegador padrão para procurar o texto seleccionado"
 
 #. Resource IDs: (60506)
 msgid "Opens the file/path that's at the cursor position"
@@ -1656,10 +1620,6 @@ msgstr "Guarda automaticamente as alterações quando o separador é mudado ou f
 msgid "Saves the current tab"
 msgstr "Guarda o actual separador"
 
-#. Resource IDs: (60402, 60403)
-msgid "Search Web"
-msgstr "Procurar na Web"
-
 #. Resource IDs: (60406, 60407)
 msgid "Search Wikipedia"
 msgstr "Procurar na Wikipedia"
@@ -1890,10 +1850,6 @@ msgstr "O ficheiro é apenas de leitura. Tem a certeza que deseja editar este fi
 msgid "The file is write protected"
 msgstr "O ficheiro está protegido contra escrita"
 
-#. Resource IDs: (60229, 60231)
-msgid "Titlecase"
-msgstr "Letra de Título"
-
 #. Resource IDs: (60339)
 msgid "Toggle Bookmark"
 msgstr "Ocultar Marcador"
@@ -2090,10 +2046,6 @@ msgstr "WL"
 #. Resource IDs: (60110)
 msgid "WS"
 msgstr "WS"
-
-#. Resource IDs: (1059)
-msgid "Web Search:"
-msgstr "﻿Procurar na Web:"
 
 #. Resource IDs: (60109)
 msgid "Whitespace"

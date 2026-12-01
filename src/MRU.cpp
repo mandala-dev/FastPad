@@ -20,119 +20,41 @@
 #include "PathUtils.h"
 #include "UnicodeUtils.h"
 
-#include <iostream>
 #include <fstream>
 #include <algorithm>
-#include <cctype>
-#include <memory>
-#include <strsafe.h>
-#include <UIRibbon.h>
-#include <UIRibbonPropertyHelpers.h>
 
-
-// Implement the properties that describe a Recent Item to the Windows Ribbon
-class CRecentFileProperties
-    : public IUISimplePropertySet
+// Multiple FastPad windows may update the same portable or installed history.
+class RecentHistoryLock
 {
 public:
-    // Static method to create an instance of the object.
-    static HRESULT CreateInstance(LPCWSTR wszFullPath, bool bPinned, CRecentFileProperties** ppProperties)
+    RecentHistoryLock()
     {
-        if (!wszFullPath || !ppProperties)
-            return E_POINTER;
-
-        *ppProperties = nullptr;
-
-        CRecentFileProperties* pProperties = new CRecentFileProperties();
-
-        HRESULT     hr  = ::StringCchCopyW(pProperties->m_wszFullPath, MAX_PATH, wszFullPath);
-        SHFILEINFOW sfi = {nullptr};
-
-        DWORD_PTR dwPtr = 0;
-        if (SUCCEEDED(hr))
-            dwPtr = ::SHGetFileInfoW(wszFullPath, FILE_ATTRIBUTE_NORMAL, &sfi, sizeof(sfi), SHGFI_DISPLAYNAME | SHGFI_USEFILEATTRIBUTES);
-
-        if (dwPtr != 0)
-            hr = ::StringCchCopyW(pProperties->m_wszDisplayName, MAX_PATH, sfi.szDisplayName);
-        else // Provide a reasonable fallback.
-            hr = ::StringCchCopyW(pProperties->m_wszDisplayName, MAX_PATH, pProperties->m_wszFullPath);
-        pProperties->m_pinnedState = bPinned;
-
-        *ppProperties = pProperties;
-        (*ppProperties)->AddRef();
-
-        pProperties->Release();
-
-        return hr;
-    }
-
-    // IUnknown methods.
-    STDMETHODIMP_(ULONG)
-    AddRef() override
-    {
-        return InterlockedIncrement(&m_cRef);
-    }
-
-    STDMETHODIMP_(ULONG)
-    Release() override
-    {
-        LONG cRef = InterlockedDecrement(&m_cRef);
-        if (cRef == 0)
+        if (m_mutex)
         {
-            delete this;
+            const auto result = WaitForSingleObject(m_mutex, INFINITE);
+            m_locked = result == WAIT_OBJECT_0 || result == WAIT_ABANDONED;
         }
-
-        return cRef;
     }
-
-    STDMETHODIMP QueryInterface(REFIID iid, void** ppv) override
+    ~RecentHistoryLock()
     {
-        if (!ppv)
-            return E_POINTER;
-
-        if (iid == __uuidof(IUnknown))
-            *ppv = static_cast<IUnknown*>(this);
-        else if (iid == __uuidof(IUISimplePropertySet))
-            *ppv = static_cast<IUISimplePropertySet*>(this);
-        else
-        {
-            *ppv = nullptr;
-            return E_NOINTERFACE;
-        }
-
-        AddRef();
-        return S_OK;
+        if (m_locked)
+            ReleaseMutex(m_mutex);
+        if (m_mutex)
+            CloseHandle(m_mutex);
     }
-
-    // IUISimplePropertySet methods.
-    STDMETHODIMP GetValue(REFPROPERTYKEY key, PROPVARIANT* value) override
-    {
-        HRESULT hr = HRESULT_FROM_WIN32(ERROR_NOT_SUPPORTED);
-
-        if (key == UI_PKEY_Label)
-            hr = UIInitPropertyFromString(UI_PKEY_Label, m_wszDisplayName, value);
-        else if (key == UI_PKEY_LabelDescription)
-            hr = UIInitPropertyFromString(UI_PKEY_LabelDescription, m_wszFullPath, value);
-        else if (key == UI_PKEY_Pinned)
-            hr = UIInitPropertyFromBoolean(UI_PKEY_Pinned, m_pinnedState, value);
-        return hr;
-    }
+    explicit operator bool() const { return m_locked; }
+    RecentHistoryLock(const RecentHistoryLock&) = delete;
+    RecentHistoryLock& operator=(const RecentHistoryLock&) = delete;
 
 private:
-    CRecentFileProperties()
-        : m_cRef(1)
-        , m_pinnedState(false)
-    {
-        m_wszFullPath[0]    = L'\0';
-        m_wszDisplayName[0] = L'\0';
-    }
-    virtual ~CRecentFileProperties() = default;
-
-    LONG  m_cRef; // Reference count.
-    WCHAR m_wszDisplayName[MAX_PATH];
-    WCHAR m_wszFullPath[MAX_PATH];
-    bool  m_pinnedState;
+    HANDLE m_mutex = CreateMutexW(nullptr, FALSE, L"Local\\MandalaDev.FastPad.RecentHistory");
+    bool m_locked = false;
 };
+
+static size_t RecentLimit()
+{
+    return static_cast<size_t>(std::clamp<int64_t>(CIniSettings::Instance().GetInt64(L"Defaults", L"MRUSize", 20), 0, 20));
+}
 
 CMRU::CMRU()
     : m_bLoaded(false)
@@ -149,74 +71,33 @@ CMRU& CMRU::Instance()
     return instance;
 }
 
-HRESULT CMRU::PopulateRibbonRecentItems(PROPVARIANT* pvarValue)
+std::vector<MRUItem> CMRU::RecentItems(bool foldersOnly)
 {
-    if (!m_bLoaded)
-        Load();
+    RecentHistoryLock lock;
+    if (lock)
+        ReadHistory(!m_bLoaded);
 
-    // split the vector into two: one with the pinned items and one with the unpinned items
-    std::vector<MRUItem> pinneditems;
-    std::vector<MRUItem> unpinneditems;
-    for (const auto& item : m_mruVec)
-    {
-        if (item.pinned)
-            pinneditems.push_back(item);
-        else
-            unpinneditems.push_back(item);
-    }
+    std::vector<MRUItem> items;
+    for (auto it = m_mruVec.rbegin(); it != m_mruVec.rend(); ++it)
+        if (!foldersOnly || it->folder)
+            items.push_back(*it);
 
-    HRESULT    hr  = E_FAIL;
-    SAFEARRAY* psa = SafeArrayCreateVector(VT_UNKNOWN, 0, static_cast<ULONG>(m_mruVec.size()));
-    LONG       i   = 0;
-
-    auto fillItems = [](const std::vector<MRUItem>& items, SAFEARRAY* psa, LONG& i) {
-        for (auto countPathPair = items.crbegin(); countPathPair != items.crend(); ++countPathPair)
-        {
-            if (i >= CIniSettings::Instance().GetInt64(L"Defaults", L"MRUSize", 20))
-                break;
-            const MRUItem& mru = *countPathPair;
-
-            CRecentFileProperties* pPropertiesObj = nullptr;
-            auto                   hr             = CRecentFileProperties::CreateInstance(mru.path.c_str(), mru.pinned, &pPropertiesObj);
-            if (SUCCEEDED(hr))
-            {
-                IUnknown* pUnk = nullptr;
-
-                hr = pPropertiesObj->QueryInterface(__uuidof(IUnknown), reinterpret_cast<void**>(&pUnk));
-                if (SUCCEEDED(hr))
-                {
-                    hr = SafeArrayPutElement(psa, &i, static_cast<void*>(pUnk));
-                    pUnk->Release();
-                }
-            }
-
-            if (pPropertiesObj)
-                pPropertiesObj->Release();
-
-            if (FAILED(hr))
-                break;
-
-            i++;
-        }
-    };
-
-    fillItems(pinneditems, psa, i);
-    fillItems(unpinneditems, psa, i);
-
-    // We will only populate items up to before the first failed item, and discard the rest.
-    SAFEARRAYBOUND sab = {static_cast<ULONG>(i), 0};
-    SafeArrayRedim(psa, &sab);
-    hr = UIInitPropertyFromIUnknownArray(UI_PKEY_RecentItems, psa, pvarValue);
-
-    SafeArrayDestroy(psa);
-    return hr;
+    // Start in recency order; keep that order among equally ranked entries.
+    std::stable_sort(items.begin(), items.end(), [](const MRUItem& left, const MRUItem& right) {
+        if (left.folder != right.folder)
+            return left.folder;
+        return left.pinned > right.pinned;
+    });
+    return items;
 }
 
 void CMRU::AddPath(const std::wstring& path)
 {
-    if (!m_bLoaded)
-        Load();
+    RecentHistoryLock lock;
+    if (!lock || !ReadHistory(!m_bLoaded))
+        return;
 
+    const bool folder = PathIsDirectoryW(path.c_str()) != FALSE;
     bool pinned = false;
 
     // Erase the first MRU item that might already exist
@@ -231,38 +112,38 @@ void CMRU::AddPath(const std::wstring& path)
             break;
         }
     }
-    if (m_mruVec.size() >= static_cast<size_t>(CIniSettings::Instance().GetInt64(L"Defaults", L"MRUSize", 20)))
+    const auto sameKind = [folder](const MRUItem& item) { return item.folder == folder; };
+    if (static_cast<size_t>(std::count_if(m_mruVec.begin(), m_mruVec.end(), sameKind)) >= RecentLimit())
     {
-        // Clear out an old entry if it's not pinned
-        for (auto it = m_mruVec.begin(); it != m_mruVec.end(); ++it)
-        {
-            if (!it->pinned)
-            {
-                m_mruVec.erase(it);
-                break;
-            }
-        }
+        auto oldest = std::find_if(m_mruVec.begin(), m_mruVec.end(), [&](const MRUItem& item) {
+            return sameKind(item) && !item.pinned;
+        });
+        if (oldest == m_mruVec.end())
+            return;
+        m_mruVec.erase(oldest);
     }
-
-    m_mruVec.push_back(MRUItem(path, pinned));
+    m_mruVec.push_back({path, pinned, folder});
     Save();
 }
 
 void CMRU::RemovePath(const std::wstring& path, bool removeEvenIfPinned)
 {
-    if (!m_bLoaded)
-        Load();
+    RecentHistoryLock lock;
+    if (!lock || !ReadHistory(!m_bLoaded))
+        return;
 
     for (auto it = m_mruVec.begin(); it != m_mruVec.end(); ++it)
     {
         if (CPathUtils::PathCompare(path, it->path) == 0)
         {
             if (removeEvenIfPinned || !it->pinned)
+            {
                 m_mruVec.erase(it);
-            break;
+                Save();
+            }
+            return;
         }
     }
-    Save();
 }
 
 std::wstring CMRU::GetMRUFilename()
@@ -274,49 +155,77 @@ std::wstring CMRU::GetMRUFilename()
 
 void CMRU::Load()
 {
-    m_bLoaded = true;
+    if (m_bLoaded)
+        return;
+    RecentHistoryLock lock;
+    if (lock)
+        ReadHistory(true);
+}
 
-    std::wstring path = GetMRUFilename();
-
-    std::ifstream file;
-    try
+bool CMRU::ReadHistory(bool pruneMissing)
+{
+    const auto filename = GetMRUFilename();
+    std::ifstream file(filename);
+    if (!file)
     {
-        file.open(path);
-        if (!file.good())
-            return;
-
-        constexpr int maxLineLength = 1024;
-        char   line[maxLineLength + 1]{};
-
-        for (;;)
+        if (GetFileAttributesW(filename.c_str()) != INVALID_FILE_ATTRIBUTES || GetLastError() != ERROR_FILE_NOT_FOUND)
+            return false;
+        m_mruVec.clear();
+        m_bLoaded = true;
+        return true;
+    }
+    std::vector<MRUItem> items;
+    bool changed = false;
+    std::string line;
+    while (std::getline(file, line))
+    {
+        const auto separator = line.find('*');
+        const bool typed = separator == 2 && (line[1] == 'D' || line[1] == 'F');
+        if ((!typed && separator != 1) || separator + 1 == line.size())
         {
-            file.getline(line, maxLineLength);
-            if (file.gcount() <= 0)
-                break;
-            std::wstring sLine = CUnicodeUtils::StdGetUnicode(line);
-            // Line format is : x*filename
-            // Where x can be '0' (unpinned) or '1' (pinned)
-            size_t pos = sLine.find(L'*');
-            if (pos != std::wstring::npos)
+            changed = true;
+            continue;
+        }
+        auto path = CUnicodeUtils::StdGetUnicode(line.substr(separator + 1));
+        const DWORD attributes = (pruneMissing || !typed) ? GetFileAttributesW(path.c_str()) : INVALID_FILE_ATTRIBUTES;
+        if (pruneMissing && attributes == INVALID_FILE_ATTRIBUTES)
+        {
+            const DWORD error = GetLastError();
+            if (error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND || error == ERROR_INVALID_NAME)
             {
-                std::wstring sPinned = sLine.substr(0, pos);
-                std::wstring sPath   = sLine.substr(pos + 1);
-                bool         pinned  = (sPinned == L"1");
-                m_mruVec.push_back(MRUItem(sPath, pinned));
+                changed = true;
+                continue;
             }
         }
-        file.close();
+        const bool folder = attributes != INVALID_FILE_ATTRIBUTES ? (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0 : typed && line[1] == 'D';
+        changed |= !typed || folder != (line[1] == 'D');
+        items.push_back({std::move(path), line.front() == '1', folder});
     }
-    catch (const std::ios_base::failure&)
-    {
-        return;
-    }
-    catch (const std::exception&)
-    {
-        return;
-    }
-
+    const bool readComplete = file.eof() && !file.bad();
+    file.close();
+    if (!readComplete)
+        return false;
+    m_mruVec = std::move(items);
     m_bLoaded = true;
+    for (bool folder : {true, false})
+    {
+        const auto sameKind = [folder](const MRUItem& item) { return item.folder == folder; };
+        auto count = std::count_if(m_mruVec.begin(), m_mruVec.end(), sameKind);
+        while (count > static_cast<ptrdiff_t>(RecentLimit()))
+        {
+            auto oldest = std::find_if(m_mruVec.begin(), m_mruVec.end(), [&](const MRUItem& item) {
+                return sameKind(item) && !item.pinned;
+            });
+            if (oldest == m_mruVec.end())
+                oldest = std::find_if(m_mruVec.begin(), m_mruVec.end(), sameKind);
+            m_mruVec.erase(oldest);
+            --count;
+            changed = true;
+        }
+    }
+    if (changed)
+        Save();
+    return true;
 }
 
 void CMRU::Save() const
@@ -326,14 +235,17 @@ void CMRU::Save() const
     try
     {
         std::ofstream file;
-        file.open(path);
+        const auto pending = path + L"." + std::to_wstring(GetCurrentProcessId()) + L".tmp";
+        file.open(pending);
         if (!file.good())
             return;
 
         for (const auto& mru : m_mruVec)
-            file << (mru.pinned ? "1" : "0") << "*" << CUnicodeUtils::StdGetUTF8(mru.path) << std::endl;
+            file << (mru.pinned ? "1" : "0") << (mru.folder ? "D*" : "F*") << CUnicodeUtils::StdGetUTF8(mru.path) << std::endl;
 
         file.close();
+        if (!file || !MoveFileExW(pending.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+            DeleteFileW(pending.c_str());
     }
     catch (std::ios_base::failure&)
     {
@@ -347,8 +259,9 @@ void CMRU::Save() const
 
 void CMRU::PinPath(const std::wstring& path, bool bPin)
 {
-    if (!m_bLoaded)
-        Load();
+    RecentHistoryLock lock;
+    if (!lock || !ReadHistory(!m_bLoaded))
+        return;
 
     for (auto& mru : m_mruVec) // Intentionally mutable.
     {
@@ -359,7 +272,8 @@ void CMRU::PinPath(const std::wstring& path, bool bPin)
             // do it anyway so it reflects the actual case used even
             // if it refers to the same file.
             bool wasPinned = mru.pinned;
-            mru            = MRUItem(path, bPin); // Container update.
+            mru.path       = path;
+            mru.pinned     = bPin; // Container update.
             if (wasPinned != bPin)
                 Save();
             break; // Assume there is only one path with the same name here.

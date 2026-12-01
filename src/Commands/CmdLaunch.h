@@ -21,8 +21,6 @@
 #include "BaseDialog.h"
 #include "DlgResizer.h"
 #include "StringUtils.h"
-#include <Shobjidl.h>
-#include <VersionHelpers.h>
 
 class LaunchBase : public ICommand
 {
@@ -36,128 +34,6 @@ public:
 
 protected:
     bool Launch(const std::wstring& cmdline) const;
-};
-
-class CCmdLaunchEdge : public LaunchBase
-{
-public:
-    CCmdLaunchEdge(void* obj)
-        : LaunchBase(obj)
-    {
-    }
-    ~CCmdLaunchEdge() override = default;
-
-    bool Execute() override
-    {
-        // the Edge browser is not a normal executable but a Windows Store app, so it can't be started like
-        // a normal exe file.
-        // therefore we first try to find out the App ID of Edge (since I'm not sure if the ID won't change)
-        // using the path in Windows\SystemApps. Then we start the browser via the ApplicationActivationMananager
-        // object and pass the path of the file.
-        // only if all of that fails, we fall back to the "microsoft-edge:" protocol handler - this handler
-        // worked fine for all urls in early Win10, but unfortunately won't work in current Win10 versions for
-        // file:/// urls anymore due to security reasons.
-        std::wstring path = L"Microsoft.MicrosoftEdge_8wekyb3d8bbwe!MicrosoftEdge";
-        // first try to get the ID of the Edge browser
-        wchar_t      pf[MAX_PATH];
-        SHGetFolderPath(nullptr, CSIDL_WINDOWS, nullptr, SHGFP_TYPE_CURRENT, pf);
-        std::wstring edgePath = pf;
-        edgePath += L"\\SystemApps\\Microsoft.MicrosoftEdge*";
-        WIN32_FIND_DATA fileData = {0};
-        auto            hSearch  = FindFirstFile(edgePath.c_str(), &fileData);
-        if (hSearch != INVALID_HANDLE_VALUE)
-        {
-            path = fileData.cFileName;
-            path += L"!MicrosoftEdge";
-            FindClose(hSearch);
-        }
-        IApplicationActivationManager* activationManager;
-        auto                           hr        = CoCreateInstance(CLSID_ApplicationActivationManager, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&activationManager));
-        bool                           succeeded = false;
-        if (SUCCEEDED(hr))
-        {
-            const auto&  doc     = GetActiveDocument();
-            std::wstring tabPath = doc.m_path;
-            SearchReplace(tabPath, L"\\", L"/");
-
-            DWORD newProcessId;
-            hr = activationManager->ActivateApplication(path.c_str(), (L"file:///" + tabPath).c_str(), AO_NONE, &newProcessId);
-            if (SUCCEEDED(hr))
-                succeeded = true;
-        }
-        if (!succeeded)
-        {
-            // get the shell execute command for the new edge chrome
-            std::wstring cmd = CRegStdString(L"SOFTWARE\\Classes\\MSEdgeHTM\\shell\\open\\command\\", L"", false, HKEY_LOCAL_MACHINE);
-            SearchReplace(cmd, L"%1", L"$(TAB_PATH)");
-            return Launch(cmd);
-        }
-        return true;
-    }
-    UINT GetCmdId() override
-    {
-        return cmdLaunchEdge;
-    }
-    HRESULT IUICommandHandlerUpdateProperty(REFPROPERTYKEY key, const PROPVARIANT* /*pPropVarCurrentValue*/, PROPVARIANT* pPropVarNewValue) override
-    {
-        if (UI_PKEY_Enabled == key)
-        {
-            return UIInitPropertyFromBoolean(UI_PKEY_Enabled, IsWindows10OrGreater(), pPropVarNewValue);
-        }
-        return E_NOTIMPL;
-    }
-};
-
-class CCmdLaunchFirefox : public LaunchBase
-{
-public:
-    CCmdLaunchFirefox(void* obj)
-        : LaunchBase(obj)
-    {
-    }
-    ~CCmdLaunchFirefox() override = default;
-
-    bool Execute() override { return Launch(L"firefox \"$(TAB_PATH)\""); }
-    UINT GetCmdId() override { return cmdLaunchFirefox; }
-};
-
-class CCmdLaunchChrome : public LaunchBase
-{
-public:
-    CCmdLaunchChrome(void* obj)
-        : LaunchBase(obj)
-    {
-    }
-    ~CCmdLaunchChrome() override = default;
-
-    bool Execute() override { return Launch(L"chrome \"$(TAB_PATH)\""); }
-    UINT GetCmdId() override { return cmdLaunchChrome; }
-};
-
-class CCmdLaunchOpera : public LaunchBase
-{
-public:
-    CCmdLaunchOpera(void* obj)
-        : LaunchBase(obj)
-    {
-    }
-    ~CCmdLaunchOpera() override = default;
-
-    bool Execute() override { return Launch(L"opera \"$(TAB_PATH)\""); }
-    UINT GetCmdId() override { return cmdLaunchOpera; }
-};
-
-class CCmdLaunchSearch : public LaunchBase
-{
-public:
-    CCmdLaunchSearch(void* obj)
-        : LaunchBase(obj)
-    {
-    }
-    ~CCmdLaunchSearch() override = default;
-
-    bool Execute() override;
-    UINT GetCmdId() override { return cmdLaunchSearch; }
 };
 
 class CCmdLaunchConsole : public LaunchBase

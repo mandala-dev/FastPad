@@ -105,7 +105,8 @@ ICommand* CCommandHandler::GetCommand(UINT cmdId)
 
 void CCommandHandler::Init(void* obj)
 {
-    Add<CCmdMRU>(obj);
+    Add<CCmdMRU>(obj, cmdMRUList);
+    Add<CCmdMRU>(obj, cmdRecentFolder);
     Add<CCmdThemeLight>(obj);
     Add<CCmdThemeDark>(obj);
     Add<CCmdThemeSystem>(obj);
@@ -131,7 +132,6 @@ void CCommandHandler::Init(void* obj)
     Add<CCmdCopy>(obj);
     Add<CCmdCopyPlain>(obj);
     Add<CCmdPaste>(obj);
-    Add<CCmdPasteHtml>(obj);
     Add<CCmdDelete>(obj);
     Add<CCmdSelectAll>(obj);
     Add<CCmdGotoBrace>(obj);
@@ -191,7 +191,6 @@ void CCommandHandler::Init(void* obj)
     Add<CCmdUnComment>(obj);
     Add<CCmdConvertUppercase>(obj);
     Add<CCmdConvertLowercase>(obj);
-    Add<CCmdConvertTitlecase>(obj);
 
     Add<CCmdLineDuplicate>(obj);
     Add<CCmdLineSplit>(obj);
@@ -233,11 +232,6 @@ void CCommandHandler::Init(void* obj)
     Add<CCmdSpellCheckAll>(obj);
     Add<CCmdSpellCheckUpper>(obj);
 
-    Add<CCmdLaunchEdge>(obj);
-    Add<CCmdLaunchFirefox>(obj);
-    Add<CCmdLaunchChrome>(obj);
-    Add<CCmdLaunchOpera>(obj);
-    Add<CCmdLaunchSearch>(obj);
     Add<CCmdLaunchConsole>(obj);
     Add<CCmdLaunchExplorer>(obj);
     Add<CCmdPlugins>(obj);

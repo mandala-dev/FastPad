@@ -197,7 +197,7 @@ private:
     std::wstring                     GetZoomPC(int zoom) const;
     void                             SetZoomPC(int zoomPC) const;
     COLORREF                         GetColorForDocument(DocID id);
-    void                             OpenFiles(const std::vector<std::wstring>& paths);
+    void                             OpenFiles(const std::vector<std::wstring>& paths, bool addToRecent = true);
     void                             BlockAllUIUpdates(bool block);
     int                              UnblockUI();
     void                             ReBlockUI(int blockCount);

@@ -22,26 +22,10 @@
 class CCmdMRU : public ICommand
 {
 public:
-    CCmdMRU(void* obj)
-        : ICommand(obj)
-    {
-    }
+    CCmdMRU(void* obj, UINT command) : ICommand(obj), m_command(command) {}
+    UINT GetCmdId() override { return m_command; }
+    bool Execute() override;
 
-    ~CCmdMRU() override = default;
-
-    bool Execute() override
-    {
-        return true;
-    }
-
-    UINT GetCmdId() override
-    {
-        return cmdMRUList;
-    }
-
-    bool    IsItemsSourceCommand() override { return true; }
-
-    HRESULT IUICommandHandlerUpdateProperty(REFPROPERTYKEY key, const PROPVARIANT* /*pPropVarCurrentValue*/, PROPVARIANT* pPropVarNewValue) override;
-
-    HRESULT IUICommandHandlerExecute(UI_EXECUTIONVERB /*verb*/, const PROPERTYKEY* key, const PROPVARIANT* pPropVarValue, IUISimplePropertySet* pCommandExecutionProperties) override;
+private:
+    UINT m_command;
 };

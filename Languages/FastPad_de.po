@@ -455,7 +455,7 @@ msgstr "Lösche Lesezeichen"
 msgid "Clear all styles"
 msgstr "Alle Stile entfernen"
 
-#. Resource IDs: (60010, 60083, 60088, 60093, 60098)
+#. Resource IDs: (60010, 60083, 60088, 60093)
 msgid "Clipboard"
 msgstr "Zwischenablage"
 
@@ -586,12 +586,6 @@ msgstr "Konvertiert alle Tabulatoren zu Leerzeichen"
 #. Resource IDs: (60147)
 msgid "Converts the file to the specified encoding"
 msgstr "Konvertiert die Datei zur angegebenen Kodierung"
-
-#. Resource IDs: (60249)
-msgid "Converts the selection to Title Case"
-msgstr ""
-"Konvertiert die Auswahl zu Titlecase, d.h. alle Wörter beginnen mit "
-"Grossbuchstaben"
 
 #. Resource IDs: (60239)
 msgid "Converts the selection to UPPERcase"
@@ -1347,10 +1341,6 @@ msgstr "Ob Tabulatoren oder Leerzeichen eingefügt werden"
 msgid "Inserts the content of the clipboard at the cursor position"
 msgstr "Fügt den Inhalt der Zwischenablage an der Cursorposition ein"
 
-#. Resource IDs: (60099)
-msgid "Inserts the html content of the clipboard at the cursor position"
-msgstr "Fügt den HTML-Inhalt der Zwischenablage an der Cursorposition ein"
-
 #. Resource IDs: (193)
 #, c-format
 msgid "Installation of plugin \"%s\" failed!"
@@ -1432,22 +1422,6 @@ msgstr ""
 msgid "Language:"
 msgstr "Sprache:"
 
-#. Resource IDs: (60426)
-msgid "Launch in Chrome"
-msgstr "Öffne mit Chrome"
-
-#. Resource IDs: (60414, 60415)
-msgid "Launch in Edge"
-msgstr "Öffne mit Edge"
-
-#. Resource IDs: (60422, 60423)
-msgid "Launch in Firefox"
-msgstr "Öffne mit Firefox"
-
-#. Resource IDs: (60427)
-msgid "Launch in Google Chrome"
-msgstr "Öffne mit Google Chrome"
-
 #. Resource IDs: (60418)
 msgid "Launch in IE"
 msgstr "Öffne mit IE"
@@ -1455,10 +1429,6 @@ msgstr "Öffne mit IE"
 #. Resource IDs: (60419)
 msgid "Launch in Internet Explorer"
 msgstr "Öffne mit Internet Explorer"
-
-#. Resource IDs: (60434, 60435)
-msgid "Launch in Opera"
-msgstr "Öffne mit Opera"
 
 #. Resource IDs: (60430, 60431)
 msgid "Launch in Safari"
@@ -1869,25 +1839,9 @@ msgstr ""
 "Öffnet die zum aktuellen Tab zugehörige Datei.\n"
 "(h/cpp, aspx/cs/vb)"
 
-#. Resource IDs: (60416)
-msgid "Opens the current file in Microsoft Edge browser"
-msgstr "Öffnet die aktuelle Datei im Microsoft Edge Browser"
-
 #. Resource IDs: (60420)
 msgid "Opens the current file in Microsoft Internet Explorer"
 msgstr "Öffnet die aktuelle Datei im Microsoft Internet Explorer"
-
-#. Resource IDs: (60424)
-msgid "Opens the current file in the Firefox browser"
-msgstr "Öffnet die aktuelle Datei im Firefox Browser"
-
-#. Resource IDs: (60428)
-msgid "Opens the current file in the Google Chrome browser"
-msgstr "Öffnet die aktuelle Datei im Google Chrome Browser"
-
-#. Resource IDs: (60436)
-msgid "Opens the current file in the Opera browser"
-msgstr "Öffnet die aktuelle Datei im Opera Browser"
 
 #. Resource IDs: (60432)
 msgid "Opens the current file in the Safari browser"
@@ -1896,10 +1850,6 @@ msgstr "Öffnet die aktuelle Datei im Safari Browser"
 #. Resource IDs: (60452)
 msgid "Opens the default browser to search Wikipedia for the selected text"
 msgstr "Sucht nach dem markierten Text in Wikipedia"
-
-#. Resource IDs: (60448)
-msgid "Opens the default browser to search for the selected text"
-msgstr "Sucht mit dem Standardbrowser nach dem markierten Text"
 
 #. Resource IDs: (60545)
 msgid "Opens the file/path that's at the cursor position"
@@ -1944,10 +1894,6 @@ msgstr "Seitenkonfiguration"
 #. Resource IDs: (60091)
 msgid "Paste"
 msgstr "Einfügen"
-
-#. Resource IDs: (60096)
-msgid "Paste Html"
-msgstr "HTML Einfügen"
 
 #. Resource IDs: (282)
 msgid "Path"
@@ -2208,10 +2154,6 @@ msgstr "Scintilla"
 #. Resource IDs: (270)
 msgid "Scrollbar style"
 msgstr "Scrollbar-Stil"
-
-#. Resource IDs: (60446, 60447)
-msgid "Search Web"
-msgstr "Websuche"
 
 #. Resource IDs: (60450, 60451)
 msgid "Search Wikipedia"
@@ -2551,10 +2493,6 @@ msgstr "Die Datei ist schreibgeschützt"
 msgid "Theme"
 msgstr "Stil"
 
-#. Resource IDs: (60246, 60248)
-msgid "Titlecase"
-msgstr "Titlecase"
-
 #. Resource IDs: (60367)
 msgid "Toggle Bookmark"
 msgstr "Lesezeichen ein/aus"
@@ -2767,10 +2705,6 @@ msgstr "WL"
 #. Resource IDs: (60120, 60640)
 msgid "WS"
 msgstr "WS"
-
-#. Resource IDs: (1059)
-msgid "Web Search:"
-msgstr "Websuche:"
 
 #. Resource IDs: (261)
 #, c-format

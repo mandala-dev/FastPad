@@ -118,25 +118,3 @@ public:
 
     HRESULT IUICommandHandlerUpdateProperty(REFPROPERTYKEY key, const PROPVARIANT* /*pPropVarCurrentValue*/, PROPVARIANT* pPropVarNewValue) override;
 };
-
-class CCmdPasteHtml : public ClipboardBase
-{
-public:
-    CCmdPasteHtml(void* obj)
-        : ClipboardBase(obj)
-    {
-    }
-
-    ~CCmdPasteHtml() override = default;
-
-    bool    Execute() override;
-
-    UINT    GetCmdId() override { return cmdPasteHtml; }
-
-    void    OnClipboardChanged() override;
-
-    HRESULT IUICommandHandlerUpdateProperty(REFPROPERTYKEY key, const PROPVARIANT* /*pPropVarCurrentValue*/, PROPVARIANT* pPropVarNewValue) override;
-
-private:
-    static void HtmlExtractMetadata(const std::string& cfHtml, std::string* baseURL, size_t* htmlStart, size_t* fragmentStart, size_t* fragmentEnd);
-};

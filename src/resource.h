@@ -249,6 +249,9 @@
 #define IDI_FASTPAD_TASKBAR             287
 #define IDI_FASTPAD_TASKBAR_ELEVATED    288
 #define IDS_DROP_FOLDER_CONFIRM         285
+#define IDS_RECENT_PIN                  289
+#define IDS_NO_RECENT_FOLDERS           290
+#define IDS_NO_RECENT_ITEMS             291
 #define IDC_SEARCHCOMBO                 1000
 #define IDC_FINDBTN                     1001
 #define IDC_REPLACECOMBO                1002
@@ -274,7 +277,6 @@
 #define IDC_ITALICCHECK                 1021
 #define IDC_EXTENSIONS                  1022
 #define IDC_LINE                        1022
-#define IDC_WEBSEARCHCMD                1022
 #define IDC_DESC                        1022
 #define IDC_LINEINFO                    1024
 #define IDC_VERSIONLABEL                1025
@@ -311,7 +313,6 @@
 #define IDC_STATIC7                     1056
 #define IDC_STATIC8                     1057
 #define IDC_STATIC9                     1058
-#define IDC_STATICWEB                   1059
 #define IDC_STATICNAME                  1060
 #define IDC_STATICCMDLINE               1061
 #define IDC_INFO                        1062

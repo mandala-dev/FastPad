@@ -512,18 +512,6 @@ msgstr ""
 msgid "Language:"
 msgstr "Kodspråk:"
 
-#. Resource IDs: (3768)
-msgid "Launch in Chrome"
-msgstr "Kör i Chrome"
-
-#. Resource IDs: (3768)
-msgid "Launch in Firefox"
-msgstr "Kör i Firefox"
-
-#. Resource IDs: (3768)
-msgid "Launch in Google Chrome"
-msgstr "Kör i Google Chrome"
-
 #. Resource IDs: (3767)
 msgid "Launch in IE"
 msgstr "Kör i Internet Explorer"
@@ -531,10 +519,6 @@ msgstr "Kör i Internet Explorer"
 #. Resource IDs: (3767)
 msgid "Launch in Internet Explorer"
 msgstr "Kör i Internet Explorer"
-
-#. Resource IDs: (3768)
-msgid "Launch in Opera"
-msgstr "Kör i Opera"
 
 #. Resource IDs: (3768)
 msgid "Launch in Safari"
@@ -746,18 +730,6 @@ msgid "Opens the current file in Microsoft Internet Explorer"
 msgstr "Öppnar den aktuella filen i Internet Explorer"
 
 #. Resource IDs: (3768)
-msgid "Opens the current file in the Firefox browser"
-msgstr "Öppnar den aktuella filen i webbläsaren Firefox"
-
-#. Resource IDs: (3768)
-msgid "Opens the current file in the Google Chrome browser"
-msgstr "Öppnar den aktuella filen i webbläsaren Chrome"
-
-#. Resource IDs: (3768)
-msgid "Opens the current file in the Opera browser"
-msgstr "Öppnar den aktuella filen i webbläsaren Opera"
-
-#. Resource IDs: (3768)
 msgid "Opens the current file in the Safari browser"
 msgstr "Öppnar den aktuella filen i webbläsaren Safari"
 
@@ -765,11 +737,6 @@ msgstr "Öppnar den aktuella filen i webbläsaren Safari"
 msgid "Opens the default browser to search Wikipedia for the selected text"
 msgstr ""
 "Öppnar standardwebbläsaren och söker på Wikipedia efter den markerade texten"
-
-#. Resource IDs: (3769)
-msgid "Opens the default browser to search for the selected text"
-msgstr ""
-"Öppnar standardwebbläsaren och söker på webben efter den markerade texten"
 
 #. Resource IDs: (3763)
 msgid "Page Setup"
@@ -894,10 +861,6 @@ msgstr "Sparar den aktuella fliken"
 #. Resource IDs: (1009)
 msgid "Search Regex mode"
 msgstr "Sök med reguljärt uttryck"
-
-#. Resource IDs: (3769)
-msgid "Search Web"
-msgstr "Sök på webben"
 
 #. Resource IDs: (3769)
 msgid "Search Wikipedia"
@@ -1085,10 +1048,6 @@ msgstr "Visa"
 #. Resource IDs: (1026)
 msgid "Visit our Website"
 msgstr "Besök vår webbplats"
-
-#. Resource IDs: (1059)
-msgid "Web Search:"
-msgstr "Webbsökning:"
 
 #. Resource IDs: (3755)
 msgid "Whitespace"

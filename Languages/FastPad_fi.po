@@ -443,7 +443,7 @@ msgstr "Valitse uusien tiedostojen rivin loppu"
 msgid "Clear Bookmarks"
 msgstr "Tyhjennä kirjanmerkit"
 
-#. Resource IDs: (60010, 60083, 60088, 60093, 60098)
+#. Resource IDs: (60010, 60083, 60088, 60093)
 msgid "Clipboard"
 msgstr "Leikepöytä"
 
@@ -574,10 +574,6 @@ msgstr "Muuntaa kaikki asiakirjan sarkaimet välilyönneiksi"
 #. Resource IDs: (60147)
 msgid "Converts the file to the specified encoding"
 msgstr "Muuntaa tiedoston määritettyyn koodaukseen"
-
-#. Resource IDs: (60249)
-msgid "Converts the selection to Title Case"
-msgstr "Muuntaa valinnan otsikkokokoon"
 
 #. Resource IDs: (60239)
 msgid "Converts the selection to UPPERcase"
@@ -1330,10 +1326,6 @@ msgstr "Lisää välilehtiä tai välilyöntejä"
 msgid "Inserts the content of the clipboard at the cursor position"
 msgstr "Lisää leikepöydän sisällön kursorin kohdalle"
 
-#. Resource IDs: (60099)
-msgid "Inserts the html content of the clipboard at the cursor position"
-msgstr "Sisällyttää leikepöydän html-sisällön kursorin kohdalle"
-
 #. Resource IDs: (193)
 #, c-format
 msgid "Installation of plugin \"%s\" failed!"
@@ -1415,22 +1407,6 @@ msgstr ""
 msgid "Language:"
 msgstr "Kieli:"
 
-#. Resource IDs: (60414)
-msgid "Launch in Chrome"
-msgstr "Käynnistä Chromessa"
-
-#. Resource IDs: (60402, 60403)
-msgid "Launch in Edge"
-msgstr "Käynnistää Edgessä"
-
-#. Resource IDs: (60410, 60411)
-msgid "Launch in Firefox"
-msgstr "Käynnistä Firefoxissa"
-
-#. Resource IDs: (60415)
-msgid "Launch in Google Chrome"
-msgstr "Käynnistä Google Chromessa"
-
 #. Resource IDs: (60406)
 msgid "Launch in IE"
 msgstr "Käynnistä IE:ssä"
@@ -1438,10 +1414,6 @@ msgstr "Käynnistä IE:ssä"
 #. Resource IDs: (60407)
 msgid "Launch in Internet Explorer"
 msgstr "Käynnistä Internet Explorerissa"
-
-#. Resource IDs: (60422, 60423)
-msgid "Launch in Opera"
-msgstr "Käynnistäminen Operassa"
 
 #. Resource IDs: (60418, 60419)
 msgid "Launch in Safari"
@@ -1841,27 +1813,9 @@ msgstr ""
 "Avaa nykyisen välilehden tiedostoa vastaavan tiedoston.\n"
 "(h/cpp, aspx/cs/vb)"
 
-#. Resource IDs: (60404)
-msgid "Opens the current file in Microsoft Edge browser"
-msgstr "Avaa nykyisen tiedoston Microsoft Edge-selaimessa"
-
 #. Resource IDs: (60408)
 msgid "Opens the current file in Microsoft Internet Explorer"
 msgstr "Avaa nykyisen tiedoston Microsoft Internet Explorerissa"
-
-#. Resource IDs: (60412)
-msgid "Opens the current file in the Firefox browser"
-msgstr "Avaa nykyisen tiedoston Firefox-selaimessa"
-
-#. Resource IDs: (60416)
-msgid "Opens the current file in the Google Chrome browser"
-msgstr ""
-"Avaa nykyisen tiedoston Google Chrome\n"
-"-selaimessa"
-
-#. Resource IDs: (60424)
-msgid "Opens the current file in the Opera browser"
-msgstr "Avaa nykyisen tiedoston Opera-selaimessa"
 
 #. Resource IDs: (60420)
 msgid "Opens the current file in the Safari browser"
@@ -1870,10 +1824,6 @@ msgstr "Avaa nykyisen tiedoston Safari-selaimessa"
 #. Resource IDs: (60440)
 msgid "Opens the default browser to search Wikipedia for the selected text"
 msgstr "Avaa oletusselaimen valitun tekstin etsimiseksi Wikipediasta"
-
-#. Resource IDs: (60436)
-msgid "Opens the default browser to search for the selected text"
-msgstr "Avaa oletusselaimen valitun tekstin etsimistä varten"
 
 #. Resource IDs: (60533)
 msgid "Opens the file/path that's at the cursor position"
@@ -1918,10 +1868,6 @@ msgstr "Sivun asetukset"
 #. Resource IDs: (60091)
 msgid "Paste"
 msgstr "Liitä"
-
-#. Resource IDs: (60096)
-msgid "Paste Html"
-msgstr "Liitä Html"
 
 #. Resource IDs: (232)
 msgid "Please wait."
@@ -2163,10 +2109,6 @@ msgstr "Scintilla"
 #. Resource IDs: (270)
 msgid "Scrollbar style"
 msgstr "Vierityspalkin tyyli"
-
-#. Resource IDs: (60434, 60435)
-msgid "Search Web"
-msgstr "Etsi verkosta"
 
 #. Resource IDs: (60438, 60439)
 msgid "Search Wikipedia"
@@ -2471,10 +2413,6 @@ msgstr ""
 msgid "The file is write protected"
 msgstr "Tiedosto on kirjoitussuojattu"
 
-#. Resource IDs: (60246, 60248)
-msgid "Titlecase"
-msgstr "Otsikkokoko"
-
 #. Resource IDs: (60367)
 msgid "Toggle Bookmark"
 msgstr "Vaihda kirjanmerkki"
@@ -2683,10 +2621,6 @@ msgstr "WL"
 #. Resource IDs: (60120, 60628)
 msgid "WS"
 msgstr "WS"
-
-#. Resource IDs: (1059)
-msgid "Web Search:"
-msgstr "Verkkohaku:"
 
 #. Resource IDs: (261)
 #, c-format

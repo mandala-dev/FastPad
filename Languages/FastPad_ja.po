@@ -406,10 +406,6 @@ msgstr "文書中の全てのスペース文字をタブ文字に変換する"
 msgid "Converts the file to the specified encoding"
 msgstr "このファイルを指定のエンコーディングに変換する"
 
-#. Resource IDs: (3764)
-msgid "Converts the selection to Title Case"
-msgstr "選択部分をタイトルケースに変換する"
-
 #. Resource IDs: (3760)
 msgid "Converts the selection to UPPERcase"
 msgstr "選択部分を大文字化する"
@@ -894,18 +890,6 @@ msgstr ""
 msgid "Language:"
 msgstr "翻訳言語:"
 
-#. Resource IDs: (3768)
-msgid "Launch in Chrome"
-msgstr "Chrome起動"
-
-#. Resource IDs: (3768)
-msgid "Launch in Firefox"
-msgstr "Firefox起動"
-
-#. Resource IDs: (3768)
-msgid "Launch in Google Chrome"
-msgstr "Google Chrome起動"
-
 #. Resource IDs: (3767)
 msgid "Launch in IE"
 msgstr "IE起動"
@@ -913,10 +897,6 @@ msgstr "IE起動"
 #. Resource IDs: (3767)
 msgid "Launch in Internet Explorer"
 msgstr "Internet Explorer起動"
-
-#. Resource IDs: (3768)
-msgid "Launch in Opera"
-msgstr "Opera起動"
 
 #. Resource IDs: (3768)
 msgid "Launch in Safari"
@@ -1220,28 +1200,12 @@ msgid "Opens the current file in Microsoft Internet Explorer"
 msgstr "現在ファイルを Microsoft Internet Explorer で開きます"
 
 #. Resource IDs: (3768)
-msgid "Opens the current file in the Firefox browser"
-msgstr "現在ファイルを Firefox ブラウザで開きます"
-
-#. Resource IDs: (3768)
-msgid "Opens the current file in the Google Chrome browser"
-msgstr "現在ファイルを Google Chrome ブラウザで開きます"
-
-#. Resource IDs: (3768)
-msgid "Opens the current file in the Opera browser"
-msgstr "現在ファイルを Opera ブラウザで開きます"
-
-#. Resource IDs: (3768)
 msgid "Opens the current file in the Safari browser"
 msgstr "現在ファイルを Safari ブラウザで開きます"
 
 #. Resource IDs: (3769)
 msgid "Opens the default browser to search Wikipedia for the selected text"
 msgstr "既定ブラウザを開いて、選択テキストを Wikipedia で検索します"
-
-#. Resource IDs: (3769)
-msgid "Opens the default browser to search for the selected text"
-msgstr "既定ブラウザを開いて、選択テキストを検索します"
 
 #. Resource IDs: (3781)
 msgid "Opens the file/path that's at the cursor position"
@@ -1472,10 +1436,6 @@ msgid "Saves the current tab"
 msgstr "現在のタブを保存する"
 
 #. Resource IDs: (3769)
-msgid "Search Web"
-msgstr "Web検索"
-
-#. Resource IDs: (3769)
 msgid "Search Wikipedia"
 msgstr "Wikipedia検索"
 
@@ -1644,10 +1604,6 @@ msgstr ""
 msgid "The file is write protected"
 msgstr "このファイルは書き込みプロテクトされています"
 
-#. Resource IDs: (3764)
-msgid "Titlecase"
-msgstr "タイトルケース化"
-
 #. Resource IDs: (3765)
 msgid "Toggle Bookmark"
 msgstr "ブックマーク有無"
@@ -1784,10 +1740,6 @@ msgstr "W"
 #. Resource IDs: (3757)
 msgid "WS"
 msgstr "WS"
-
-#. Resource IDs: (1059)
-msgid "Web Search:"
-msgstr "Web検索:"
 
 #. Resource IDs: (3755)
 msgid "Whitespace"
