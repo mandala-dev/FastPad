@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Turn spell checking off by default. The ribbon toggle remembers your preference.
+
 ## v1.3
 
 - Center Clear All in the Open Recent header row. Give Open Recent and Open separate large ribbon buttons, and use the same folder-and-clock icon for Open Recent on the ribbon and File menu.

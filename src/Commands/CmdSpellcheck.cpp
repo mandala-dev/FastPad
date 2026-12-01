@@ -53,7 +53,7 @@ CCmdSpellCheck::CCmdSpellCheck(void* obj)
     , m_textBufLen(0)
     , m_lastCheckedPos(0)
 {
-    m_enabled    = CIniSettings::Instance().GetInt64(L"spellcheck", L"enabled", 1) != 0;
+    m_enabled    = CIniSettings::Instance().GetInt64(L"spellcheck", L"enabled", 0) != 0;
     g_checkTimer = GetTimerID();
     // try to create the spell checker factory
     HRESULT hr   = CoCreateInstance(__uuidof(SpellCheckerFactory), nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&g_spellCheckerFactory));
@@ -436,7 +436,7 @@ bool CCmdSpellCheck::Execute()
     // because we won't work.
     if (!g_spellCheckerFactory)
         return false;
-    m_enabled = CIniSettings::Instance().GetInt64(L"spellcheck", L"enabled", 1) != 0;
+    m_enabled = CIniSettings::Instance().GetInt64(L"spellcheck", L"enabled", 0) != 0;
     m_enabled = !m_enabled;
     CIniSettings::Instance().SetInt64(L"spellcheck", L"enabled", m_enabled);
     InvalidateUICommand(UI_INVALIDATIONS_PROPERTY, &UI_PKEY_BooleanValue);
