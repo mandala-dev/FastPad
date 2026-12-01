@@ -87,6 +87,8 @@ public:
     bool         SaveDoc(DocID docID, bool bSaveAs = false);
     bool         SaveDoc(DocID docID, const std::wstring& path);
     void         EnsureAtLeastOneTab();
+    bool         DismissKeyboardDefinitionPreview();
+    void         ShowDefinitionPreview(sptr_t position, const char* text, bool fromHover);
     void         GoToLine(size_t line);
     bool         CloseTab(int tab, bool force = false, bool quitting = false);
     bool         CloseAllTabs(bool quitting = false);
@@ -268,6 +270,7 @@ private:
     UI_HSBCOLOR                                    m_normalThemeHigh;
     std::unique_ptr<CCommandPaletteDlg>            m_commandPaletteDlg;
     CAutoComplete                                  m_autoCompleter;
+    bool                                           m_keyboardPreview = false;
     Sci_Position                                   m_dwellStartPos;
     bool                                           m_bBlockAutoIndent;
     sptr_t                                         m_annotationsLastEndLine;

@@ -170,7 +170,8 @@ void CCommandHandler::Init(void* obj)
     Add<CCmdFunctions>(obj);
     Add<CCmdGotoLine>(obj);
     auto navigation = Add<CCmdGotoSymbol>(obj);
-    Add<CCmdClangReferences>(obj, navigation);
+    Add<CCmdClangAction>(obj, navigation, SymbolAction::References);
+    Add<CCmdClangAction>(obj, navigation, SymbolAction::Peek);
     Add<CCmdRegexCapture>(obj);
     Add<CCmdCustomMark1>(obj);
     Add<CCmdCustomMark2>(obj);

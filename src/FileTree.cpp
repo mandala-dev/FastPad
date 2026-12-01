@@ -176,17 +176,19 @@ bool CFileTree::Init(HINSTANCE /*hInst*/, HWND hParent)
 
 LRESULT CALLBACK CFileTree::WinMsgHandler(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
-    if (g_pcm3)
+    const bool menuMessage = uMsg == WM_INITMENUPOPUP || uMsg == WM_DRAWITEM ||
+                             uMsg == WM_MEASUREITEM || uMsg == WM_MENUCHAR;
+    if (menuMessage && g_pcm3)
     {
-        LRESULT lRes;
-        if (SUCCEEDED(g_pcm3->HandleMenuMsg2(uMsg, wParam, lParam, &lRes)))
+        LRESULT lRes = 0;
+        if (g_pcm3->HandleMenuMsg2(uMsg, wParam, lParam, &lRes) == S_OK)
         {
             return lRes;
         }
     }
-    else if (g_pcm2)
+    else if (menuMessage && g_pcm2)
     {
-        if (SUCCEEDED(g_pcm2->HandleMenuMsg(uMsg, wParam, lParam)))
+        if (g_pcm2->HandleMenuMsg(uMsg, wParam, lParam) == S_OK)
         {
             return 0;
         }
@@ -223,6 +225,7 @@ LRESULT CALLBACK CFileTree::WinMsgHandler(HWND hwnd, UINT uMsg, WPARAM wParam, L
             break;
         case WM_CONTEXTMENU:
         {
+            if (g_pcm2 || g_pcm3) return 0;
             HTREEITEM hSelItem = TreeView_GetSelection(*this);
             POINT     pt{};
             POINTSTOPOINT(pt, lParam);
@@ -258,9 +261,10 @@ LRESULT CALLBACK CFileTree::WinMsgHandler(HWND hwnd, UINT uMsg, WPARAM wParam, L
                 break; // switch.
             }
 
+            const auto path = pTreeItem->path; // Shell calls may pump messages and refresh the tree.
             IContextMenuPtr pcm      = nullptr;
             HTREEITEM       hRefresh = nullptr;
-            if (SUCCEEDED(GetUIObjectOfFile(hwnd, pTreeItem->path.c_str(),
+            if (SUCCEEDED(GetUIObjectOfFile(hwnd, path.c_str(),
                                             IID_IContextMenu, reinterpret_cast<void**>(&pcm))))
             {
                 HMENU hmenu = CreatePopupMenu();
@@ -268,7 +272,7 @@ LRESULT CALLBACK CFileTree::WinMsgHandler(HWND hwnd, UINT uMsg, WPARAM wParam, L
                 {
                     OnOutOfScope(
                         DestroyMenu(hmenu););
-                    if (SUCCEEDED(pcm->QueryContextMenu(hmenu, 1,
+                    if (SUCCEEDED(pcm->QueryContextMenu(hmenu, 0,
                                                         SCRATCH_QCM_FIRST, SCRATCH_QCM_LAST,
                                                         CMF_NORMAL)))
                     {
@@ -305,7 +309,7 @@ LRESULT CALLBACK CFileTree::WinMsgHandler(HWND hwnd, UINT uMsg, WPARAM wParam, L
                             info.nShow    = SW_SHOWNORMAL;
                             info.ptInvoke = pt;
                             pcm->InvokeCommand(reinterpret_cast<LPCMINVOKECOMMANDINFO>(&info));
-                            hRefresh = TreeView_GetParent(*this, hSelItem);
+                            hRefresh = GetItemForPath(CPathUtils::GetParentDirectory(path));
                             if (hRefresh == nullptr)
                                 hRefresh = TVI_ROOT;
                         }
@@ -945,18 +949,24 @@ void CFileTree::HandleChangeNotifications()
                     auto hItem = GetItemForPath(path);
                     if (hItem)
                     {
-                        HTREEITEM hDir = nullptr;
-                        if (CPathUtils::PathCompare(path, m_path) == 0)
-                            hDir = TVI_ROOT;
-                        else
-                            hDir = GetItemForPath(CPathUtils::GetParentDirectory(path));
-                        if (hDir)
+                        auto parent = TreeView_GetParent(*this, hItem);
+                        auto owner = m_data.find(parent ? parent : TVI_ROOT);
+                        if (owner == m_data.end())
                         {
-                            auto& data    = m_data[hDir]->data;
-                            auto  foundIt = std::find_if(data.begin(), data.end(), [&](const auto& fi) -> bool { return CPathUtils::PathCompare(fi->path, path) == 0; });
-                            data.erase(foundIt);
+                            refreshRoot = true;
+                            break;
+                        }
+                        auto& data = owner->second->data;
+                        auto found = std::find_if(data.begin(), data.end(), [&](const auto& fi) {
+                            return CPathUtils::PathCompare(fi->path, path) == 0;
+                        });
+                        if (found == data.end())
+                        {
+                            refreshRoot = true;
+                            break;
                         }
                         TreeView_DeleteItem(*this, hItem);
+                        data.erase(found);
                     }
                 }
                 break;

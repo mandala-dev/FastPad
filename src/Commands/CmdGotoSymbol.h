@@ -21,6 +21,8 @@
 #include <future>
 #include "FastPadUI.h"
 
+enum class SymbolAction { Definition, References, Peek };
+
 class CCmdGotoSymbol : public ICommand
 {
 public:
@@ -28,7 +30,7 @@ public:
     ~CCmdGotoSymbol() override = default;
 
     bool    Execute() override;
-    bool    Lookup(bool references);
+    bool    Lookup(SymbolAction action, sptr_t hoverPosition = -1);
     void    ScintillaNotify(SCNotification* notification) override;
     void    OnTimer(UINT id) override;
 
@@ -42,19 +44,23 @@ private:
     ClangNavigation m_navigation;
     std::future<std::vector<ClangLocation>> m_pending;
     UINT m_timer = GetTimerID();
+    ULONGLONG m_started = 0;
+    HWND m_activity = nullptr;
     DocID m_origin;
     sptr_t m_position = 0;
-    bool m_references = false;
+    SymbolAction m_action = SymbolAction::Definition;
+    bool m_hover = false;
 };
 
-class CCmdClangReferences : public ICommand
+class CCmdClangAction : public ICommand
 {
 public:
-    CCmdClangReferences(void* obj, CCmdGotoSymbol* navigation) : ICommand(obj), m_navigation(navigation) {}
-    UINT GetCmdId() override { return cmdClangReferences; }
-    bool Execute() override { return m_navigation->Lookup(true); }
+    CCmdClangAction(void* obj, CCmdGotoSymbol* navigation, SymbolAction action) : ICommand(obj), m_navigation(navigation), m_action(action) {}
+    UINT GetCmdId() override { return m_action == SymbolAction::Peek ? cmdPeekDefinition : cmdClangReferences; }
+    bool Execute() override { return m_navigation->Lookup(m_action); }
     HRESULT IUICommandHandlerUpdateProperty(REFPROPERTYKEY key, const PROPVARIANT*, PROPVARIANT* value) override;
 
 private:
     CCmdGotoSymbol* m_navigation;
+    SymbolAction m_action;
 };

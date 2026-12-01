@@ -15,6 +15,7 @@ struct ClangLocation
     std::wstring path;
     int line;
     int column;
+    std::string preview;
 };
 
 // Access from one lookup worker at a time. The server and index survive lookups.

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
-  <Product Id="*" Name="FastPad" Language="1033" Version="1.2.0"
+  <Product Id="*" Name="FastPad" Language="1033" Version="1.3.0"
            Manufacturer="mandala-dev" UpgradeCode="EB934762-A810-46BA-9F5C-FBB07012745C">
     <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" />
     <!-- Switching architectures at the same release replaces the previous MSI. -->

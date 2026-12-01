@@ -391,6 +391,13 @@
 #define IDC_REGEXHELP                   1135
 #define IDC_BUTTON1                     1136
 #define IDC_RESETSTYLE                  1136
+#define IDC_EXCLUDELABEL                1137
+#define IDC_EXCLUDEFOLDERS              1138
+#define IDD_OPEN_RECENT                 4001
+#define IDC_CLEAR_RECENT                1141
+#define IDC_RECENT_LIST                 1140
+#define IDD_CLANG_ACTIVITY              4000
+#define IDC_ACTIVITY_BLOCK              1139
 #define IDC_STATIC                      -1
 
 // Next default values for new objects
@@ -400,7 +407,7 @@
 #define _APS_NO_MFC                     1
 #define _APS_NEXT_RESOURCE_VALUE        259
 #define _APS_NEXT_COMMAND_VALUE         32773
-#define _APS_NEXT_CONTROL_VALUE         1137
+#define _APS_NEXT_CONTROL_VALUE         1142
 #define _APS_NEXT_SYMED_VALUE           110
 #endif
 #endif

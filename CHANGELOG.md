@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+## v1.3
+
+- Center Clear All in the Open Recent header row. Give Open Recent and Open separate large ribbon buttons, and use the same folder-and-clock icon for Open Recent on the ribbon and File menu.
+
+- Make Open Recent group headings and dividers follow the list text color and keep selection on files and folders.
+
+- Pin or unpin a recent file or folder in its row, or click × to remove it from Open Recent.
+
+- Press Alt+F12 again to dismiss the open definition preview.
+- Keep an Alt+F12 definition preview open when a delayed mouse-hover timer fires after scrolling or moving the pointer.
+
+- Show a temporary dialog with a horizontally moving indicator during slow clangd lookups.
+- Default the editor font to Courier New and use the VS Code Dark 2026 palette for dark C/C++ syntax highlighting.
+
+- Preview a C/C++ definition in a call tip with Alt+F12 or Ctrl+hover. F12 opens the definition and Shift+F12 lists references.
+- Find Files and Find in Files remember excluded folder names. Separate names with semicolons (for example, `.git;.svn;build;node_modules`). They match whole directory names, ignoring case.
+- Update the document’s modified state before notifying Save and Save All of an edit or undo.
+- Workspace context menus forward only menu messages to Explorer handlers. Folder rename and removal notifications now check that the tree still owns an item before removing it.
+- Track CMake bracket highlighting for future Lexilla updates with a [sample file](tools/fixtures/cmake-brackets.cmake). [Lexilla issue 400](https://github.com/ScintillaOrg/lexilla/issues/400)
+
+- Single-click a folder in the workspace tree to expand or collapse it. Click `..` to go up one folder.
+
 ## v1.2
 
 ### C/C++ navigation

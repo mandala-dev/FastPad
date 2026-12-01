@@ -237,8 +237,7 @@ private:
         L"svn-base",
         // Image types.
         L"bmp", L"png", L"jpg", L"ico", L"cur"};
-    const std::vector<std::wstring> m_excludedFolders = {
-        L".svn", L".git"};
+    std::vector<std::wstring> m_excludedFolders;
 };
 
 class CCmdFindReplace : public ICommand

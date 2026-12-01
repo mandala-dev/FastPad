@@ -180,7 +180,6 @@ private:
     bool                             m_hugeLevelReached;
     int                              m_cursorTimeout;
     bool                             m_bInFolderMargin;
-    bool                             m_hasConsolas;
     sptr_t                           m_lineToScrollToAfterPaint;
     sptr_t                           m_wrapOffsetToScrollToAfterPaint;
     int                              m_lineToScrollToAfterPaintCounter;

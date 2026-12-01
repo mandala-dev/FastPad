@@ -16,10 +16,14 @@
 //
 #include "stdafx.h"
 #include "CmdGotoSymbol.h"
+#include "MainWindow.h"
 #include "UnicodeUtils.h"
 #include "LexStyles.h"
+#include "resource.h"
 #include "OnOutOfScope.h"
 #include <filesystem>
+#include <sstream>
+#include <fstream>
 
 extern void findReplaceFindFunction(void* mainWnd, const std::wstring& functionName);
 
@@ -31,7 +35,7 @@ CCmdGotoSymbol::CCmdGotoSymbol(void* obj)
 bool CCmdGotoSymbol::Execute()
 {
     if (HasActiveDocument() && GetActiveDocument().GetLanguage() == "C/C++" && !GetActiveDocument().m_path.empty())
-        return Lookup(false);
+        return Lookup(SymbolAction::Definition);
     if (HasActiveDocument())
     {
         const auto& doc       = GetActiveDocument();
@@ -49,10 +53,12 @@ bool CCmdGotoSymbol::Execute()
     return false;
 }
 
-bool CCmdGotoSymbol::Lookup(bool references)
+bool CCmdGotoSymbol::Lookup(SymbolAction action, sptr_t hoverPosition)
 {
     if (!HasActiveDocument() || GetActiveDocument().GetLanguage() != "C/C++" || GetActiveDocument().m_path.empty())
         return false;
+    if (action == SymbolAction::Peek && hoverPosition < 0 && m_pMainWindow->DismissKeyboardDefinitionPreview())
+        return true;
     if (m_pending.valid()) return true;
     const auto& doc = GetActiveDocument();
     std::wstring root = GetFileTreePath();
@@ -60,8 +66,9 @@ bool CCmdGotoSymbol::Lookup(bool references)
     if (root.empty() || !std::filesystem::is_directory(root, error))
         root = std::filesystem::path(doc.m_path).parent_path().wstring();
     m_origin = GetDocIdOfCurrentTab();
-    m_position = Scintilla().CurrentPos();
-    m_references = references;
+    m_hover = hoverPosition >= 0;
+    m_position = m_hover ? hoverPosition : Scintilla().CurrentPos();
+    m_action = action;
     auto line = Scintilla().LineFromPosition(m_position);
     auto column = Scintilla().CountCodeUnits(Scintilla().PositionFromLine(line), m_position);
     std::vector<ClangDocument> documents{{doc.m_path, GetTextRange(0, Scintilla().Length())}};
@@ -72,8 +79,29 @@ bool CCmdGotoSymbol::Lookup(bool references)
         if (id != m_origin && other.m_bIsDirty && other.GetLanguage() == "C/C++" && !other.m_path.empty())
             documents.push_back({other.m_path, GetBufferText(id)});
     }
-    m_pending = std::async(std::launch::async, [this, root, documents = std::move(documents), line, column, references] {
-        return m_navigation.Lookup(root, documents, static_cast<int>(line), static_cast<int>(column), references);
+    m_started = GetTickCount64();
+    m_pending = std::async(std::launch::async, [this, root, documents = std::move(documents), line, column, action] {
+        auto locations = m_navigation.Lookup(root, documents, static_cast<int>(line), static_cast<int>(column), action == SymbolAction::References);
+        if (action == SymbolAction::Peek && !locations.empty())
+        {
+            auto& target = locations.front();
+            auto buffer = std::find_if(documents.begin(), documents.end(), [&](const auto& item) {
+                return _wcsicmp(item.path.c_str(), target.path.c_str()) == 0;
+            });
+            std::ifstream file;
+            std::istringstream edited;
+            if (buffer == documents.end()) file.open(std::filesystem::path(target.path), std::ios::binary);
+            else edited.str(buffer->text);
+            std::istream& source = buffer == documents.end() ? static_cast<std::istream&>(file) : edited;
+            std::string text;
+            for (int n = 0; n < target.line + 8 && std::getline(source, text); ++n)
+            {
+                if (n < target.line) continue;
+                if (!text.empty() && text.back() == '\r') text.pop_back();
+                target.preview += "\n" + text.substr(0, 200);
+            }
+        }
+        return locations;
     });
     SetTimer(GetHwnd(), m_timer, 60, nullptr);
     return true;
@@ -81,12 +109,18 @@ bool CCmdGotoSymbol::Lookup(bool references)
 
 void CCmdGotoSymbol::ScintillaNotify(SCNotification* notification)
 {
+    if (notification->nmhdr.code == SCN_DWELLSTART && notification->position >= 0 &&
+        (GetKeyState(VK_CONTROL) & 0x8000) && !Scintilla().CallTipActive() &&
+        Scintilla().WordEndPosition(notification->position, true) > notification->position)
+        Lookup(SymbolAction::Peek, notification->position);
+    if (notification->nmhdr.code == SCN_DWELLEND && m_hover && m_pending.valid())
+        m_origin = DocID();
     if (m_pending.valid() && notification->nmhdr.code == SCN_MODIFIED &&
         (notification->modificationType & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT)))
         m_origin = DocID();
 }
 
-HRESULT CCmdClangReferences::IUICommandHandlerUpdateProperty(REFPROPERTYKEY key, const PROPVARIANT*, PROPVARIANT* value)
+HRESULT CCmdClangAction::IUICommandHandlerUpdateProperty(REFPROPERTYKEY key, const PROPVARIANT*, PROPVARIANT* value)
 {
     if (key == UI_PKEY_Enabled)
         return UIInitPropertyFromBoolean(key, HasActiveDocument() && GetActiveDocument().GetLanguage() == "C/C++" &&
@@ -96,18 +130,62 @@ HRESULT CCmdClangReferences::IUICommandHandlerUpdateProperty(REFPROPERTYKEY key,
 
 void CCmdGotoSymbol::OnTimer(UINT id)
 {
-    if (id != m_timer || !m_pending.valid() || m_pending.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
+    if (id != m_timer || !m_pending.valid())
         return;
+    const bool relevant = HasActiveDocument() && GetDocIdOfCurrentTab() == m_origin &&
+                          (m_hover ? (GetKeyState(VK_CONTROL) & 0x8000) != 0 : Scintilla().CurrentPos() == m_position);
+    if (m_pending.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
+    {
+        const auto elapsed = GetTickCount64() - m_started;
+        if (relevant && elapsed >= 450)
+        {
+            if (!m_activity)
+            {
+                m_activity = CreateDialogW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDD_CLANG_ACTIVITY), GetHwnd(), nullptr);
+                if (m_activity) ShowWindow(m_activity, SW_SHOWNOACTIVATE);
+            }
+            if (m_activity)
+            {
+                const int phase = static_cast<int>((elapsed - 450) % 1800);
+                const int offset = (phase <= 900 ? phase : 1800 - phase) * 179 / 900;
+                RECT block{9 + offset, 44, 37 + offset, 48};
+                MapDialogRect(m_activity, &block);
+                MoveWindow(GetDlgItem(m_activity, IDC_ACTIVITY_BLOCK), block.left, block.top,
+                           block.right - block.left, block.bottom - block.top, TRUE);
+            }
+        }
+        else if (m_activity)
+        {
+            DestroyWindow(m_activity);
+            m_activity = nullptr;
+        }
+        return;
+    }
+    if (m_activity)
+    {
+        DestroyWindow(m_activity);
+        m_activity = nullptr;
+    }
     KillTimer(GetHwnd(), m_timer);
-    const bool current = HasActiveDocument() && GetDocIdOfCurrentTab() == m_origin && Scintilla().CurrentPos() == m_position;
     try
     {
         auto locations = m_pending.get();
-        if (!current) return;
+        if (!relevant) return;
         if (locations.empty())
         {
-            if (m_references) MessageBoxW(GetHwnd(), L"No indexed references found.", L"FastPad", MB_OK);
+            if (m_action == SymbolAction::Peek)
+            {
+                if (!m_hover) m_pMainWindow->ShowDefinitionPreview(m_position, "No definition found.", false);
+            }
+            else if (m_action == SymbolAction::References) MessageBoxW(GetHwnd(), L"No indexed references found.", L"FastPad", MB_OK);
             else findReplaceFindFunction(m_pMainWindow, CUnicodeUtils::StdGetUnicode(GetCurrentWord(false)));
+            return;
+        }
+        if (m_action == SymbolAction::Peek)
+        {
+            const auto& target = locations.front();
+            auto tip = CUnicodeUtils::StdGetUTF8(target.path) + ":" + std::to_string(target.line + 1) + target.preview;
+            m_pMainWindow->ShowDefinitionPreview(m_position, tip.c_str(), m_hover);
             return;
         }
         size_t selected = 0;
@@ -139,9 +217,10 @@ void CCmdGotoSymbol::OnTimer(UINT id)
     }
     catch (const std::exception& e)
     {
-        if (!current) return;
+        if (!relevant) return;
+        if (m_hover) return;
         MessageBoxW(GetHwnd(), CUnicodeUtils::StdGetUnicode(e.what()).c_str(), L"FastPad - clangd", MB_OK | MB_ICONINFORMATION);
-        if (!m_references) findReplaceFindFunction(m_pMainWindow, CUnicodeUtils::StdGetUnicode(GetCurrentWord(false)));
+        if (m_action == SymbolAction::Definition) findReplaceFindFunction(m_pMainWindow, CUnicodeUtils::StdGetUnicode(GetCurrentWord(false)));
     }
 }
 
@@ -168,6 +247,7 @@ void CCmdGotoSymbol::TabNotify(TBHDR* ptbHdr)
 
 void CCmdGotoSymbol::OnLangChanged()
 {
+    InvalidateUICommand(cmdPeekDefinition, UI_INVALIDATIONS_PROPERTY, &UI_PKEY_Enabled);
     InvalidateUICommand(cmdClangReferences, UI_INVALIDATIONS_PROPERTY, &UI_PKEY_Enabled);
     InvalidateUICommand(UI_INVALIDATIONS_PROPERTY, &UI_PKEY_Enabled);
 }

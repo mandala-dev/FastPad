@@ -9,8 +9,8 @@ function Run($program, [string[]]$arguments) {
 }
 
 $repo = 'mandala-dev/FastPad'
-$tag = 'v1.2'
-$output = 'bin\releases\1.2'
+$tag = 'v1.3'
+$output = 'bin\releases\1.3'
 $work = 'obj\release-packaging'
 if ($Draft) {
     $changelog = Get-Content CHANGELOG.md -Raw -Encoding UTF8
@@ -48,15 +48,15 @@ foreach ($arch in $platforms.Keys) {
     $platform, $configuration = $platforms[$arch]
     Run $msbuild @('FastPad.sln','/t:FastPad','/m:3','/v:minimal','/p:Configuration=Release',"/p:Platform=$platform")
     $exe = Get-Item "bin\$configuration\bin\FastPad.exe"
-    if ($exe.VersionInfo.ProductVersion -ne '1.2.0.0') { throw "Unexpected product version in $exe." }
+    if ($exe.VersionInfo.ProductVersion -ne '1.3.0.0') { throw "Unexpected product version in $exe." }
 
     $stage = "$work\$arch"
     New-Item -ItemType Directory -Force -Path $stage | Out-Null
     Copy-Item $exe.FullName "$stage\FastPad.exe" -Force
     Copy-Item LICENSE "$stage\LICENSE" -Force
-    $zip = "$output\FastPad-1.2-$arch-portable.zip"
+    $zip = "$output\FastPad-1.3-$arch-portable.zip"
     Compress-Archive -Path "$stage\FastPad.exe","$stage\LICENSE" -DestinationPath $zip -Force
-    $msi = "$output\FastPad-1.2-$arch.msi"
+    $msi = "$output\FastPad-1.3-$arch.msi"
     Run "$wix\tools\candle.exe" @('-nologo','-arch',$arch,"-dEditor=$($exe.FullName)",'-out',"$stage\FastPad.wixobj",'src\Setup\FastPad.wxs')
     Run "$wix\tools\light.exe" @('-nologo','-out',$msi,'-pdbout',"$stage\FastPad.wixpdb","$stage\FastPad.wixobj")
     $summary = $installer.SummaryInformation((Get-Item $msi).FullName, 0)
@@ -67,7 +67,7 @@ foreach ($arch in $platforms.Keys) {
 }
 $clangdZip = & "$PSScriptRoot\ClangdPackage.ps1" -Destination $output
 $assets += $clangdZip
-$assets += & "$PSScriptRoot\WindowsSetup.ps1" -Archive $clangdZip -EditorMsi "$output\FastPad-1.2-x64.msi" -ReleaseTag $tag -WixTools "$wix\tools"
+$assets += & "$PSScriptRoot\WindowsSetup.ps1" -Archive $clangdZip -EditorMsi "$output\FastPad-1.3-x64.msi" -ReleaseTag $tag -WixTools "$wix\tools"
 Copy-Item version.txt "$output\version.txt" -Force
 $assets += "$output\version.txt"
 Write-Host "Packages are in $output."
@@ -86,7 +86,7 @@ if ($Draft) {
             Run gh (@('release','upload',$tag,'--repo',$repo,'--clobber') + $assets)
         }
     } else {
-        Run gh (@('release','create',$tag,'--repo',$repo,'--target',$commit,'--title','FastPad 1.2','--draft','--notes-file',$notesFile) + $assets)
+        Run gh (@('release','create',$tag,'--repo',$repo,'--target',$commit,'--title','FastPad 1.3','--draft','--notes-file',$notesFile) + $assets)
     }
 }
 

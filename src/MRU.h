@@ -34,6 +34,7 @@ private:
 public:
     static CMRU& Instance();
     void Load();
+    void Clear();
 
     std::vector<MRUItem>            RecentItems();
     void                            AddPath(const std::wstring& path);

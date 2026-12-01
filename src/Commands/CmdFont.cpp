@@ -42,7 +42,7 @@ CCmdFont::CCmdFont(void* obj)
     , m_bBold(false)
     , m_bItalic(false)
     , m_size(11)
-    , m_fontName(L"Consolas")
+    , m_fontName(L"Courier New")
 {
 }
 
@@ -76,7 +76,7 @@ HRESULT CCmdFont::IUICommandHandlerUpdateProperty(REFPROPERTYKEY key, const PROP
             pValues->SetValue(UI_PKEY_FontProperties_Italic, propvar);
             PropVariantClear(&propvar);
 
-            m_fontName = CIniSettings::Instance().GetString(L"View", L"FontName", L"Consolas");
+            m_fontName = CIniSettings::Instance().GetString(L"View", L"FontName", L"Courier New");
             // Set the font family value to the font name.
             UIInitPropertyFromString(UI_PKEY_FontProperties_Family, m_fontName.c_str(), &propvar);
             // Set UI_PKEY_FontProperties_Family value in property store.

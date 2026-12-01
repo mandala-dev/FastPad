@@ -540,6 +540,11 @@ void CFindReplaceDlg::InitSizing()
     m_resizer.AddControl(hwndDlg, IDC_FINDRESULTS, RESIZER_TOPLEFTBOTTOMRIGHT);
     m_resizer.AddControl(hwndDlg, IDC_SEARCHFOLDER, RESIZER_TOPLEFTRIGHT);
     m_resizer.AddControl(hwndDlg, IDC_SEARCHFOLDERFOLLOWTAB, RESIZER_TOPRIGHT);
+    if (GetDlgItem(hwndDlg, IDC_EXCLUDEFOLDERS))
+    {
+        m_resizer.AddControl(hwndDlg, IDC_EXCLUDELABEL, RESIZER_TOPLEFT);
+        m_resizer.AddControl(hwndDlg, IDC_EXCLUDEFOLDERS, RESIZER_TOPLEFTRIGHT);
+    }
     m_resizer.AddControl(hwndDlg, IDC_SEARCHINFO, RESIZER_TOPLEFT);
     m_freeResize = true;
     ShowResults(false);
@@ -599,6 +604,9 @@ void CFindReplaceDlg::DoInitDialog(HWND hwndDlg)
     // We don't make the search sub folder flag persistent as the app
     // wants to set that itself and having the app persist it's own
     // changes is confusing in the circumstances.
+    auto exclusions = CIniSettings::Instance().GetString(L"searchreplace", L"excludedfolders", L".git;.svn");
+    split(m_excludedFolders, exclusions, L';');
+    SetDlgItemText(hwndDlg, IDC_EXCLUDEFOLDERS, exclusions);
     bool searchSubFolders = true; // CIniSettings::Instance().GetInt64(L"searchreplace", L"searchsubfolders", 1LL) != 0LL;
     Button_SetCheck(GetDlgItem(*this, IDC_SEARCHSUBFOLDERS), searchSubFolders ? BST_CHECKED : BST_UNCHECKED);
     bool followTab = CIniSettings::Instance().GetInt64(L"searchreplace", L"searchfolderfollowtab", 1LL) != 0LL;
@@ -1963,6 +1971,12 @@ void CFindReplaceDlg::DoSearchAll(int id)
             SetInfoText(IDS_SEARCHFOLDERNOTFOUND);
             return;
         }
+        if (GetDlgItem(*this, IDC_EXCLUDEFOLDERS))
+        {
+            std::wstring exclusions = GetDlgItemText(IDC_EXCLUDEFOLDERS).get();
+            split(m_excludedFolders, exclusions, L';');
+            CIniSettings::Instance().SetString(L"searchreplace", L"excludedfolders", exclusions.c_str());
+        }
         UpdateSearchFolderStrings(searchFolder);
         std::wstring              filesString = GetDlgItemText(IDC_SEARCHFILES).get();
         std::vector<std::wstring> filesToFind;
@@ -2483,6 +2497,7 @@ void CFindReplaceDlg::EnableControls(bool bEnable)
     DialogEnableWindow(IDC_FINDFILES, bEnable);
     DialogEnableWindow(IDC_SEARCHFOLDER, bEnable);
     DialogEnableWindow(IDC_SEARCHFILES, bEnable);
+    if (GetDlgItem(*this, IDC_EXCLUDEFOLDERS)) DialogEnableWindow(IDC_EXCLUDEFOLDERS, bEnable);
 }
 
 void CFindReplaceDlg::DoClose()

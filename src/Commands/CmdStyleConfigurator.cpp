@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+// Part of FastPad, derived from BowPad.
 //
 // Copyright (C) 2013-2018, 2020-2024 - Stefan Kueng
 //
@@ -39,6 +39,7 @@
 // * Changing theme while changing styles can leave the user unsure about the state of their changes.
 
 #include "stdafx.h"
+#include "IniSettings.h"
 #include "CmdStyleConfigurator.h"
 #include "FastPad.h"
 #include "MainWindow.h"
@@ -388,14 +389,7 @@ LRESULT CStyleConfiguratorDlg::DoCommand(int id, int msg)
                                     {
                                         if (font.empty())
                                         {
-                                            HFONT hFont = CreateFont(0, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY, FIXED_PITCH, L"Consolas");
-                                            if (hFont)
-                                            {
-                                                DeleteObject(hFont);
-                                                Scintilla().StyleSetFont(styleKey, "Consolas");
-                                            }
-                                            else
-                                                Scintilla().StyleSetFont(styleKey, "Courier New");
+                                            Scintilla().StyleSetFont(styleKey, CUnicodeUtils::StdGetUTF8(CIniSettings::Instance().GetString(L"View", L"FontName", L"Courier New")).c_str());
                                         }
                                         else
                                         {

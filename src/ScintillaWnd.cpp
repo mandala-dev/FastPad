@@ -93,20 +93,11 @@ CScintillaWnd::CScintillaWnd(HINSTANCE hInst)
     , m_hugeLevelReached(false)
     , m_cursorTimeout(-1)
     , m_bInFolderMargin(false)
-    , m_hasConsolas(false)
     , m_lineToScrollToAfterPaint(-1)
     , m_wrapOffsetToScrollToAfterPaint(0)
     , m_lineToScrollToAfterPaintCounter(0)
     , m_lastMousePos(-1)
 {
-    HFONT hFont = CreateFont(0, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
-                             OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY, FIXED_PITCH, L"Consolas");
-    if (hFont)
-    {
-        DeleteObject(hFont);
-        m_hasConsolas = true;
-    }
-
     m_animVarGrayFore   = Animator::Instance().CreateAnimationVariable(color_folding_fore_inactive, color_folding_fore_active);
     m_animVarGrayBack   = Animator::Instance().CreateAnimationVariable(color_folding_back_inactive, color_folding_back_active);
     m_animVarGraySel    = Animator::Instance().CreateAnimationVariable(color_folding_backsel_inactive, color_folding_backsel_active);
@@ -1063,39 +1054,44 @@ static COLORREF CppDarkForeground(int style, COLORREF fallback)
 {
     switch (style)
     {
-        case SCE_C_DEFAULT:
         case SCE_C_IDENTIFIER:
+            return RGB(0xC9, 0xD1, 0xD9);
+        case SCE_C_DEFAULT:
         case SCE_C_OPERATOR:
-            return RGB(0xD4, 0xD4, 0xD4);
+            return RGB(0xBB, 0xBE, 0xBF);
         case SCE_C_COMMENT:
         case SCE_C_COMMENTLINE:
         case SCE_C_COMMENTDOC:
         case SCE_C_COMMENTLINEDOC:
+        case SCE_C_COMMENTDOCKEYWORD:
+        case SCE_C_COMMENTDOCKEYWORDERROR:
         case SCE_C_PREPROCESSORCOMMENT:
         case SCE_C_PREPROCESSORCOMMENTDOC:
         case SCE_C_TASKMARKER:
-            return RGB(0x6A, 0x99, 0x55);
+            return RGB(0x8B, 0x94, 0x9E);
         case SCE_C_NUMBER:
-            return RGB(0xFF, 0xCB, 0x77);
+            return RGB(0x79, 0xC0, 0xFF);
         case SCE_C_WORD:
-            return RGB(0xE2, 0xAA, 0xFF);
+            return RGB(0xFF, 0x7B, 0x72);
         case SCE_C_PREPROCESSOR:
-            return RGB(0xC5, 0x86, 0xC0);
+            return RGB(0xFF, 0x7B, 0x72);
         case SCE_C_STRING:
         case SCE_C_CHARACTER:
         case SCE_C_STRINGEOL:
+        case SCE_C_REGEX:
         case SCE_C_VERBATIM:
         case SCE_C_STRINGRAW:
         case SCE_C_TRIPLEVERBATIM:
         case SCE_C_HASHQUOTEDSTRING:
-            return RGB(0x91, 0xE6, 0xBF);
+            return RGB(0xA5, 0xD6, 0xFF);
         case SCE_C_ESCAPESEQUENCE:
-            return RGB(0xD7, 0xBA, 0x7D);
-        case SCE_C_WORD2:
-            return RGB(0x4E, 0xC9, 0xB0);
+            return RGB(0xFF, 0x7B, 0x72);
+        case SCE_C_WORD2: // Project functions collected in keyword list 2.
+            return RGB(0xD2, 0xA8, 0xFF);
+        case SCE_C_UUID:
         case SCE_C_GLOBALCLASS:
         case SCE_C_USERLITERAL:
-            return RGB(0xDC, 0xDC, 0xAA);
+            return RGB(0x79, 0xC0, 0xFF);
         default:
             return fallback;
     }
@@ -1114,12 +1110,7 @@ void CScintillaWnd::SetupLexerForLang(const std::string& lang)
     m_scintilla.SetFontLocale(CUnicodeUtils::StdGetUTF8(localeName).c_str());
 
     // first set up only the default styles
-    std::wstring defaultFont;
-    if (m_hasConsolas)
-        defaultFont = L"Consolas";
-    else
-        defaultFont = L"Courier New";
-    std::string sFontName = CUnicodeUtils::StdGetUTF8(CIniSettings::Instance().GetString(L"View", L"FontName", defaultFont.c_str()));
+    std::string sFontName = CUnicodeUtils::StdGetUTF8(CIniSettings::Instance().GetString(L"View", L"FontName", L"Courier New"));
     m_scintilla.StyleSetFont(STYLE_DEFAULT, sFontName.c_str());
     bool bBold    = !!CIniSettings::Instance().GetInt64(L"View", L"FontBold", false);
     bool bItalic  = !!CIniSettings::Instance().GetInt64(L"View", L"FontItalic", false);
@@ -1135,6 +1126,14 @@ void CScintillaWnd::SetupLexerForLang(const std::string& lang)
 
     // now set up the out own styles
     SetupDefaultStyles();
+
+    if (cppDarkTheme)
+    {
+        m_scintilla.StyleSetFore(STYLE_LINENUMBER, RGB(0x85, 0x88, 0x89));
+        m_scintilla.ResetElementColour(Scintilla::Element::SelectionText);
+        m_scintilla.SetElementColour(Scintilla::Element::SelectionBack, toRgba(RGB(0x27, 0x67, 0x82), 0xDD));
+        m_scintilla.SetElementColour(Scintilla::Element::Caret, toRgba(RGB(0xBB, 0xBE, 0xBF)));
+    }
 
     // and now set the lexer styles
     Scintilla::ILexer5* lexer = nullptr;
@@ -1198,8 +1197,7 @@ void CScintillaWnd::SetupLexerForLang(const std::string& lang)
         if (cppDarkTheme)
         {
             foreground = CppDarkForeground(styleId, foreground);
-            if (styleData.backgroundColor == RGB(255, 255, 255))
-                background = RGB(0x1E, 0x1E, 0x1E);
+            background = RGB(0x12, 0x13, 0x14);
         }
         else if (darkSyntax && styleData.backgroundColor == RGB(255, 255, 255))
         {
@@ -1227,11 +1225,11 @@ void CScintillaWnd::SetupLexerForLang(const std::string& lang)
         if (!styleData.fontName.empty())
             m_scintilla.StyleSetFont(styleId, CUnicodeUtils::StdGetUTF8(styleData.fontName).c_str());
 
-        if ((styleData.fontStyle & Fontstyle_Bold) != 0)
+        if (!cppDarkTheme && (styleData.fontStyle & Fontstyle_Bold) != 0)
             m_scintilla.StyleSetBold(styleId, true);
-        if ((styleData.fontStyle & Fontstyle_Italic) != 0)
+        if (!cppDarkTheme && (styleData.fontStyle & Fontstyle_Italic) != 0)
             m_scintilla.StyleSetItalic(styleId, true);
-        if ((styleData.fontStyle & Fontstyle_Underlined) != 0)
+        if (!cppDarkTheme && (styleData.fontStyle & Fontstyle_Underlined) != 0)
             m_scintilla.StyleSetUnderline(styleId, true);
 
         if (styleData.fontSize)
@@ -1250,12 +1248,7 @@ void CScintillaWnd::SetupLexerForLang(const std::string& lang)
 void CScintillaWnd::SetupDefaultStyles() const
 {
     auto&        theme = CTheme::Instance();
-    std::wstring defaultFont;
-    if (m_hasConsolas)
-        defaultFont = L"Consolas";
-    else
-        defaultFont = L"Courier New";
-    std::string sFontName = CUnicodeUtils::StdGetUTF8(CIniSettings::Instance().GetString(L"View", L"FontName", defaultFont.c_str()));
+    std::string sFontName = CUnicodeUtils::StdGetUTF8(CIniSettings::Instance().GetString(L"View", L"FontName", L"Courier New"));
     m_scintilla.StyleSetFont(STYLE_LINENUMBER, sFontName.c_str());
 
     m_scintilla.StyleSetFore(STYLE_LINENUMBER, theme.GetThemeColor(RGB(color_linenr_inactive, color_linenr_inactive, color_linenr_inactive), true));

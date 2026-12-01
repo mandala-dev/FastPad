@@ -123,6 +123,14 @@ void CMRU::AddPath(const std::wstring& path)
     Save();
 }
 
+void CMRU::Clear()
+{
+    RecentHistoryLock lock;
+    if (!lock) return;
+    m_mruVec.clear();
+    Save();
+}
+
 void CMRU::RemovePath(const std::wstring& path, bool removeEvenIfPinned)
 {
     RecentHistoryLock lock;

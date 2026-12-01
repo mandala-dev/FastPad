@@ -1052,7 +1052,7 @@ LRESULT CALLBACK CMainWindow::WinMsgHandler(HWND hwnd, UINT uMsg, WPARAM wParam,
                 {
                     KillTimer(*this, TIMER_DWELLEND);
 
-                    if (m_editor.Scintilla().CallTipActive())
+                    if (!m_keyboardPreview && m_editor.Scintilla().CallTipActive())
                     {
                         EnumThreadWindows(
                             GetCurrentThreadId(),
@@ -1086,7 +1086,7 @@ LRESULT CALLBACK CMainWindow::WinMsgHandler(HWND hwnd, UINT uMsg, WPARAM wParam,
                             m_dwellStartPos = -1;
                         m_custToolTip.HideTip();
                     }
-                    if (IsWindowVisible(m_custToolTip) || m_editor.Scintilla().CallTipActive())
+                    if (IsWindowVisible(m_custToolTip) || (!m_keyboardPreview && m_editor.Scintilla().CallTipActive()))
                         SetTimer(*this, TIMER_DWELLEND, 300, nullptr);
                 }
                 break;
@@ -1388,13 +1388,12 @@ LRESULT CMainWindow::HandleEditorEvents(const NMHDR& nmHdr, WPARAM wParam, LPARA
     m_editor.ReflectEvents(pScn);
     m_autoCompleter.HandleScintillaEvents(pScn);
 
+    // Save and Save All query document state when they refresh the ribbon.
+    if (scn.nmhdr.code == SCN_SAVEPOINTREACHED || scn.nmhdr.code == SCN_SAVEPOINTLEFT)
+        HandleSavePoint(scn);
     CCommandHandler::Instance().ScintillaNotify(pScn);
     switch (scn.nmhdr.code)
     {
-        case SCN_SAVEPOINTREACHED:
-        case SCN_SAVEPOINTLEFT:
-            HandleSavePoint(scn);
-            break;
         case SCN_MARGINCLICK:
             if (scn.margin == SC_MARGE_GIT && m_drawnVersion == m_overlayVersion)
             {
@@ -1404,6 +1403,7 @@ LRESULT CMainWindow::HandleEditorEvents(const NMHDR& nmHdr, WPARAM wParam, LPARA
                 {
                     if (hunk.deletionLine == line)
                     {
+                        m_keyboardPreview = false;
                         sci.CallTipShow(sci.PositionFromLine(line), ("Deleted from HEAD:\n" + hunk.deleted).c_str());
                         break;
                     }
@@ -1621,7 +1621,15 @@ LRESULT CMainWindow::HandleFileTreeEvents(const NMHDR& nmHdr, WPARAM /*wParam*/,
             bool isDir = false;
             bool isDot = false;
             auto path  = m_fileTree.GetPathForHitItem(&isDir, &isDot);
-            if (!path.empty() && (isDir ? nmHdr.code == NM_DBLCLK : nmHdr.code == NM_CLICK))
+            if (path.empty())
+                break;
+            if (isDir && !isDot)
+            {
+                if (nmHdr.code == NM_DBLCLK)
+                    return TRUE; // The first click already toggled this folder.
+                TreeView_Expand(m_fileTree, m_fileTree.GetHitItem(), TVE_TOGGLE);
+            }
+            else if (nmHdr.code == NM_CLICK)
             {
                 HandleTreePath(path, isDir, isDot);
                 PostMessage(*this, WM_SETFOCUS, TRUE, 0);
@@ -3490,8 +3498,26 @@ void CMainWindow::PasteHistory()
 // Show Tool Tips and colors for colors and numbers and their
 // conversions to hex octal etc.
 // e.g. 0xF0F hex == 3855 decimal == 07417 octal.
+bool CMainWindow::DismissKeyboardDefinitionPreview()
+{
+    if (!m_keyboardPreview || !m_editor.Scintilla().CallTipActive())
+        return false;
+    m_editor.Scintilla().CallTipCancel();
+    m_keyboardPreview = false;
+    return true;
+}
+
+void CMainWindow::ShowDefinitionPreview(sptr_t position, const char* text, bool fromHover)
+{
+    m_keyboardPreview = !fromHover;
+    m_editor.Scintilla().CallTipShow(position, text);
+}
+
 void CMainWindow::HandleDwellStart(const SCNotification& scn)
 {
+    if (m_keyboardPreview && m_editor.Scintilla().CallTipActive())
+        return;
+    m_keyboardPreview = false;
     // Note style will be zero if no style or past end of the document.
     if ((scn.position >= 0) && (m_editor.Scintilla().IndicatorValueAt(INDIC_URLHOTSPOT, scn.position)))
     {
