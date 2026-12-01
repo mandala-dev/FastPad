@@ -406,6 +406,7 @@
     <ClInclude Include="Commands\CmdFont.h" />
     <ClInclude Include="Commands\CmdFunctions.h" />
     <ClInclude Include="Commands\CmdGotoLine.h" />
+    <ClInclude Include="ClangNavigation.h" />
     <ClInclude Include="Commands\CmdGotoSymbol.h" />
     <ClInclude Include="Commands\CmdHeaderSource.h" />
     <ClInclude Include="Commands\CmdLanguage.h" />
@@ -543,6 +544,7 @@
     <ClCompile Include="Commands\CmdFont.cpp" />
     <ClCompile Include="Commands\CmdFunctions.cpp" />
     <ClCompile Include="Commands\CmdGotoLine.cpp" />
+    <ClCompile Include="ClangNavigation.cpp" />
     <ClCompile Include="Commands\CmdGotoSymbol.cpp" />
     <ClCompile Include="Commands\CmdHeaderSource.cpp" />
     <ClCompile Include="Commands\CmdLanguage.cpp" />

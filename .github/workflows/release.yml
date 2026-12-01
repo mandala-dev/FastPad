@@ -1,8 +1,8 @@
-name: Draft FastPad 1.1 release
+name: Draft FastPad 1.2 release
 
 on:
   push:
-    tags: ['v1.1']
+    tags: ['v1.2']
 
 permissions:
   contents: write

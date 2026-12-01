@@ -34,6 +34,14 @@ public:
     UINT GetCmdId() override { return cmdComment; }
 };
 
+class CCmdToggleLineComment : public ICommand
+{
+public:
+    using ICommand::ICommand;
+    bool Execute() override;
+    UINT GetCmdId() override { return cmdToggleLineComment; }
+};
+
 class CCmdUnComment : public ICommand
 {
 public:

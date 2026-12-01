@@ -989,6 +989,10 @@ msgstr ""
 msgid "Find All In All &Tabs"
 msgstr ""
 
+#. Resource IDs: (60700)
+msgid "Find C/C++ References"
+msgstr ""
+
 #. Resource IDs: (1073)
 msgid "Find Fi&les"
 msgstr ""
@@ -2242,6 +2246,10 @@ msgstr ""
 
 #. Resource IDs: (60367)
 msgid "Toggle Bookmark"
+msgstr ""
+
+#. Resource IDs: (60699)
+msgid "Toggle Line Comment"
 msgstr ""
 
 #. Resource IDs: (60368)

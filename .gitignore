@@ -42,3 +42,7 @@
 
 # Local publishing helper
 /update-git.bat
+
+# Local clangd compilation database and index
+/compile_commands.json
+/.cache/clangd/

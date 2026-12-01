@@ -110,6 +110,72 @@ bool CCmdComment::Execute()
     return true;
 }
 
+bool CCmdToggleLineComment::Execute()
+{
+    if (!HasActiveDocument())
+        return false;
+    const auto& styles = CLexStyles::Instance();
+    const auto& lang = GetActiveDocument().GetLanguage();
+    auto prefix = styles.GetCommentLineForLang(lang);
+    std::string suffix;
+    if (prefix.empty())
+    {
+        prefix = styles.GetCommentStreamStartForLang(lang);
+        suffix = styles.GetCommentStreamEndForLang(lang);
+        if (prefix.empty() || suffix.empty())
+            return false;
+    }
+
+    auto& sci = Scintilla();
+    const auto start = sci.SelectionStart();
+    const auto end = sci.SelectionEnd();
+    const auto first = sci.LineFromPosition(start);
+    auto last = sci.LineFromPosition(end);
+    if (end > start && end == sci.PositionFromLine(last))
+        --last;
+
+    const auto matches = [&](sptr_t pos, const std::string& marker) {
+        for (char c : marker)
+            if (static_cast<char>(sci.CharAt(pos++)) != c)
+                return false;
+        return true;
+    };
+    struct LineEdit { sptr_t start, end; };
+    std::vector<LineEdit> lines;
+    bool remove = true;
+    const auto prefixLength = static_cast<sptr_t>(prefix.size());
+    const auto suffixLength = static_cast<sptr_t>(suffix.size());
+    for (auto line = first; line <= last; ++line)
+    {
+        const auto indent = sci.LineIndentPosition(line);
+        const auto lineEnd = sci.LineEndPosition(line);
+        if (indent == lineEnd && first != last)
+            continue;
+        const auto pos = styles.GetCommentLineAtStartForLang(lang) ? sci.PositionFromLine(line) : indent;
+        lines.push_back({pos, lineEnd});
+        remove = remove && lineEnd - pos >= prefixLength + suffixLength &&
+                 matches(pos, prefix) && matches(lineEnd - suffixLength, suffix);
+    }
+    sci.BeginUndoAction();
+    for (auto it = lines.rbegin(); it != lines.rend(); ++it)
+    {
+        if (remove)
+        {
+            if (suffixLength)
+                sci.DeleteRange(it->end - suffixLength, suffixLength);
+            sci.DeleteRange(it->start, prefixLength);
+        }
+        else
+        {
+            if (suffixLength)
+                sci.InsertText(it->end, suffix.c_str());
+            sci.InsertText(it->start, prefix.c_str());
+        }
+    }
+    sci.EndUndoAction();
+    return true;
+}
+
 bool CCmdUnComment::Execute()
 {
     // Get Selection

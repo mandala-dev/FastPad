@@ -1,0 +1,40 @@
+# FastPad changelog
+
+## Unreleased
+
+## v1.2
+
+### C/C++ navigation
+
+- Press F12 to open the definition of the symbol under the caret, or Shift+F12 to find references. FastPad starts clangd on demand and sends it the active buffer and other modified C/C++ tabs before lookup. Multiple matches appear in a file-and-line picker.
+- Go to Symbol falls back to the existing name search when semantic lookup is unavailable. A project's compilation database and installed headers improve accuracy. Loose files use fallback compiler flags, and workspace results grow as background indexing progresses.
+- Added a compilation database generator for FastPad's own Release x64 editor project. Run `tools/ClangDatabase.ps1` after building to capture Visual Studio's include paths and definitions.
+
+### Editing and navigation shortcuts
+
+- Ctrl+/ toggles comments on the current line or selected lines using the active language's comment syntax. Each toggle is one undo step. Removed the default Ctrl+K, C and Ctrl+K, U chords.
+- Alt+O opens the corresponding file, replacing Alt+I. F4 and the Ctrl+K, O chord also work. Find File remains available as a command and gives up its Alt+O binding.
+
+### Windows setup and releases
+
+- On Windows x64, choose **FastPad-1.2-x64-Setup.exe**. Select **Install C/C++ navigation** for an optional download of about 23 MB. Setup places clangd and its builtin headers beside FastPad. Leaving the option unchecked allows an offline editor-only installation.
+- Portable users can use clangd on PATH or extract the optional 29.7 MB Windows x64 clangd 23.1.0 ZIP beside FastPad.exe so the executable is at `clangd/bin/clangd.exe`. FastPad checks this local copy first. Packaging verifies the upstream ZIP's SHA-256 checksum and retains the LLVM license.
+- GitHub release notes now come from the matching version in this changelog. Earlier notes remain in the repository after release assets are retired. The README now opens with a screenshot and a short guide to review, navigation, and installation.
+
+## v1.1
+
+- Added an editor overlay comparing the buffer with HEAD. Green marks additions, blue marks modified lines and changed words, and a red arrow outlined in yellow opens a deletion preview. F7 and Shift+F7 move between changes. The overlay includes staged, unstaged, and unsaved edits and defaults on for buffers up to 8 MiB and 150,000 lines. Untracked files show a New badge on their tabs.
+- Grouped Open Recent into folders first and files second, with a divider and up to 20 entries per group. The File menu and ribbon show the same list. Recent folders reopen in the workspace, dropped folders are recorded once, and startup prunes missing paths.
+- Added Scheme highlighting for .scm files using the Lisp lexer with Scheme keywords. Lua highlighting for .lua files was already available.
+- Brightened dark syntax colors with orchid keywords, mint strings, and amber numbers. Improved dark ribbon field readability and refreshed the application and document icons.
+- Removed Open Random File, Document Summary, browser launch commands, Search Wikipedia, Search Web, Paste HTML, and Title Case, along with associated shortcuts, resources, and translation strings. Explorer, console, and custom launch commands remain.
+- Renamed BowPad project and resource files for FastPad, retained upstream attribution, and removed obsolete Coverity tooling. Paused the hosted build, CodeQL, and draft-release workflows in favor of local release preparation. Publishing verifies the replacement and its assets before retiring older GitHub releases and preserves Git tags.
+
+## v1.0
+
+- Forked BowPad 2.9.6 as FastPad, an independently maintained Windows editor. Introduced FastPad application, document, and administrator icons and a separate Windows taskbar identity.
+- Made dark mode the first-launch default and added a Dark+-inspired C/C++ palette. Theme selection persists across sessions. Font smoothing defaults off and can be changed immediately from the ribbon.
+- Added Git status markers to the workspace tree and tabs when Git is on PATH. Folder dots identify changed descendants, and tooltips distinguish staged and unstaged changes.
+- Added single-click opening in the workspace. Dropping a folder on the workspace browses it. Dropping it on the editor opens its immediate files, with confirmation above 20 files.
+- Preserved existing line endings on open even when EditorConfig specifies a different convention. The first newline determines what Enter inserts.
+- Shipped Windows x64, x86, and ARM64 MSIs and portable ZIPs, a latest-release update manifest, and draft-release tooling. MSIs install for all users with Start menu and classic Explorer context-menu entries. Packages are unsigned.

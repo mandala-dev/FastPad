@@ -169,7 +169,8 @@ void CCommandHandler::Init(void* obj)
     Add<CCmdFindFile>(obj);
     Add<CCmdFunctions>(obj);
     Add<CCmdGotoLine>(obj);
-    Add<CCmdGotoSymbol>(obj);
+    auto navigation = Add<CCmdGotoSymbol>(obj);
+    Add<CCmdClangReferences>(obj, navigation);
     Add<CCmdRegexCapture>(obj);
     Add<CCmdCustomMark1>(obj);
     Add<CCmdCustomMark2>(obj);
@@ -188,6 +189,7 @@ void CCommandHandler::Init(void* obj)
     Add<CCmdFontSmoothing>(obj);
 
     Add<CCmdComment>(obj);
+    Add<CCmdToggleLineComment>(obj);
     Add<CCmdUnComment>(obj);
     Add<CCmdConvertUppercase>(obj);
     Add<CCmdConvertLowercase>(obj);

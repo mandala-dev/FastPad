@@ -9,10 +9,17 @@ function Run($program, [string[]]$arguments) {
 }
 
 $repo = 'mandala-dev/FastPad'
-$tag = 'v1.1'
-$output = 'bin\releases\1.1'
+$tag = 'v1.2'
+$output = 'bin\releases\1.2'
 $work = 'obj\release-packaging'
 if ($Draft) {
+    $changelog = Get-Content CHANGELOG.md -Raw -Encoding UTF8
+    $heading = [regex]::Escape($tag)
+    $entries = [regex]::Matches($changelog, "(?ms)^## $heading[ \t]*\r?\n(.*?)(?=^## |\z)")
+    if ($entries.Count -ne 1 -or !$entries[0].Groups[1].Value.Trim()) {
+        throw "Expected one nonempty '## $tag' section in CHANGELOG.md."
+    }
+    $notesFile = Join-Path $work 'release-notes.md'
     $changes = Run git @('status', '--porcelain')
     if ($changes) { throw 'Commit the release sources before creating a GitHub draft. Use --package-only to build locally.' }
     $commit = Run git @('rev-parse', 'HEAD')
@@ -41,15 +48,15 @@ foreach ($arch in $platforms.Keys) {
     $platform, $configuration = $platforms[$arch]
     Run $msbuild @('FastPad.sln','/t:FastPad','/m:3','/v:minimal','/p:Configuration=Release',"/p:Platform=$platform")
     $exe = Get-Item "bin\$configuration\bin\FastPad.exe"
-    if ($exe.VersionInfo.ProductVersion -ne '1.1.0.0') { throw "Unexpected product version in $exe." }
+    if ($exe.VersionInfo.ProductVersion -ne '1.2.0.0') { throw "Unexpected product version in $exe." }
 
     $stage = "$work\$arch"
     New-Item -ItemType Directory -Force -Path $stage | Out-Null
     Copy-Item $exe.FullName "$stage\FastPad.exe" -Force
     Copy-Item LICENSE "$stage\LICENSE" -Force
-    $zip = "$output\FastPad-1.1-$arch-portable.zip"
+    $zip = "$output\FastPad-1.2-$arch-portable.zip"
     Compress-Archive -Path "$stage\FastPad.exe","$stage\LICENSE" -DestinationPath $zip -Force
-    $msi = "$output\FastPad-1.1-$arch.msi"
+    $msi = "$output\FastPad-1.2-$arch.msi"
     Run "$wix\tools\candle.exe" @('-nologo','-arch',$arch,"-dEditor=$($exe.FullName)",'-out',"$stage\FastPad.wixobj",'src\Setup\FastPad.wxs')
     Run "$wix\tools\light.exe" @('-nologo','-out',$msi,'-pdbout',"$stage\FastPad.wixpdb","$stage\FastPad.wixobj")
     $summary = $installer.SummaryInformation((Get-Item $msi).FullName, 0)
@@ -58,11 +65,15 @@ foreach ($arch in $platforms.Keys) {
     if ($msiPlatform -ne $expectedPlatform) { throw "Unexpected installer platform $msiPlatform in $msi." }
     $assets += $zip,$msi
 }
+$clangdZip = & "$PSScriptRoot\ClangdPackage.ps1" -Destination $output
+$assets += $clangdZip
+$assets += & "$PSScriptRoot\WindowsSetup.ps1" -Archive $clangdZip -EditorMsi "$output\FastPad-1.2-x64.msi" -ReleaseTag $tag -WixTools "$wix\tools"
 Copy-Item version.txt "$output\version.txt" -Force
 $assets += "$output\version.txt"
 Write-Host "Packages are in $output."
 if ($Draft) {
     $releases = Run gh @('release','list','--repo',$repo,'--json','tagName,isDraft') | ConvertFrom-Json
+    [IO.File]::WriteAllText((Join-Path $PWD $notesFile), $entries[0].Groups[1].Value.Trim())
     $existing = $releases | Where-Object tagName -eq $tag
     if ($existing) {
         $details = Run gh @('release','view',$tag,'--repo',$repo,'--json','isDraft,targetCommitish') | ConvertFrom-Json
@@ -71,10 +82,11 @@ if ($Draft) {
         } elseif (!$details.isDraft -or $details.targetCommitish -ne $commit) {
             throw "A release already exists for $tag. Only a draft for this exact commit can be resumed."
         } else {
+            Run gh @('release','edit',$tag,'--repo',$repo,'--notes-file',$notesFile)
             Run gh (@('release','upload',$tag,'--repo',$repo,'--clobber') + $assets)
         }
     } else {
-        Run gh (@('release','create',$tag,'--repo',$repo,'--target',$commit,'--title','FastPad 1.1','--draft','--notes','Windows installers and portable ZIPs for x64, ARM64, and x86. Choose the download for your Windows architecture.') + $assets)
+        Run gh (@('release','create',$tag,'--repo',$repo,'--target',$commit,'--title','FastPad 1.2','--draft','--notes-file',$notesFile) + $assets)
     }
 }
 

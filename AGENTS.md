@@ -10,4 +10,8 @@ When the user says `git prepare` or makes an equivalent request, create a Window
 
 ## Release retention
 
+For every new release, increment the minor version by one from the latest FastPad release (v1.1 to v1.2, v1.9 to v1.10). Use that version consistently for the tag, application, installers, update manifest, and release notes.
+
+Record user-facing changes in the Unreleased section of CHANGELOG.md. When preparing a release, rename that section to the exact tag (for example, `## v1.2`), add a fresh Unreleased section above it, and keep earlier entries. Use the tagged section as the GitHub release notes.
+
 For each FastPad release, publish and verify the replacement and its assets on mandala-dev/FastPad before removing older published FastPad releases. Preserve Git tags. When preparing Git with a release, include this workflow in update-git.bat for the user to run.

@@ -97,7 +97,7 @@ static void LoadLanguage()
             // try downloading the new language dll right now
             // so the user gets the selected language immediately after
             // updating BowPad
-            std::wstring sLangURL = CStringUtils::Format(L"https://github.com/mandala-dev/FastPad/raw/v1.1/Languages/%s/BowPad_%s.lang", LANGPLAT, lang.c_str());
+            std::wstring sLangURL = CStringUtils::Format(L"https://github.com/mandala-dev/FastPad/raw/v1.2/Languages/%s/BowPad_%s.lang", LANGPLAT, lang.c_str());
 
             // note: text below is in English and not translatable because
             // we try to download the translation file here, so there's no

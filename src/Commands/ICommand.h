@@ -124,6 +124,7 @@ protected:
     void                      MarkSelectedWord(bool clear, bool edit) const;
     void                      ShowFileTree(bool bShow) const;
     bool                      IsFileTreeShown() const;
+    std::string               GetBufferText(DocID id) const;
     std::wstring              GetFileTreePath() const;
     void                      FileTreeBlockRefresh(bool bBlock) const;
 

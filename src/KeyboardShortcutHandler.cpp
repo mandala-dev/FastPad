@@ -282,10 +282,15 @@ LRESULT CALLBACK CKeyboardShortcutHandler::TranslateAccelerator(HWND hwnd, UINT 
             int  nonvirt  = MapVirtualKey(static_cast<UINT>(wParam), MAPVK_VK_TO_CHAR);
             for (auto accel = m_accelerators.crbegin(); accel != m_accelerators.crend(); ++accel)
             {
-                if (accel->fVirt == ctrlkeys)
+                // Slash is a shifted key on layouts such as German (Shift+7).
+                const bool slash = !accel->fVirt1 && accel->key1 == '/' && !accel->key2;
+                const SHORT slashKey = slash ? VkKeyScanW(L'/') : -1;
+                const bool shiftedSlash = slashKey != -1 && HIBYTE(slashKey) == 1 &&
+                                          LOBYTE(slashKey) == wParam;
+                if ((accel->fVirt == ctrlkeys) || (shiftedSlash && (accel->fVirt | 0x04) == ctrlkeys))
                 {
                     if ((m_lastKey == 0) &&
-                        (((accel->key1 == wParam) && accel->fVirt1) || (nonvirt && (accel->key1 == nonvirt) && !accel->fVirt1)))
+                        ((shiftedSlash && (ctrlkeys & 0x04)) || ((accel->key1 == wParam) && accel->fVirt1) || (nonvirt && (accel->key1 == nonvirt) && !accel->fVirt1)))
                     {
                         if (accel->key2 == 0)
                         {
@@ -519,7 +524,10 @@ std::wstring CKeyboardShortcutHandler::MakeShortCutKeyForAccel(const KshAccel& a
     }
     if (accel.key1)
     {
-        scanKey(accel.key1);
+        if (!accel.fVirt1 && accel.key1 == '/')
+            shortCut += L"+/";
+        else
+            scanKey(accel.key1);
     }
 
     if (accel.key2)

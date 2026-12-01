@@ -938,6 +938,8 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
       <Command.SmallImages><Image>res/ExplorerS.png</Image></Command.SmallImages>
       <Command.LargeImages><Image>res/FileTreeL.png</Image></Command.LargeImages>
     </Command>
+    <Command Name="cmdToggleLineComment" LabelTitle="Toggle Line Comment" />
+    <Command Name="cmdClangReferences" LabelTitle="Find C/C++ References" />
   </Application.Commands>
   <Application.Views>
     <Ribbon>
@@ -1109,6 +1111,7 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
               </SplitButton.ButtonItem>
               <Button CommandName="cmdRegexCapture" />
               <Button CommandName="cmdGotoSymbol" />
+              <Button CommandName="cmdClangReferences" />
             </SplitButton>
             <Button CommandName="cmdFindNext" />
             <Button CommandName="cmdFindPrev" />

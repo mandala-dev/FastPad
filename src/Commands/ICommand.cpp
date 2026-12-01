@@ -15,6 +15,7 @@
 // See <http://www.gnu.org/licenses/> for a copy of the full license text
 //
 #include "stdafx.h"
+#include "OnOutOfScope.h"
 #include "ICommand.h"
 #include "MainWindow.h"
 #include "LexStyles.h"
@@ -229,6 +230,19 @@ bool ICommand::SaveDoc(DocID docID, bool bSaveAs /* = false */) const
 bool ICommand::SaveDoc(DocID docID, const std::wstring& path) const
 {
     return m_pMainWindow->SaveDoc(docID, path);
+}
+
+std::string ICommand::GetBufferText(DocID id) const
+{
+    auto& scratch = m_pMainWindow->m_scratchEditor;
+    auto& sci = scratch.Scintilla();
+    auto previous = sci.DocPointer();
+    if (previous) sci.AddRefDocument(previous);
+    sci.SetDocPointer(GetDocumentFromID(id).m_document);
+    OnOutOfScope(
+        sci.SetDocPointer(previous);
+        if (previous) sci.ReleaseDocument(previous););
+    return scratch.GetTextRange(0, sci.Length());
 }
 
 int ICommand::GetDocumentCount() const
