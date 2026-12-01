@@ -7,3 +7,7 @@ If a running FastPad instance prevents the linker from replacing the executable,
 ## Git preparation
 
 When the user says `git prepare` or makes an equivalent request, create a Windows batch file named `update-git.bat` in the repository root for the user to run. Before preparing the script, review the full repository status, including staged changes, unstaged changes, and all non-ignored untracked files. Unless the user specifies a narrower scope, include every addition, modification, and deletion, including changes made by the user. Stage them from the repository root with `git add -A -- .`, commit them with a message describing the full change set, and push to `origin/main`. Follow any branch, remote, commit message, or scope the user specifies. The script should stop if a Git command fails. Execute it only if the user asks.
+
+## Release retention
+
+For each FastPad release, publish and verify the replacement and its assets on mandala-dev/FastPad before removing older published FastPad releases. Preserve Git tags. When preparing Git with a release, include this workflow in update-git.bat for the user to run.

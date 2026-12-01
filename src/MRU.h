@@ -35,7 +35,7 @@ public:
     static CMRU& Instance();
     void Load();
 
-    std::vector<MRUItem>            RecentItems(bool foldersOnly);
+    std::vector<MRUItem>            RecentItems();
     void                            AddPath(const std::wstring& path);
     void                            RemovePath(const std::wstring& path, bool removeEvenIfPinned);
     void                            PinPath(const std::wstring& path, bool bPin);

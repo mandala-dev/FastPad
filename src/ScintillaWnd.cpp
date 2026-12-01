@@ -1061,7 +1061,6 @@ void CScintillaWnd::RestoreCurrentPos(const CPosData& pos)
 
 static COLORREF CppDarkForeground(int style, COLORREF fallback)
 {
-    // VS Code Dark+ colors for the token classes exposed by the C/C++ lexer.
     switch (style)
     {
         case SCE_C_DEFAULT:
@@ -1077,9 +1076,9 @@ static COLORREF CppDarkForeground(int style, COLORREF fallback)
         case SCE_C_TASKMARKER:
             return RGB(0x6A, 0x99, 0x55);
         case SCE_C_NUMBER:
-            return RGB(0xB5, 0xCE, 0xA8);
+            return RGB(0xFF, 0xCB, 0x77);
         case SCE_C_WORD:
-            return RGB(0x56, 0x9C, 0xD6);
+            return RGB(0xE2, 0xAA, 0xFF);
         case SCE_C_PREPROCESSOR:
             return RGB(0xC5, 0x86, 0xC0);
         case SCE_C_STRING:
@@ -1089,7 +1088,7 @@ static COLORREF CppDarkForeground(int style, COLORREF fallback)
         case SCE_C_STRINGRAW:
         case SCE_C_TRIPLEVERBATIM:
         case SCE_C_HASHQUOTEDSTRING:
-            return RGB(0xCE, 0x91, 0x78);
+            return RGB(0x91, 0xE6, 0xBF);
         case SCE_C_ESCAPESEQUENCE:
             return RGB(0xD7, 0xBA, 0x7D);
         case SCE_C_WORD2:
@@ -1107,8 +1106,8 @@ void CScintillaWnd::SetupLexerForLang(const std::string& lang)
     const auto& lexerData = CLexStyles::Instance().GetLexerDataForLang(lang);
     const auto& keywords  = CLexStyles::Instance().GetKeywordsForLang(lang);
     const auto& theme     = CTheme::Instance();
-    const bool cppDarkTheme = lang == "C/C++" && lexerData.name == "cpp" &&
-                              theme.IsDarkTheme() && !theme.IsHighContrastMode();
+    const bool darkSyntax = theme.IsDarkTheme() && !theme.IsHighContrastMode();
+    const bool cppDarkTheme = darkSyntax && lang == "C/C++" && lexerData.name == "cpp";
 
     wchar_t     localeName[100];
     GetUserDefaultLocaleName(localeName, _countof(localeName));
@@ -1201,6 +1200,20 @@ void CScintillaWnd::SetupLexerForLang(const std::string& lang)
             foreground = CppDarkForeground(styleId, foreground);
             if (styleData.backgroundColor == RGB(255, 255, 255))
                 background = RGB(0x1E, 0x1E, 0x1E);
+        }
+        else if (darkSyntax && styleData.backgroundColor == RGB(255, 255, 255))
+        {
+            // Map the shared Properties.ini palette while retaining other configured colors.
+            switch (styleData.foregroundColor)
+            {
+                case RGB(0, 0, 255):
+                    foreground = (styleData.fontStyle & Fontstyle_Bold) ? RGB(226, 170, 255) : RGB(159, 201, 255);
+                    break;
+                case RGB(0, 0, 176): foreground = RGB(105, 220, 229); break;
+                case RGB(128, 128, 128): foreground = RGB(145, 230, 191); break;
+                case RGB(255, 128, 0): foreground = RGB(255, 203, 119); break;
+                case RGB(0, 128, 0): foreground = RGB(141, 171, 158); break;
+            }
         }
         m_scintilla.StyleSetFore(styleId, foreground);
         m_scintilla.StyleSetBack(styleId, background);

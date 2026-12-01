@@ -1578,12 +1578,8 @@ msgstr ""
 msgid "Open Files"
 msgstr ""
 
-#. Resource IDs: (60027)
+#. Resource IDs: (60027, 60695)
 msgid "Open Recent"
-msgstr ""
-
-#. Resource IDs: (60695)
-msgid "Open Recent Folder"
 msgstr ""
 
 #. Resource IDs: (60677)

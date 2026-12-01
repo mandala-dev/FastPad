@@ -934,7 +934,7 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
     <Command Name="cmdShowGitChanges" LabelTitle="Show Git Changes" TooltipDescription="Compare the current editor buffer with HEAD" />
     <Command Name="cmdNextGitChange" LabelTitle="Next Git Change" />
     <Command Name="cmdPrevGitChange" LabelTitle="Previous Git Change" />
-    <Command Name="cmdRecentFolder" LabelTitle="Open Recent Folder" Keytip="RF">
+    <Command Name="cmdRecentFolder" LabelTitle="Open Recent" Keytip="RF">
       <Command.SmallImages><Image>res/ExplorerS.png</Image></Command.SmallImages>
       <Command.LargeImages><Image>res/FileTreeL.png</Image></Command.LargeImages>
     </Command>
@@ -947,7 +947,6 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
       <Ribbon.ApplicationMenu>
         <ApplicationMenu CommandName="cmdFileMenu">
           <MenuGroup Class="MajorItems">
-            <Button CommandName="cmdRecentFolder" />
             <Button CommandName="cmdOpen" />
             <Button CommandName="cmdMRUList" />
             <Button CommandName="cmdNew" />

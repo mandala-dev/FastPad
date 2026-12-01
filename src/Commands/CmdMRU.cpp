@@ -25,8 +25,7 @@
 
 bool CCmdMRU::Execute()
 {
-    const bool foldersOnly = m_command == cmdRecentFolder;
-    const auto items = CMRU::Instance().RecentItems(foldersOnly);
+    const auto items = CMRU::Instance().RecentItems();
     HMENU menu = CreatePopupMenu();
     if (!menu)
         return false;
@@ -63,7 +62,7 @@ bool CCmdMRU::Execute()
             DestroyMenu(pins);
     }
     if (!count)
-        AppendMenu(menu, MF_STRING | MF_GRAYED, 0, menuText(foldersOnly ? IDS_NO_RECENT_FOLDERS : IDS_NO_RECENT_ITEMS).c_str());
+        AppendMenu(menu, MF_STRING | MF_GRAYED, 0, menuText(IDS_NO_RECENT_ITEMS).c_str());
 
     POINT point{};
     GetCursorPos(&point);

@@ -1,4 +1,5 @@
-param([switch]$Draft)
+param([switch]$Draft, [switch]$Publish)
+if ($Publish) { $Draft = $true }
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 
@@ -8,8 +9,8 @@ function Run($program, [string[]]$arguments) {
 }
 
 $repo = 'mandala-dev/FastPad'
-$tag = 'v1.0'
-$output = 'bin\releases\1.0'
+$tag = 'v1.1'
+$output = 'bin\releases\1.1'
 $work = 'obj\release-packaging'
 if ($Draft) {
     $changes = Run git @('status', '--porcelain')
@@ -40,15 +41,15 @@ foreach ($arch in $platforms.Keys) {
     $platform, $configuration = $platforms[$arch]
     Run $msbuild @('FastPad.sln','/t:FastPad','/m:3','/v:minimal','/p:Configuration=Release',"/p:Platform=$platform")
     $exe = Get-Item "bin\$configuration\bin\FastPad.exe"
-    if ($exe.VersionInfo.ProductVersion -ne '1.0.0.0') { throw "Unexpected product version in $exe." }
+    if ($exe.VersionInfo.ProductVersion -ne '1.1.0.0') { throw "Unexpected product version in $exe." }
 
     $stage = "$work\$arch"
     New-Item -ItemType Directory -Force -Path $stage | Out-Null
     Copy-Item $exe.FullName "$stage\FastPad.exe" -Force
     Copy-Item LICENSE "$stage\LICENSE" -Force
-    $zip = "$output\FastPad-1.0-$arch-portable.zip"
+    $zip = "$output\FastPad-1.1-$arch-portable.zip"
     Compress-Archive -Path "$stage\FastPad.exe","$stage\LICENSE" -DestinationPath $zip -Force
-    $msi = "$output\FastPad-1.0-$arch.msi"
+    $msi = "$output\FastPad-1.1-$arch.msi"
     Run "$wix\tools\candle.exe" @('-nologo','-arch',$arch,"-dEditor=$($exe.FullName)",'-out',"$stage\FastPad.wixobj",'src\Setup\FastPad.wxs')
     Run "$wix\tools\light.exe" @('-nologo','-out',$msi,'-pdbout',"$stage\FastPad.wixpdb","$stage\FastPad.wixobj")
     $summary = $installer.SummaryInformation((Get-Item $msi).FullName, 0)
@@ -65,11 +66,30 @@ if ($Draft) {
     $existing = $releases | Where-Object tagName -eq $tag
     if ($existing) {
         $details = Run gh @('release','view',$tag,'--repo',$repo,'--json','isDraft,targetCommitish') | ConvertFrom-Json
-        if (!$details.isDraft -or $details.targetCommitish -ne $commit) {
+        if (!$details.isDraft -and $Publish -and $tagRefs -and (($tagRefs -split "\s+") -contains $commit)) {
+            # Publication succeeded on a previous run. Resume asset verification and cleanup.
+        } elseif (!$details.isDraft -or $details.targetCommitish -ne $commit) {
             throw "A release already exists for $tag. Only a draft for this exact commit can be resumed."
+        } else {
+            Run gh (@('release','upload',$tag,'--repo',$repo,'--clobber') + $assets)
         }
-        Run gh (@('release','upload',$tag,'--repo',$repo,'--clobber') + $assets)
     } else {
-        Run gh (@('release','create',$tag,'--repo',$repo,'--target',$commit,'--title','FastPad 1.0','--draft','--notes','Windows installers and portable ZIPs for x64, ARM64, and x86. Choose the download for your Windows architecture.') + $assets)
+        Run gh (@('release','create',$tag,'--repo',$repo,'--target',$commit,'--title','FastPad 1.1','--draft','--notes','Windows installers and portable ZIPs for x64, ARM64, and x86. Choose the download for your Windows architecture.') + $assets)
+    }
+}
+
+if ($Publish) {
+    if (!$existing -or $existing.isDraft) {
+        Run gh @('release','edit',$tag,'--repo',$repo,'--draft=false','--latest')
+    }
+    $latest = Run gh @('api',"repos/$repo/releases/latest") | ConvertFrom-Json
+    if ($latest.tag_name -ne $tag) { throw "Expected $tag to be the latest published release." }
+    foreach ($asset in $assets) {
+        if ($latest.assets.name -notcontains (Split-Path $asset -Leaf)) { throw "Missing published asset $asset." }
+    }
+    foreach ($release in $releases) {
+        if (!$release.isDraft -and $release.tagName -match '^v(\d+\.\d+(?:\.\d+){0,2})$' -and [version]$Matches[1] -lt [version]$tag.Substring(1)) {
+            Run gh @('release','delete',$release.tagName,'--repo',$repo,'--yes')
+        }
     }
 }

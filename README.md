@@ -16,12 +16,12 @@ For projects hosted on **GitHub**, that review starts in your local checkout. Fa
 
 - FastPad starts in the Dark theme on first launch and remembers your selection. Choose **Other > Theme > System** to follow the Windows theme.
 - Editor text is unsmoothed by default. The **Other > View > Font smoothing** checkbox takes effect immediately and keeps its setting across restarts.
-- C and C++ syntax highlighting in dark mode uses a palette based on VS Code's Dark+ theme.
+- Dark syntax highlighting uses orchid keywords, mint strings, and amber numbers.
 - FastPad has its own application, document, and administrator icons. Windows groups FastPad windows separately from BowPad on the taskbar.
 
 ### Workspace and Git
 
-- **File > Open Recent** lists recent folders first, followed by a divider and recent files. Each group keeps up to 20 entries. **Open Recent Folder**, above **Open** on the ribbon, shows only folders. A recent folder reopens in the workspace. Dropping a folder onto the editor records the folder once. FastPad removes missing entries at startup.
+- **File > Open Recent** lists recent folders first, followed by a divider and recent files. Each group keeps up to 20 entries. **Open Recent**, above **Open** on the ribbon, shows the same grouped list. A recent folder reopens in the workspace. Dropping a folder onto the editor records the folder once. FastPad removes missing entries at startup.
 - Open a file with a single left-click in the workspace pane.
 - Drop a folder on the workspace pane to browse it without opening any files. Drop it on the editor to open the files directly inside it. If more than 20 files would open, FastPad asks for confirmation and points you to the workspace pane.
 - With Git on your PATH, workspace files and open tabs show status markers such as `M` for modified, `A` for added, `?` for untracked (`New` on tabs), and `!` for conflicts. A dot marks folders that contain changes. Hover over a file or tab for details, including whether changes are staged or unstaged.
@@ -48,9 +48,9 @@ FastPad has removed Open Random File, Document Summary, the browser launch comma
 
 For an editor-only build, open `FastPad.sln` in Visual Studio and build the FastPad project. The x64 Release executable is `bin/Release64/bin/FastPad.exe`.
 
-Run `create-release.bat --package-only` from a checkout with the submodules present. It builds the Release configuration for x64, x86, and ARM64 with Visual Studio 2022 (C++ tools for all three architectures and the Windows SDK). The first run downloads a checksum-verified copy of WiX 3.14.1. The MSI installers, portable ZIPs, and update manifest are written to `bin/releases/1.0/`.
+Run `create-release.bat --package-only` from a checkout with the submodules present. It builds the Release configuration for x64, x86, and ARM64 with Visual Studio 2022 (C++ tools for all three architectures and the Windows SDK). The first run downloads a checksum-verified copy of WiX 3.14.1. The MSI installers, portable ZIPs, and update manifest are written to `bin/releases/1.1/`.
 
-To prepare the GitHub release, commit and push the release sources, sign in with `gh auth login`, and run `create-release.bat`. It builds the packages and attaches them to a **draft** named FastPad 1.0, targeting the checked-out commit and tag `v1.0`. Review the assets and publish the draft on GitHub when ready. The Build, CodeQL, and draft release workflows are temporarily disabled on GitHub. While they are paused, use the batch file locally to prepare a release. The editor reads its update manifest from the latest published release.
+To prepare the GitHub release, commit and push the release sources, sign in with `gh auth login`, and run `create-release.bat`. It builds the packages and attaches them to a **draft** named FastPad 1.1, targeting the checked-out commit and tag `v1.1`. To publish and retire older releases, run `powershell -ExecutionPolicy Bypass -File tools/Release.ps1 -Publish` from the repository root. This verifies the new release and its assets before deleting older release entries, preserving their tags. The Build, CodeQL, and draft release workflows are temporarily disabled on GitHub. While they are paused, use the batch file locally to prepare a release. The editor reads its update manifest from the latest published release.
 
 The portable ZIP contains `FastPad.exe` and the license. The MSI installs FastPad for all users with a Start menu shortcut and classic Explorer context-menu entries. These packages are unsigned.
 

@@ -71,16 +71,13 @@ CMRU& CMRU::Instance()
     return instance;
 }
 
-std::vector<MRUItem> CMRU::RecentItems(bool foldersOnly)
+std::vector<MRUItem> CMRU::RecentItems()
 {
     RecentHistoryLock lock;
     if (lock)
         ReadHistory(!m_bLoaded);
 
-    std::vector<MRUItem> items;
-    for (auto it = m_mruVec.rbegin(); it != m_mruVec.rend(); ++it)
-        if (!foldersOnly || it->folder)
-            items.push_back(*it);
+    std::vector<MRUItem> items(m_mruVec.rbegin(), m_mruVec.rend());
 
     // Start in recency order; keep that order among equally ranked entries.
     std::stable_sort(items.begin(), items.end(), [](const MRUItem& left, const MRUItem& right) {
