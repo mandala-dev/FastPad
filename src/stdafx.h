@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+﻿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2013-2016, 2020-2022 - Stefan Kueng
 //
@@ -55,8 +55,8 @@
 #    define IsWindows10OrGreater()    (IsWindowsVersionOrGreater(HIBYTE(_WIN32_WINNT_WIN10), LOBYTE(_WIN32_WINNT_WIN10), 0))
 #endif
 
-#define APP_ID          L"MandalaDev.FastPad.1"
-#define APP_ID_ELEVATED L"MandalaDev.FastPad.Elevated.1"
+#define APP_ID          L"MandalaDev.RevPad.1"
+#define APP_ID_ELEVATED L"MandalaDev.RevPad.Elevated.1"
 
 #ifdef _M_ARM64
 #    define LANGPLAT L"ARM64"

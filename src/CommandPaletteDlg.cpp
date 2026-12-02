@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+﻿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2013, 2015-2017, 2020-2022 - Stefan Kueng
 //
@@ -16,7 +16,7 @@
 //
 #include "stdafx.h"
 #include "CommandPaletteDlg.h"
-#include "FastPadUI.h"
+#include "RevPadUI.h"
 #include "CommandHandler.h"
 #include "KeyboardShortcutHandler.h"
 #include "resource.h"

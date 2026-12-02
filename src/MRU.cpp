@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+﻿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2013-2017, 2021-2022 - Stefan Kueng
 //
@@ -23,7 +23,7 @@
 #include <fstream>
 #include <algorithm>
 
-// Multiple FastPad windows may update the same portable or installed history.
+// Multiple RevPad windows may update the same portable or installed history.
 class RecentHistoryLock
 {
 public:
@@ -47,7 +47,7 @@ public:
     RecentHistoryLock& operator=(const RecentHistoryLock&) = delete;
 
 private:
-    HANDLE m_mutex = CreateMutexW(nullptr, FALSE, L"Local\\MandalaDev.FastPad.RecentHistory");
+    HANDLE m_mutex = CreateMutexW(nullptr, FALSE, L"Local\\MandalaDev.RevPad.RecentHistory");
     bool m_locked = false;
 };
 

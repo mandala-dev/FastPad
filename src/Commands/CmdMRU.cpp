@@ -1,4 +1,4 @@
-Ã¯Â»Â¿// Part of FastPad, derived from BowPad.
+Ã¯Â»Â¿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2014, 2021-2022 - Stefan Kueng
 //
@@ -17,7 +17,7 @@
 
 #include "stdafx.h"
 #include "CmdMRU.h"
-#include "FastPad.h"
+#include "RevPad.h"
 #include "MRU.h"
 #include "ResString.h"
 #include "Theme.h"

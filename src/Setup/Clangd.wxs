@@ -1,13 +1,13 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
-  <Product Id="*" Name="FastPad C/C++ Navigation" Manufacturer="mandala-dev"
+  <Product Id="*" Name="RevPad C/C++ Navigation" Manufacturer="mandala-dev"
            Language="1033" Version="$(var.ToolsVersion)" UpgradeCode="C8165FAF-32BD-4491-83F7-8E8B6C1299D7">
     <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" />
     <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer clangd package is already installed." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
     <Directory Id="TARGETDIR" Name="SourceDir">
       <Directory Id="ProgramFiles64Folder">
-        <Directory Id="INSTALLDIR" Name="FastPad">
+        <Directory Id="INSTALLDIR" Name="RevPad">
           <Directory Id="CLANGDDIR" Name="clangd" />
         </Directory>
       </Directory>

@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+﻿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2013-2014, 2016-2018, 2020-2021, 2023 - Stefan Kueng
 //
@@ -17,7 +17,7 @@
 #include "stdafx.h"
 #include "CmdLanguage.h"
 #include "PropertySet.h"
-#include "FastPad.h"
+#include "RevPad.h"
 #include "StringUtils.h"
 #include "ResString.h"
 #include "DirFileEnum.h"
@@ -83,7 +83,7 @@ HRESULT CCmdLanguage::IUICommandHandlerUpdateProperty(REFPROPERTYKEY key, const 
             if (CPathUtils::PathCompare(CPathUtils::GetFileExtension(resPath), L"lang") != 0)
                 continue;
             const auto filename = CPathUtils::GetFileNameWithoutExtension(resPath);
-            if (!filename.starts_with(L"FastPad_") && !filename.starts_with(L"BowPad_"))
+            if (!filename.starts_with(L"RevPad_") && !filename.starts_with(L"FastPad_") && !filename.starts_with(L"BowPad_"))
                 continue;
             const auto sLocale = filename.substr(filename.find(L'_') + 1);
             if (sLocale.empty() || std::find(gLanguages.begin(), gLanguages.end(), sLocale) != gLanguages.end())
@@ -167,7 +167,7 @@ HRESULT CCmdLanguage::IUICommandHandlerExecute(UI_EXECUTIONVERB verb, const PROP
                 // fetch list of remotely available languages
                 std::wstring tempFile = CTempFiles::Instance().GetTempFilePath(true);
 
-                std::wstring sLangURL = L"https://github.com/mandala-dev/FastPad/raw/v1.4/Languages/Languages.txt";
+                std::wstring sLangURL = L"https://github.com/mandala-dev/RevPad/raw/main/Languages/Languages.txt";
                 HRESULT      res      = URLDownloadToFile(nullptr, sLangURL.c_str(), tempFile.c_str(), 0, nullptr);
                 if (res == S_OK)
                 {
@@ -183,13 +183,13 @@ HRESULT CCmdLanguage::IUICommandHandlerExecute(UI_EXECUTIONVERB verb, const PROP
                         }
                     }
                     ResString sLangLoadOk(g_hRes, IDS_LANGUAGE_DOWNLOADOK);
-                    MessageBox(GetHwnd(), sLangLoadOk, L"BowPad", MB_ICONINFORMATION);
+                    MessageBox(GetHwnd(), sLangLoadOk, L"RevPad", MB_ICONINFORMATION);
                     InvalidateUICommand(UI_INVALIDATIONS_PROPERTY, &UI_PKEY_ItemsSource);
                 }
                 else
                 {
                     ResString sLangLoadFailed(g_hRes, IDS_LANGUAGE_DOWNLOADFAILED);
-                    MessageBox(GetHwnd(), sLangLoadFailed, L"BowPad", MB_ICONERROR);
+                    MessageBox(GetHwnd(), sLangLoadFailed, L"RevPad", MB_ICONERROR);
                 }
             }
             else
@@ -198,18 +198,18 @@ HRESULT CCmdLanguage::IUICommandHandlerExecute(UI_EXECUTIONVERB verb, const PROP
                 if (!gLanguages[selected].empty() && !CAppUtils::HasSameMajorVersion(langFile))
                 {
                     DeleteFile(langFile.c_str());
-                    std::wstring sLangURL = CStringUtils::Format(L"https://github.com/mandala-dev/FastPad/raw/v1.4/Languages/%s/BowPad_%s.lang", LANGPLAT, gLanguages[selected].c_str());
+                    std::wstring sLangURL = CStringUtils::Format(L"https://github.com/mandala-dev/RevPad/raw/main/Languages/%s/RevPad_%s.lang", LANGPLAT, gLanguages[selected].c_str());
                     HRESULT      res      = URLDownloadToFile(nullptr, sLangURL.c_str(), langFile.c_str(), 0, nullptr);
                     if (FAILED(res))
                     {
                         ResString sLangLoadFailed(g_hRes, IDS_LANGUAGE_DOWNLOADFAILEDFILE);
-                        MessageBox(GetHwnd(), sLangLoadFailed, L"BowPad", MB_ICONERROR);
+                        MessageBox(GetHwnd(), sLangLoadFailed, L"RevPad", MB_ICONERROR);
                         return res;
                     }
                 }
                 CIniSettings::Instance().SetString(L"UI", L"language", gLanguages[selected].c_str());
                 ResString sLangRestart(g_hRes, IDS_LANGUAGE_RESTART);
-                MessageBox(GetHwnd(), sLangRestart, L"BowPad", MB_ICONINFORMATION);
+                MessageBox(GetHwnd(), sLangRestart, L"RevPad", MB_ICONINFORMATION);
             }
             hr = S_OK;
         }

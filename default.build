@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0"?>
-<project name="FastPad" default="setup">
+<project name="RevPad" default="setup">
 
   <include buildfile="default.build.user" />
 
@@ -30,7 +30,7 @@
       Cleans every subproject.
     </description>
     <exec program="msbuild.exe" >
-      <arg value="FastPad.sln" />
+      <arg value="RevPad.sln" />
       <arg value="/t:Clean" />
       <arg value="/p:Configuration=${configuration}" />
       <arg value="/p:Platform=win32" />
@@ -38,7 +38,7 @@
       <arg value="/maxcpucount" />
     </exec>
     <exec program="msbuild.exe" >
-      <arg value="FastPad.sln" />
+      <arg value="RevPad.sln" />
       <arg value="/t:Clean" />
       <arg value="/p:Configuration=${configuration}" />
       <arg value="/p:Platform=x64" />
@@ -46,7 +46,7 @@
       <arg value="/maxcpucount" />
     </exec>
     <exec program="msbuild.exe" >
-      <arg value="FastPad.sln" />
+      <arg value="RevPad.sln" />
       <arg value="/t:Clean" />
       <arg value="/p:Configuration=${configuration}" />
       <arg value="/p:Platform=ARM64" />
@@ -80,12 +80,12 @@
     <echo file="src\version.h" message="${versionheaderfile}" />
   </target>
 
-  <target name="FastPad" depends="VersionInfo">
+  <target name="RevPad" depends="VersionInfo">
     <description>
-      Builds FastPad.
+      Builds RevPad.
     </description>
     <exec program="msbuild.exe" >
-      <arg value="FastPad.sln" />
+      <arg value="RevPad.sln" />
       <arg value="/t:Rebuild" />
       <arg value="/p:Configuration=${configuration}" />
       <arg value="/p:Platform=win32" />
@@ -93,7 +93,7 @@
       <arg value="/maxcpucount" />
     </exec>
     <exec program="msbuild.exe" >
-      <arg value="FastPad.sln" />
+      <arg value="RevPad.sln" />
       <arg value="/t:Rebuild" />
       <arg value="/p:Configuration=${configuration}" />
       <arg value="/p:Platform=x64" />
@@ -101,7 +101,7 @@
       <arg value="/maxcpucount" />
     </exec>
     <exec program="msbuild.exe" >
-      <arg value="FastPad.sln" />
+      <arg value="RevPad.sln" />
       <arg value="/t:Rebuild" />
       <arg value="/p:Configuration=${configuration}" />
       <arg value="/p:Platform=ARM64" />
@@ -132,7 +132,7 @@
     </if>
   </target>
 
-  <target name="setup" depends="FastPad">
+  <target name="setup" depends="RevPad">
     <description>
       Uses WiX to create an msi installer file.
     </description>
@@ -143,38 +143,38 @@
     </nant>
     <property name="verstring" value="${environment::get-variable('MajorVersion')}.${environment::get-variable('MinorVersion')}.${environment::get-variable('MicroVersion')}" />
     <property name="verstringfull" value="${verstring}.${environment::get-variable('WCLOGCOUNT')}" />
-    <zip zipfile="bin\FastPad-${verstring}-portable.zip" ziplevel="9">
+    <zip zipfile="bin\RevPad-${verstring}-portable.zip" ziplevel="9">
       <fileset basedir="bin\${configuration}\bin">
-        <include name="FastPad.exe" />
+        <include name="RevPad.exe" />
       </fileset>
     </zip>
-    <zip zipfile="bin\FastPad64-${verstring}-portable.zip" ziplevel="9">
+    <zip zipfile="bin\RevPad64-${verstring}-portable.zip" ziplevel="9">
       <fileset basedir="bin\${configuration}64\bin">
-        <include name="FastPad.exe" />
+        <include name="RevPad.exe" />
       </fileset>
     </zip>
-    <zip zipfile="bin\FastPadARM64-${verstring}-portable.zip" ziplevel="9">
+    <zip zipfile="bin\RevPadARM64-${verstring}-portable.zip" ziplevel="9">
       <fileset basedir="bin\${configuration}ARM64\bin">
-        <include name="FastPad.exe" />
+        <include name="RevPad.exe" />
       </fileset>
     </zip>
     <exec program="checksum" output="bin\checksum.txt">
       <arg value="-t" />
       <arg value="sha256" />
       <arg value="-f" />
-      <arg value="bin\FastPad-${verstring}.msi" />
+      <arg value="bin\RevPad-${verstring}.msi" />
     </exec>
     <loadfile file="bin\checksum.txt" property="checksum" />
     <exec program="checksum" output="bin\checksum64.txt">
       <arg value="-t" />
       <arg value="sha256" />
       <arg value="-f" />
-      <arg value="bin\FastPad64-${verstring}.msi" />
+      <arg value="bin\RevPad64-${verstring}.msi" />
     </exec>
     <loadfile file="bin\checksum64.txt" property="checksum64" />
 
-    <!-- FastPad publishes version.txt alongside its release assets. -->
-    <loadfile file="ext\choco\fastpad.nuspec" property="nuspecfile">
+    <!-- RevPad publishes version.txt alongside its release assets. -->
+    <loadfile file="ext\choco\revpad.nuspec" property="nuspecfile">
       <filterchain>
         <replacetokens begintoken="$" endtoken="$">
           <token key="MajorVersion" value="${environment::get-variable('MajorVersion')}" />
@@ -185,7 +185,7 @@
         </replacetokens>
       </filterchain>
     </loadfile>
-    <echo file="ext\choco\package\fastpad.nuspec" message="${nuspecfile}" />
+    <echo file="ext\choco\package\revpad.nuspec" message="${nuspecfile}" />
     <loadfile file="ext\choco\chocolateyInstall.ps1" property="cinstfile">
       <filterchain>
         <replacetokens begintoken="$" endtoken="$">
@@ -222,7 +222,7 @@
     <foreach item="File" property="filename">
       <in>
         <items>
-          <include name="Languages\FastPad_*" />
+          <include name="Languages\RevPad_*" />
         </items>
       </in>
       <do>
@@ -248,7 +248,7 @@
           <arg line="${filename}" />
         </exec>
         <copy file="bin\ReleaseARM64\bin\${path::get-file-name-without-extension(filename)}.lang" tofile="Languages\ARM64\${path::get-file-name-without-extension(filename)}.lang" overwrite="true" />
-        <echo message="${string::substring(path::get-file-name-without-extension(filename), 8, string::get-length(path::get-file-name-without-extension(filename))-8)}
+        <echo message="${string::substring(path::get-file-name-without-extension(filename), 7, string::get-length(path::get-file-name-without-extension(filename))-7)}
 " append="true" file="Languages\Languages.txt"/>
       </do>
     </foreach>
@@ -287,7 +287,7 @@
     </exec>
     <exec program="choco" workingdir="ext\choco\package">
       <arg value="push" />
-      <arg value="fastpad.${verstring}.nupkg" />
+      <arg value="revpad.${verstring}.nupkg" />
     </exec>
   </target>
 </project>

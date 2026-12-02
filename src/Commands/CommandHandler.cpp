@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+﻿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2013-2018, 2020-2022, 2024-2025 - Stefan Kueng
 //
@@ -492,7 +492,7 @@ void CCommandHandler::InsertPlugins(void* obj)
                 {
                     if (CIniSettings::Instance().GetInt64(L"Debug", L"usemessagebox", 0))
                     {
-                        MessageBox(nullptr, L"BowPad", CUnicodeUtils::StdGetUnicode(e.what()).c_str(), MB_ICONERROR);
+                        MessageBox(nullptr, L"RevPad", CUnicodeUtils::StdGetUnicode(e.what()).c_str(), MB_ICONERROR);
                     }
                     else
                     {

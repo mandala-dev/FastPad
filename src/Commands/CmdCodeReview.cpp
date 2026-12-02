@@ -17,12 +17,12 @@ bool CCmdCodeReview::Execute()
         return false;
     }
     const fs::path editor = CPathUtils::GetModulePath();
-    const auto helper = editor.parent_path() / L"FastPadReview.exe";
+    const auto helper = editor.parent_path() / L"RevPadReview.exe";
     const std::wstring args = L"\"" + (root / L".").wstring() + L"\" " +
                               std::to_wstring(reinterpret_cast<UINT_PTR>(GetHwnd())) +
                               (CTheme::Instance().IsDarkTheme() ? L" dark" : L" light");
     if (reinterpret_cast<INT_PTR>(ShellExecuteW(GetHwnd(), L"open", helper.c_str(), args.c_str(), editor.parent_path().c_str(), SW_SHOWNORMAL)) > 32)
         return true;
-    MessageBoxW(GetHwnd(), L"FastPad could not start FastPadReview.exe from its installation folder.", L"Code Review", MB_ICONERROR);
+    MessageBoxW(GetHwnd(), L"RevPad could not start RevPadReview.exe from its installation folder.", L"Code Review", MB_ICONERROR);
     return false;
 }

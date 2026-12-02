@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+﻿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2013-2016, 2018, 2020-2022 Stefan Kueng
 //
@@ -22,7 +22,7 @@
 // It's primary value is in creating .cpp and .h files.
 
 #include "stdafx.h"
-#include "FastPad.h"
+#include "RevPad.h"
 #include "CorrespondingFileDlg.h"
 #include "PathUtils.h"
 #include "StringUtils.h"

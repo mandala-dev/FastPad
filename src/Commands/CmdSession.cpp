@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+﻿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2014-2018, 2020-2025 - Stefan Kueng
 //
@@ -17,8 +17,8 @@
 
 #include "stdafx.h"
 #include "ICommand.h"
-#include "FastPadUI.h"
-#include "FastPad.h"
+#include "RevPadUI.h"
+#include "RevPad.h"
 
 #include "CmdSession.h"
 

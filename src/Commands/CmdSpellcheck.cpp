@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+﻿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2015-2017, 2020-2024 - Stefan Kueng
 //
@@ -17,7 +17,7 @@
 #include "stdafx.h"
 #include "CmdSpellcheck.h"
 #include "AppUtils.h"
-#include "FastPad.h"
+#include "RevPad.h"
 #include "DebugOutput.h"
 #include "LexStyles.h"
 #include "OnOutOfScope.h"

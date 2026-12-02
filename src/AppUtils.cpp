@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+﻿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2013-2014, 2016-2017, 2020-2021 - Stefan Kueng
 //
@@ -16,7 +16,7 @@
 //
 #include "stdafx.h"
 #include "AppUtils.h"
-#include "FastPad.h"
+#include "RevPad.h"
 #include "StringUtils.h"
 #include "PathUtils.h"
 #include "TempFile.h"
@@ -70,13 +70,13 @@ std::wstring CAppUtils::GetProgramFilesX86Folder()
 
 
 // A portable copy can run alongside an MSI installation.
-static bool IsFastPadInstalledHere()
+static bool IsRevPadInstalledHere()
 {
     wchar_t folder[MAX_PATH] = {};
     DWORD size = sizeof(folder);
-    if (RegGetValueW(HKEY_LOCAL_MACHINE, L"Software\\FastPad", L"InstallDir", RRF_RT_REG_SZ, nullptr, folder, &size) != ERROR_SUCCESS)
+    if (RegGetValueW(HKEY_LOCAL_MACHINE, L"Software\\RevPad", L"InstallDir", RRF_RT_REG_SZ, nullptr, folder, &size) != ERROR_SUCCESS)
         return false;
-    auto installed = CPathUtils::Append(folder, L"FastPad.exe");
+    auto installed = CPathUtils::Append(folder, L"RevPad.exe");
     return _wcsicmp(installed.c_str(), CPathUtils::GetLongPathname(CPathUtils::GetModulePath()).c_str()) == 0;
 }
 
@@ -85,7 +85,7 @@ std::wstring CAppUtils::GetDataPath(HMODULE hMod)
     static std::wstring dataPath;
     if (dataPath.empty())
     {
-        if (!IsFastPadInstalledHere())
+        if (!IsRevPadInstalledHere())
         {
             dataPath = CPathUtils::GetLongPathname(CPathUtils::GetModuleDir(hMod));
         }
@@ -96,7 +96,11 @@ std::wstring CAppUtils::GetDataPath(HMODULE hMod)
             {
                 dataPath = outPath;
                 CoTaskMemFree(outPath);
-                dataPath += L"\\FastPad";
+                auto previous = dataPath + L"\\FastPad";
+                dataPath += L"\\RevPad";
+                // Keep using an existing installed profile across the rename.
+                if (!PathIsDirectoryW(dataPath.c_str()) && PathIsDirectoryW(previous.c_str()))
+                    dataPath = previous;
                 dataPath = CPathUtils::GetLongPathname(dataPath);
                 CreateDirectory(dataPath.c_str(), nullptr);
             }
@@ -108,11 +112,15 @@ std::wstring CAppUtils::GetDataPath(HMODULE hMod)
 std::wstring CAppUtils::GetLanguagePackPath(const std::wstring& locale)
 {
     const auto directory = GetDataPath();
-    const auto filename = directory + L"\\FastPad_" + locale + L".lang";
+    const auto filename = directory + L"\\RevPad_" + locale + L".lang";
     if (HasSameMajorVersion(filename))
         return filename;
 
-    // FastPad 1.0 installed translations under the original filenames.
+    const auto fastPad = directory + L"\\FastPad_" + locale + L".lang";
+    if (HasSameMajorVersion(fastPad))
+        return fastPad;
+
+    // Earlier releases used the upstream filenames.
     const auto previous = directory + L"\\BowPad_" + locale + L".lang";
     return HasSameMajorVersion(previous) ? previous : filename;
 }
@@ -149,12 +157,12 @@ bool CAppUtils::CheckForUpdate(bool force)
         double days = std::difftime(now, last) / (60 * 60 * 24);
         if ((days >= 7.0) || force)
         {
-            if (!force && !IsFastPadInstalledHere())
+            if (!force && !IsRevPadInstalledHere())
                 return false;
 
             std::wstring tempFile = CTempFiles::Instance().GetTempFilePath(true);
 
-            std::wstring sCheckURL = L"https://github.com/mandala-dev/FastPad/releases/latest/download/version.txt";
+            std::wstring sCheckURL = L"https://github.com/mandala-dev/RevPad/releases/latest/download/version.txt";
             HRESULT res = URLDownloadToFile(nullptr, sCheckURL.c_str(), tempFile.c_str(), 0, nullptr);
             if (res == S_OK)
             {
@@ -248,13 +256,13 @@ bool CAppUtils::DownloadUpdate(HWND hWnd, bool bInstall)
         sDownloadFile += m_updateFilename;
 
         CProgressDlg progDlg;
-        progDlg.SetTitle(L"BowPad Update");
-        progDlg.SetLine(1, L"Downloading BowPad Update...");
+        progDlg.SetTitle(L"RevPad Update");
+        progDlg.SetLine(1, L"Downloading RevPad Update...");
         progDlg.ResetTimer();
         progDlg.SetTime();
         progDlg.ShowModal(hWnd);
 
-        CDownloadFile fileDownloader(L"BowPad", &progDlg);
+        CDownloadFile fileDownloader(L"RevPad", &progDlg);
 
         if (fileDownloader.DownloadFile(m_updateUrl, sDownloadFile))
         {
@@ -325,7 +333,7 @@ bool CAppUtils::HasSameMajorVersion( const std::wstring& path )
     std::wstring sVer = CPathUtils::GetVersionFromFile(path);
     // cut off the build version
     sVer = sVer.substr(0, sVer.find_last_of('.'));
-    // FastPad 1.0 uses the BowPad 2.9.6 language resources.
+    // RevPad 1.0 uses the BowPad 2.9.6 language resources.
     std::wstring appVersion = TEXT(STRPRODUCTVER);
     appVersion.resize(appVersion.find_last_of('.'));
     if (sVer == appVersion || sVer == L"2.9.6")
@@ -364,7 +372,7 @@ bool CAppUtils::FailedShowMessage(HRESULT hr)
         _com_error err(hr);
         if (CIniSettings::Instance().GetInt64(L"Debug", L"usemessagebox", 0))
         {
-            MessageBox(nullptr, L"BowPad", err.ErrorMessage(), MB_ICONERROR);
+            MessageBox(nullptr, L"RevPad", err.ErrorMessage(), MB_ICONERROR);
         }
         else
         {

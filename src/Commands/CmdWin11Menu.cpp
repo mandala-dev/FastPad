@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+﻿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2025 - Stefan Kueng
 //
@@ -20,7 +20,7 @@
 #include "PathUtils.h"
 #include "UnicodeUtils.h"
 #include "ResString.h"
-#include "FastPad.h"
+#include "RevPad.h"
 #include <future>
 
 bool CCmdRegisterWin11ContextMenu::Execute()
@@ -44,7 +44,7 @@ bool CCmdRegisterWin11ContextMenu::Execute()
     bool isWin11OrLater = versions.size() > 3 && versions[2] >= 22000;
     if (isWin11OrLater)
     {
-        CRegStdDWORD noContextMenuHKCU(L"Software\\FastPad\\NoWin11ContextMenu", 0, true, HKEY_CURRENT_USER);
+        CRegStdDWORD noContextMenuHKCU(L"Software\\RevPad\\NoWin11ContextMenu", 0, true, HKEY_CURRENT_USER);
         noContextMenuHKCU.removeValue();
 
         auto future = std::async([&]() {
@@ -52,7 +52,7 @@ bool CCmdRegisterWin11ContextMenu::Execute()
             {
                 auto                extPath  = CPathUtils::GetModuleDir(nullptr);
                 auto                msixPath = extPath + L"\\package.msix";
-                PackageRegistration registrator(extPath, msixPath, L"MandalaDev.FastPad.Shell");
+                PackageRegistration registrator(extPath, msixPath, L"MandalaDev.RevPad.Shell");
                 return registrator.RegisterForCurrentUser();
             }
             catch (const std::exception& ex)
@@ -66,11 +66,11 @@ bool CCmdRegisterWin11ContextMenu::Execute()
         {
             SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, 0, 0);
             ResString sInfo(g_hRes, IDS_WIN11_CONTEXTMENU_REGISTERED);
-            MessageBox(GetHwnd(), sInfo, L"BowPad", MB_ICONINFORMATION);
+            MessageBox(GetHwnd(), sInfo, L"RevPad", MB_ICONINFORMATION);
             return true;
         }
         else
-            MessageBoxW(GetHwnd(), ret.c_str(), L"BowPad", MB_ICONERROR);
+            MessageBoxW(GetHwnd(), ret.c_str(), L"RevPad", MB_ICONERROR);
     }
     return false;
 }
@@ -96,7 +96,7 @@ bool CCmdUnRegisterWin11ContextMenu::Execute()
     bool isWin11OrLater = versions.size() > 3 && versions[2] >= 22000;
     if (isWin11OrLater)
     {
-        CRegStdDWORD noContextMenuHKCU(L"Software\\FastPad\\NoWin11ContextMenu", 0, true, HKEY_CURRENT_USER);
+        CRegStdDWORD noContextMenuHKCU(L"Software\\RevPad\\NoWin11ContextMenu", 0, true, HKEY_CURRENT_USER);
         noContextMenuHKCU = 1;
 
         auto future       = std::async([&]() {
@@ -104,7 +104,7 @@ bool CCmdUnRegisterWin11ContextMenu::Execute()
                 {
                     auto                extPath  = CPathUtils::GetModuleDir(nullptr);
                     auto                msixPath = extPath + L"\\package.msix";
-                    PackageRegistration registrator(extPath, msixPath, L"MandalaDev.FastPad.Shell");
+                    PackageRegistration registrator(extPath, msixPath, L"MandalaDev.RevPad.Shell");
                     return registrator.UnregisterForCurrentUser();
                 }
                 catch (const std::exception& ex)
@@ -117,11 +117,11 @@ bool CCmdUnRegisterWin11ContextMenu::Execute()
         {
             SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, 0, 0);
             ResString sInfo(g_hRes, IDS_WIN11_CONTEXTMENU_UNREGISTERED);
-            MessageBox(GetHwnd(), sInfo, L"BowPad", MB_ICONINFORMATION);
+            MessageBox(GetHwnd(), sInfo, L"RevPad", MB_ICONINFORMATION);
             return true;
         }
         else
-            MessageBoxW(GetHwnd(), ret.c_str(), L"BowPad", MB_ICONERROR);
+            MessageBoxW(GetHwnd(), ret.c_str(), L"RevPad", MB_ICONERROR);
     }
     return false;
 }

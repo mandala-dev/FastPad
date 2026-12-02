@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+﻿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2013-2014, 2016-2017, 2020-2023 - Stefan Kueng
 //
@@ -17,7 +17,7 @@
 
 #pragma once
 #include "ICommand.h"
-#include "FastPadUI.h"
+#include "RevPadUI.h"
 
 #include <vector>
 #include <map>

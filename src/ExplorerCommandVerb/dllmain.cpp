@@ -134,7 +134,7 @@ protected:
     ComPtr<IUnknown> m_site;
 };
 
-class __declspec(uuid("2369AF45-B695-4DEA-8E6B-E26BBE87962B")) FastPadExplorerCommandHandler final : public ExplorerCommandBase
+class __declspec(uuid("2369AF45-B695-4DEA-8E6B-E26BBE87962B")) RevPadExplorerCommandHandler final : public ExplorerCommandBase
 {
 public:
     const wchar_t* Title(IShellItemArray* items) override
@@ -160,8 +160,8 @@ public:
             }
         }
         if (isFile)
-            return L"Edit with FastPad";
-        return L"Open Folder with FastPad";
+            return L"Edit with RevPad";
+        return L"Open Folder with RevPad";
     }
 
     EXPCMDSTATE State(_In_opt_ IShellItemArray* selection) override
@@ -200,7 +200,7 @@ public:
     IFACEMETHODIMP GetIcon(_In_opt_ IShellItemArray*, _Outptr_result_nullonfailure_ PWSTR* icon) override
     {
         auto bpPath = CPathUtils::GetModuleDir(hDll);
-        bpPath += L"\\FastPad.exe,-107";
+        bpPath += L"\\RevPad.exe,-107";
         auto iconPath = wil::make_cotaskmem_string_nothrow(bpPath.c_str());
         RETURN_IF_NULL_ALLOC(iconPath);
         *icon = iconPath.release();
@@ -212,7 +212,7 @@ public:
         try
         {
             auto bpPath = CPathUtils::GetModuleDir(hDll);
-            bpPath += L"\\FastPad.exe";
+            bpPath += L"\\RevPad.exe";
 
             if (selection)
             {
@@ -297,9 +297,9 @@ public:
     }
 };
 
-CoCreatableClass(FastPadExplorerCommandHandler);
+CoCreatableClass(RevPadExplorerCommandHandler);
 
-CoCreatableClassWrlCreatorMapInclude(FastPadExplorerCommandHandler);
+CoCreatableClassWrlCreatorMapInclude(RevPadExplorerCommandHandler);
 
 STDAPI DllGetActivationFactory(_In_ HSTRING activatableClassId, _COM_Outptr_ IActivationFactory** factory)
 {

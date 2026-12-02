@@ -21,9 +21,9 @@ if ($LASTEXITCODE) { throw 'Cppcheck build failed.' }
 $review = "$root\obj\review-window-$Platform"
 cmake -S "$root\src\Review" -B $review -G 'Visual Studio 17 2022' -A $Platform "-DCPPCHECK_SOURCE:PATH=$src"
 if ($LASTEXITCODE) { throw 'Review window configuration failed.' }
-cmake --build $review --config Release --target FastPadReview
+cmake --build $review --config Release --target RevPadReview
 if ($LASTEXITCODE) { throw 'Review window compilation failed.' }
-Copy-Item "$review\Release\FastPadReview.exe" $Output -Force
+Copy-Item "$review\Release\RevPadReview.exe" $Output -Force
 $dest = "$Output\cppcheck"
 New-Item -Force -ItemType Directory "$dest\cfg" | Out-Null
 Copy-Item "$build\bin\Release\cppcheck.exe","$src\COPYING" $dest -Force

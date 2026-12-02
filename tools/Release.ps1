@@ -8,7 +8,7 @@ function Run($program, [string[]]$arguments) {
     if ($LASTEXITCODE -ne 0) { throw "$program exited with code $LASTEXITCODE." }
 }
 
-$repo = 'mandala-dev/FastPad'
+$repo = 'mandala-dev/RevPad'
 $tag = 'v1.4'
 $output = 'bin\releases\1.4'
 $work = 'obj\release-packaging'
@@ -46,21 +46,21 @@ $installer = New-Object -ComObject WindowsInstaller.Installer
 $platforms = [ordered]@{ x64 = @('x64','Release64'); x86 = @('Win32','Release'); arm64 = @('ARM64','ReleaseARM64') }
 foreach ($arch in $platforms.Keys) {
     $platform, $configuration = $platforms[$arch]
-    Run $msbuild @('FastPad.sln','/t:FastPad','/m:3','/v:minimal','/p:Configuration=Release',"/p:Platform=$platform")
-    $exe = Get-Item "bin\$configuration\bin\FastPad.exe"
+    Run $msbuild @('RevPad.sln','/t:RevPad','/m:3','/v:minimal','/p:Configuration=Release',"/p:Platform=$platform")
+    $exe = Get-Item "bin\$configuration\bin\RevPad.exe"
     if ($exe.VersionInfo.ProductVersion -ne '1.4.0.0') { throw "Unexpected product version in $exe." }
 
     $stage = "$work\$arch"
     New-Item -ItemType Directory -Force -Path $stage | Out-Null
-    Copy-Item $exe.FullName "$stage\FastPad.exe" -Force
-    Copy-Item "$($exe.DirectoryName)\FastPadReview.exe" $stage -Force
+    Copy-Item $exe.FullName "$stage\RevPad.exe" -Force
+    Copy-Item "$($exe.DirectoryName)\RevPadReview.exe" $stage -Force
     Copy-Item "$($exe.DirectoryName)\cppcheck" $stage -Recurse -Force
     Copy-Item LICENSE "$stage\LICENSE" -Force
-    $zip = "$output\FastPad-1.4-$arch-portable.zip"
-    Compress-Archive -Path "$stage\FastPad.exe","$stage\LICENSE","$stage\FastPadReview.exe","$stage\cppcheck" -DestinationPath $zip -Force
-    $msi = "$output\FastPad-1.4-$arch.msi"
-    Run "$wix\tools\candle.exe" @('-nologo','-arch',$arch,"-dEditor=$($exe.FullName)","-dEditorDir=$($exe.DirectoryName)",'-out',"$stage\FastPad.wixobj",'src\Setup\FastPad.wxs')
-    Run "$wix\tools\light.exe" @('-nologo','-out',$msi,'-pdbout',"$stage\FastPad.wixpdb","$stage\FastPad.wixobj")
+    $zip = "$output\RevPad-1.4-$arch-portable.zip"
+    Compress-Archive -Path "$stage\RevPad.exe","$stage\LICENSE","$stage\RevPadReview.exe","$stage\cppcheck" -DestinationPath $zip -Force
+    $msi = "$output\RevPad-1.4-$arch.msi"
+    Run "$wix\tools\candle.exe" @('-nologo','-arch',$arch,"-dEditor=$($exe.FullName)","-dEditorDir=$($exe.DirectoryName)",'-out',"$stage\RevPad.wixobj",'src\Setup\RevPad.wxs')
+    Run "$wix\tools\light.exe" @('-nologo','-out',$msi,'-pdbout',"$stage\RevPad.wixpdb","$stage\RevPad.wixobj")
     $summary = $installer.SummaryInformation((Get-Item $msi).FullName, 0)
     $msiPlatform = ($summary.Property(7) -split ';')[0]
     $expectedPlatform = if ($arch -eq 'x86') { 'Intel' } else { $arch }
@@ -69,7 +69,7 @@ foreach ($arch in $platforms.Keys) {
 }
 $clangdZip = & "$PSScriptRoot\ClangdPackage.ps1" -Destination $output
 $assets += $clangdZip
-$assets += & "$PSScriptRoot\WindowsSetup.ps1" -Archive $clangdZip -EditorMsi "$output\FastPad-1.4-x64.msi" -ReleaseTag $tag -WixTools "$wix\tools"
+$assets += & "$PSScriptRoot\WindowsSetup.ps1" -Archive $clangdZip -EditorMsi "$output\RevPad-1.4-x64.msi" -ReleaseTag $tag -WixTools "$wix\tools"
 Copy-Item version.txt "$output\version.txt" -Force
 $assets += "$output\version.txt"
 Write-Host "Packages are in $output."
@@ -88,7 +88,7 @@ if ($Draft) {
             Run gh (@('release','upload',$tag,'--repo',$repo,'--clobber') + $assets)
         }
     } else {
-        Run gh (@('release','create',$tag,'--repo',$repo,'--target',$commit,'--title','FastPad 1.4','--draft','--notes-file',$notesFile) + $assets)
+        Run gh (@('release','create',$tag,'--repo',$repo,'--target',$commit,'--title','RevPad 1.4','--draft','--notes-file',$notesFile) + $assets)
     }
 }
 

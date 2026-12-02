@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+﻿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2014-2018, 2020-2022 - Stefan Kueng
 //
@@ -16,7 +16,7 @@
 //
 #include "stdafx.h"
 #include "CmdPluginsConfig.h"
-#include "FastPad.h"
+#include "RevPad.h"
 #include "AppUtils.h"
 #include "UnicodeUtils.h"
 #include "StringUtils.h"
@@ -66,7 +66,7 @@ LRESULT CPluginsConfigDlg::DlgFunc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPARA
 
             HWND hThisWnd = *this;
             std::thread([hThisWnd] {
-                CDownloadFile filedownloader(L"BowPad", nullptr);
+                CDownloadFile filedownloader(L"RevPad", nullptr);
                 std::wstring  tempfile = CTempFiles::Instance().GetTempFilePath(true);
                 filedownloader.DownloadFile(L"https://raw.githubusercontent.com/stefankueng/BowPad/main/plugins/plugins.txt", tempfile);
 
@@ -158,7 +158,7 @@ LRESULT CPluginsConfigDlg::DoCommand(int id, int /*msg*/)
                     {
                         if (info.version > info.installedVersion)
                         {
-                            CDownloadFile filedownloader(L"BowPad", nullptr);
+                            CDownloadFile filedownloader(L"RevPad", nullptr);
                             std::wstring  tempfile  = CTempFiles::Instance().GetTempFilePath(true, L".zip");
                             std::wstring  pluginurl = L"https://raw.githubusercontent.com/stefankueng/BowPad/main/plugins/";
                             pluginurl += info.name;
@@ -177,7 +177,7 @@ LRESULT CPluginsConfigDlg::DoCommand(int id, int /*msg*/)
                                 // failed to unzip/install the plugin
                                 ResString    rPluginInstallFailed(g_hRes, IDS_PLUGINS_INSTALLFAILED);
                                 std::wstring sMsg = CStringUtils::Format(static_cast<LPCWSTR>(rPluginInstallFailed), info.name.c_str());
-                                MessageBox(GetHwnd(), sMsg.c_str(), L"BowPad", MB_ICONINFORMATION);
+                                MessageBox(GetHwnd(), sMsg.c_str(), L"RevPad", MB_ICONINFORMATION);
                             }
                             else
                                 bChanged = true;
@@ -231,7 +231,7 @@ LRESULT CPluginsConfigDlg::DoCommand(int id, int /*msg*/)
             if (bChanged)
             {
                 ResString rRestartRequired(g_hRes, IDS_PLUGINS_RESTARTREQUIRED);
-                MessageBox(GetHwnd(), static_cast<LPCWSTR>(rRestartRequired), L"BowPad", MB_ICONINFORMATION);
+                MessageBox(GetHwnd(), static_cast<LPCWSTR>(rRestartRequired), L"RevPad", MB_ICONINFORMATION);
             }
         }
             [[fallthrough]];

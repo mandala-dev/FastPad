@@ -79,7 +79,7 @@ fs::path Executable()
         std::error_code error;
         if (candidate.is_absolute() && fs::is_regular_file(candidate, error)) return candidate;
     }
-    throw std::runtime_error("Install clangd on PATH or extract it under FastPad's clangd folder.");
+    throw std::runtime_error("Install clangd on PATH or extract it under RevPad's clangd folder.");
 }
 }
 

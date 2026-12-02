@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+﻿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2014-2017, 2020-2023 - Stefan Kueng
 //
@@ -17,7 +17,7 @@
 #include "stdafx.h"
 #include "CmdTabList.h"
 #include "PropertySet.h"
-#include "FastPad.h"
+#include "RevPad.h"
 #include "StringUtils.h"
 #include "ResString.h"
 #include "AppUtils.h"

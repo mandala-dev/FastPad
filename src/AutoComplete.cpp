@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+﻿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2021-2025 - Stefan Kueng
 //
@@ -17,7 +17,7 @@
 #include "stdafx.h"
 #include "AutoComplete.h"
 #include "AppUtils.h"
-#include "FastPad.h"
+#include "RevPad.h"
 #include "DarkModeHelper.h"
 #include "DirFileEnum.h"
 #include "LexStyles.h"

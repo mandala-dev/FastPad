@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+﻿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2021-2022 - Stefan Kueng
 //
@@ -20,7 +20,7 @@
 #include "Theme.h"
 #include "GDIHelpers.h"
 #include "DPIAware.h"
-#include "FastPad.h"
+#include "RevPad.h"
 
 constexpr long margin  = 10;
 constexpr long spacing = 2;

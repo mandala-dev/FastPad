@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+﻿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2014, 2016, 2020-2021, 2024 - Stefan Kueng
 //
@@ -20,7 +20,7 @@
 #include "StringUtils.h"
 #include "PathUtils.h"
 #include "ResString.h"
-#include "FastPad.h"
+#include "RevPad.h"
 
 bool CCmdNewCopy::Execute()
 {

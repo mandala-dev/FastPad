@@ -1,6 +1,6 @@
 #pragma once
 #include "ICommand.h"
-#include "FastPadUI.h"
+#include "RevPadUI.h"
 
 class CCmdCodeReview : public ICommand
 {

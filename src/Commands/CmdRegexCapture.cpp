@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+﻿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2013-2022, 2025 - Stefan Kueng
 //
@@ -18,7 +18,7 @@
 #include "stdafx.h"
 #include "CmdRegexCapture.h"
 
-#include "FastPad.h"
+#include "RevPad.h"
 #include "ScintillaWnd.h"
 #include "UnicodeUtils.h"
 #include "StringUtils.h"

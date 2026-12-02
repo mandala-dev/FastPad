@@ -1,4 +1,4 @@
-// Part of FastPad, derived from BowPad.
+// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2013-2025 - Stefan Kueng
 //
@@ -16,7 +16,7 @@
 //
 #include "stdafx.h"
 #include "ScintillaWnd.h"
-#include "FastPadUI.h"
+#include "RevPadUI.h"
 #include "CommandHandler.h"
 #include "DarkModeHelper.h"
 #include "DocScroll.h"

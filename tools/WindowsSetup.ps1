@@ -24,7 +24,7 @@ try {
     $filesObj = Join-Path $stage.FullName 'ClangdFiles.wixobj'
     Invoke-Wix candle @('-nologo','-arch','x64',"-dToolsVersion=$toolsVersion",'-out',$productObj,'src\Setup\Clangd.wxs')
     Invoke-Wix candle @('-nologo','-arch','x64',"-dClangdSource=$source",'-out',$filesObj,$fragment)
-    $toolsName = "FastPad-clangd-$toolsVersion-x64.msi"
+    $toolsName = "RevPad-clangd-$toolsVersion-x64.msi"
     $toolsMsi = Join-Path $editor.DirectoryName $toolsName
     Invoke-Wix light @('-nologo','-out',$toolsMsi,'-spdb',$productObj,$filesObj)
     $theme = Join-Path $stage.FullName 'theme.xml'
@@ -32,11 +32,11 @@ try {
     $xml = [IO.File]::ReadAllText((Resolve-Path 'src\Setup\WindowsSetupTheme.xml')).Replace('DOWNLOAD_MB', [string]$mb)
     [IO.File]::WriteAllText($theme, $xml)
     $version = $ReleaseTag.Substring(1)
-    $url = "https://github.com/mandala-dev/FastPad/releases/download/$ReleaseTag/$toolsName"
+    $url = "https://github.com/mandala-dev/RevPad/releases/download/$ReleaseTag/$toolsName"
     $bundleObj = Join-Path $stage.FullName 'WindowsSetup.wixobj'
     Invoke-Wix candle @('-nologo','-ext','WixBalExtension',"-dVersion=$version.0", "-dEditorMsi=$($editor.FullName)",
         "-dToolsMsi=$toolsMsi","-dToolsUrl=$url","-dTheme=$theme",'-out',$bundleObj,'src\Setup\WindowsSetup.wxs')
-    $setup = Join-Path $editor.DirectoryName "FastPad-$version-x64-Setup.exe"
+    $setup = Join-Path $editor.DirectoryName "RevPad-$version-x64-Setup.exe"
     Invoke-Wix light @('-nologo','-ext','WixBalExtension','-out',$setup,'-spdb',$bundleObj)
     $setup
     $toolsMsi

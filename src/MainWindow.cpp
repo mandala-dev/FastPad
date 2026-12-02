@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+﻿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2013-2025 - Stefan Kueng
 //
@@ -17,8 +17,8 @@
 
 #include "stdafx.h"
 #include "MainWindow.h"
-#include "FastPad.h"
-#include "FastPadUI.h"
+#include "RevPad.h"
+#include "RevPadUI.h"
 #include "AboutDlg.h"
 #include "SettingsDlg.h"
 #include "StringUtils.h"
@@ -711,7 +711,7 @@ std::wstring CMainWindow::GetAppName()
 
 std::wstring CMainWindow::GetWindowClassName()
 {
-    return L"MandalaDev.FastPad.MainWindow." + CAppUtils::GetSessionID();
+    return L"MandalaDev.RevPad.MainWindow." + CAppUtils::GetSessionID();
 }
 
 std::wstring CMainWindow::GetNewTabName()
@@ -760,9 +760,9 @@ static HRESULT SetTaskbarProperties(HWND window, bool elevated)
     // The shell consumes the relaunch properties when the window AppID is assigned.
     hr = set(PKEY_AppUserModel_RelaunchCommand, command);
     if (SUCCEEDED(hr))
-        hr = set(PKEY_AppUserModel_RelaunchDisplayNameResource, L"@" + path + L",-" + std::to_wstring(IDS_FASTPAD_NAME));
+        hr = set(PKEY_AppUserModel_RelaunchDisplayNameResource, L"@" + path + L",-" + std::to_wstring(IDS_REVPAD_NAME));
     if (SUCCEEDED(hr))
-        hr = set(PKEY_AppUserModel_RelaunchIconResource, path + L",-" + std::to_wstring(elevated ? IDI_FASTPAD_TASKBAR_ELEVATED : IDI_FASTPAD_TASKBAR));
+        hr = set(PKEY_AppUserModel_RelaunchIconResource, path + L",-" + std::to_wstring(elevated ? IDI_REVPAD_TASKBAR_ELEVATED : IDI_REVPAD_TASKBAR));
     if (SUCCEEDED(hr))
         hr = set(PKEY_AppUserModel_ID, elevated ? APP_ID_ELEVATED : APP_ID);
     return SUCCEEDED(hr) ? store->Commit() : hr;
@@ -2171,10 +2171,10 @@ bool CMainWindow::CreateRibbon()
     // that was provided to the framework earlier, allowing command handlers to be bound to individual
     // commands.
     // Language packs also contain BowPad's older ribbon layout.
-    // Use FastPad's layout and take translated text from the language pack.
+    // Use RevPad's layout and take translated text from the language pack.
     m_ribbonEditHook = SetWinEventHook(EVENT_OBJECT_CREATE, EVENT_OBJECT_SHOW, nullptr, OnRibbonWindowEvent,
                                        GetCurrentProcessId(), GetCurrentThreadId(), WINEVENT_OUTOFCONTEXT);
-    hr = g_pFramework->LoadUI(g_hInst, L"FASTPAD_RIBBON");
+    hr = g_pFramework->LoadUI(g_hInst, L"REVPAD_RIBBON");
     if (CAppUtils::FailedShowMessage(hr))
         return false;
     if (g_hRes != g_hInst)

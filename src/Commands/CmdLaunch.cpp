@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+﻿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2013-2017, 2019-2022 - Stefan Kueng
 //
@@ -16,7 +16,7 @@
 //
 #include "stdafx.h"
 #include "CmdLaunch.h"
-#include "FastPad.h"
+#include "RevPad.h"
 #include "StringUtils.h"
 #include "PathUtils.h"
 #include "UnicodeUtils.h"

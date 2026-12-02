@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+﻿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2013, 2017, 2020-2021 - Stefan Kueng
 //
@@ -15,7 +15,7 @@
 // See <http://www.gnu.org/licenses/> for a copy of the full license text
 //
 #include "stdafx.h"
-#include "FastPad.h"
+#include "RevPad.h"
 #include "ChoseDlg.h"
 #include "Theme.h"
 #include <string>

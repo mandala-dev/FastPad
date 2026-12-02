@@ -54,7 +54,7 @@ struct Temp
             throw std::runtime_error("Cannot create review directory");
         wchar_t guid[40];
         StringFromGUID2(id, guid, 40);
-        path = fs::temp_directory_path() / (L"FastPadReview-"s + guid);
+        path = fs::temp_directory_path() / (L"RevPadReview-"s + guid);
         if (!fs::create_directory(path))
             throw std::runtime_error("Cannot create review directory");
     }

@@ -1,6 +1,6 @@
 ﻿//{{NO_DEPENDENCIES}}
 // Microsoft Visual C++ generated include file.
-// Used by FastPad.rc
+// Used by RevPad.rc
 //
 #define IDC_MYICON                      2
 #define IDD_BOWPAD_DIALOG               102
@@ -77,7 +77,7 @@
 #define IDI_ELEVATED                    151
 #define IDS_NOFUNCTIONSFOUND            151
 #define IDR_CONFIG2                     152
-#define IDR_FASTPADUIH                   152
+#define IDR_REVPADUIH                   152
 #define IDS_FINDRESULT_HEADERFILE       152
 #define IDS_FINDRESULT_HEADERLINE       153
 #define IDD_DEFAULTENCODING             153
@@ -245,9 +245,9 @@
 #define IDS_FINDRESULT_HEADERPATH       282
 #define IDS_WIN11_CONTEXTMENU_REGISTERED 283
 #define IDS_WIN11_CONTEXTMENU_UNREGISTERED 284
-#define IDS_FASTPAD_NAME                286
-#define IDI_FASTPAD_TASKBAR             287
-#define IDI_FASTPAD_TASKBAR_ELEVATED    288
+#define IDS_REVPAD_NAME                286
+#define IDI_REVPAD_TASKBAR             287
+#define IDI_REVPAD_TASKBAR_ELEVATED    288
 #define IDS_DROP_FOLDER_CONFIRM         285
 #define IDS_RECENT_PIN                  289
 #define IDS_NO_RECENT_FOLDERS           290

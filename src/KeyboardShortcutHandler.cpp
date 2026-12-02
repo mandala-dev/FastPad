@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+﻿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2013-2017, 2019-2022 - Stefan Kueng
 //
@@ -17,8 +17,8 @@
 #include "stdafx.h"
 #include "KeyboardShortcutHandler.h"
 #include "AppUtils.h"
-#include "FastPad.h"
-#include "FastPadUI.h"
+#include "RevPad.h"
+#include "RevPadUI.h"
 #include "ResString.h"
 #include "SimpleIni.h"
 #include "StringUtils.h"
@@ -357,7 +357,7 @@ void CKeyboardShortcutHandler::LoadUIHeaders()
 {
     m_resourceData.clear();
     DWORD       resSize = 0;
-    const char* resData = CAppUtils::GetResourceData(L"config", IDR_FASTPADUIH, resSize);
+    const char* resData = CAppUtils::GetResourceData(L"config", IDR_REVPADUIH, resSize);
     LoadUIHeader(resData, resSize);
 
     resData = CAppUtils::GetResourceData(L"config", IDR_SCINTILLAH, resSize);

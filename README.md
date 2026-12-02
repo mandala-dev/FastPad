@@ -1,25 +1,25 @@
-# FastPad
+# RevPad
 
-FastPad is a lightweight Windows editor for reviewing and editing primarily C/C++ code in a local Git checkout. Its main purpose is to make quick reviews of coding agents’ work possible without opening VS Code. You can see which files changed, jump to a symbol’s definition, and make corrections before committing.
+RevPad (formerly FastPad) is a lightweight Windows editor for reviewing and editing primarily C/C++ code in a local Git checkout. Its main purpose is to make quick reviews of coding agents’ work possible without opening VS Code. You can see which files changed, jump to a symbol’s definition, and make corrections before committing.
 
-![FastPad editor on Windows](Screenshot.png)
+![RevPad editor on Windows](Screenshot.png)
 
-**Review changes.** Git markers in the workspace and tabs show which files changed. The editor highlights changes against HEAD, including unsaved edits. Use F7 and Shift+F7 to move between changes, or click a deletion marker to read the removed lines. Press F8 on a C/C++ file to explore incoming and outgoing include chains. Click a workspace path in the diagram to open it. [Watch the demo of Git change review, C++ definition lookup, and file dependencies](FastPad-review.gif).
+**Review changes.** Git markers in the workspace and tabs show which files changed. The editor highlights changes against HEAD, including unsaved edits. Use F7 and Shift+F7 to move between changes, or click a deletion marker to read the removed lines. Press F8 on a C/C++ file to explore incoming and outgoing include chains. Click a workspace path in the diagram to open it. [Watch the demo of Git change review, C++ definition lookup, and file dependencies](RevPad-review.gif).
 
 **Review C/C++ code.** Other > Code Review checks saved files for duplicate function bodies, magic numbers in conditions, and selected Cppcheck diagnostics. Open either copy from the results. Git workspaces initially show findings that touch the current diff.
 
 **Navigate C and C++.** F12 opens a symbol's definition. Shift+F12 finds references across the workspace, including edits in open files. Use Alt+F12 or hold Ctrl while hovering over a C/C++ identifier to preview its definition in place. For accurate results, give clangd the project's compilation database (`compile_commands.json`) and SDK headers.
 
-**Edit and browse.** Open a workspace file with one click, drop a folder to browse it, or reopen recent folders and files from the ribbon. FastPad starts in dark mode, highlights over 100 languages and file types, and supports large files and multiple encodings.
+**Edit and browse.** Open a workspace file with one click, drop a folder to browse it, or reopen recent folders and files from the ribbon. RevPad starts in dark mode, highlights over 100 languages and file types, and supports large files and multiple encodings.
 
 ## Install
 
-On Windows x64, choose **FastPad x64 Setup.exe** and select **Install C/C++ navigation** if you want clangd. Standalone editor MSIs and portable ZIPs are available for x64, x86, and ARM64. Portable installations can use clangd on PATH or in `clangd/bin/` beside FastPad.exe. [Download FastPad](https://github.com/mandala-dev/FastPad/releases/latest)
+On Windows x64, choose **FastPad-1.4-x64-Setup.exe** (the current release predates the rename) and select **Install C/C++ navigation** if you want clangd. Standalone editor MSIs and portable ZIPs are available for x64, x86, and ARM64. Portable installations can use clangd on PATH or in `clangd/bin/` beside RevPad.exe. [Download RevPad](https://github.com/mandala-dev/RevPad/releases/latest)
 
 ## Build
 
-Open `FastPad.sln` in Visual Studio 2022 and build Release x64. The editor is written to `bin/Release64/bin/FastPad.exe`. To index FastPad itself, run `tools/ClangDatabase.ps1` after building. To build the Windows distribution packages, run `create-release.bat --package-only` from a checkout with submodules and the x64, x86, and ARM64 C++ tools installed.
+Open `RevPad.sln` in Visual Studio 2022 and build Release x64. The editor is written to `bin/Release64/bin/RevPad.exe`. To index RevPad itself, run `tools/ClangDatabase.ps1` after building. To build the Windows distribution packages, run `create-release.bat --package-only` from a checkout with submodules and the x64, x86, and ARM64 C++ tools installed.
 
 ## Project
 
-FastPad is independently maintained by mandala-dev and developed using OpenAI Codex. It is a fork of BowPad 2.9.6 by Stefan Küng and contributors and retains BowPad's GPLv3 license. [BowPad](https://github.com/stefankueng/BowPad/tree/2.9.6) · [Release history](CHANGELOG.md) · [License](LICENSE)
+RevPad is independently maintained by mandala-dev and developed using OpenAI Codex. It is a fork of BowPad 2.9.6 by Stefan Küng and contributors and retains BowPad's GPLv3 license. [BowPad](https://github.com/stefankueng/BowPad/tree/2.9.6) · [Release history](CHANGELOG.md) · [License](LICENSE)

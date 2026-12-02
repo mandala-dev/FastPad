@@ -1,8 +1,8 @@
-﻿# FastPad build instructions
+﻿# RevPad build instructions
 
-Build FastPad with the solution's default output paths. For a Windows x64 Release build, the executable must be `bin\Release64\bin\FastPad.exe`. Always use that location and never redirect the build to another directory to work around a file lock.
+Build RevPad with the solution's default output paths. For a Windows x64 Release build, the executable must be `bin\Release64\bin\RevPad.exe`. Always use that location and never redirect the build to another directory to work around a file lock.
 
-If a running FastPad instance prevents the linker from replacing the executable, ask the user to close FastPad. Wait for the user to confirm it is closed, then retry the build at the default path.
+If a running RevPad instance prevents the linker from replacing the executable, ask the user to close RevPad. Wait for the user to confirm it is closed, then retry the build at the default path.
 
 ## Git preparation
 
@@ -10,8 +10,8 @@ When the user says `prep git`, `git prepare`, or makes an equivalent request, cr
 
 ## Release retention
 
-For every new release, increment the minor version by one from the latest FastPad release (v1.1 to v1.2, v1.9 to v1.10). Use that version consistently for the tag, application, installers, update manifest, and release notes.
+For every new release, increment the minor version by one from the latest RevPad release (v1.1 to v1.2, v1.9 to v1.10). Use that version consistently for the tag, application, installers, update manifest, and release notes.
 
 Record user-facing changes in the Unreleased section of CHANGELOG.md. When preparing a release, rename that section to the exact tag (for example, `## v1.2`), add a fresh Unreleased section above it, and keep earlier entries. Use the tagged section as the GitHub release notes.
 
-For each FastPad release, publish and verify the replacement and its assets on mandala-dev/FastPad before removing older published FastPad releases. Preserve Git tags. When preparing Git with a release, include this workflow in update-git.bat.
+For each RevPad release, publish and verify the replacement and its assets on mandala-dev/RevPad before removing older published RevPad releases. Preserve Git tags. When preparing Git with a release, include this workflow in update-git.bat.

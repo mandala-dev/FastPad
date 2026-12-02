@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+﻿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2015-2017, 2020-2022 - Stefan Kueng
 //
@@ -17,7 +17,7 @@
 
 #pragma once
 #include "ICommand.h"
-#include "FastPadUI.h"
+#include "RevPadUI.h"
 
 class CCmdFoldAll : public ICommand
 {

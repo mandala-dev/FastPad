@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+﻿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2013-2017, 2019-2024 - Stefan Kueng
 //
@@ -20,7 +20,7 @@
 #include "StringUtils.h"
 #include "UnicodeUtils.h"
 #include "PathUtils.h"
-#include "FastPad.h"
+#include "RevPad.h"
 #include "AppUtils.h"
 #include "OnOutOfScope.h"
 #include "GDIHelpers.h"

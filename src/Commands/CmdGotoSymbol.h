@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+﻿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2016-2017, 2021-2022 - Stefan Kueng
 //
@@ -19,7 +19,7 @@
 #include "ICommand.h"
 #include "../ClangNavigation.h"
 #include <future>
-#include "FastPadUI.h"
+#include "RevPadUI.h"
 
 enum class SymbolAction { Definition, References, Peek };
 

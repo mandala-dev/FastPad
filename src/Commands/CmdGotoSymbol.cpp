@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+﻿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2016-2017, 2020-2022, 2024 - Stefan Kueng
 //
@@ -177,7 +177,7 @@ void CCmdGotoSymbol::OnTimer(UINT id)
             {
                 if (!m_hover) m_pMainWindow->ShowDefinitionPreview(m_position, "No definition found.", false);
             }
-            else if (m_action == SymbolAction::References) MessageBoxW(GetHwnd(), L"No indexed references found.", L"FastPad", MB_OK);
+            else if (m_action == SymbolAction::References) MessageBoxW(GetHwnd(), L"No indexed references found.", L"RevPad", MB_OK);
             else findReplaceFindFunction(m_pMainWindow, CUnicodeUtils::StdGetUnicode(GetCurrentWord(false)));
             return;
         }
@@ -219,7 +219,7 @@ void CCmdGotoSymbol::OnTimer(UINT id)
     {
         if (!relevant) return;
         if (m_hover) return;
-        MessageBoxW(GetHwnd(), CUnicodeUtils::StdGetUnicode(e.what()).c_str(), L"FastPad - clangd", MB_OK | MB_ICONINFORMATION);
+        MessageBoxW(GetHwnd(), CUnicodeUtils::StdGetUnicode(e.what()).c_str(), L"RevPad - clangd", MB_OK | MB_ICONINFORMATION);
         if (m_action == SymbolAction::Definition) findReplaceFindFunction(m_pMainWindow, CUnicodeUtils::StdGetUnicode(GetCurrentWord(false)));
     }
 }

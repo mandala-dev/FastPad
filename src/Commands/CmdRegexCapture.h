@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+﻿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2020-2022 - Stefan Kueng
 //
@@ -16,7 +16,7 @@
 //
 #pragma once
 #include "ICommand.h"
-#include "FastPadUI.h"
+#include "RevPadUI.h"
 #include "DlgResizer.h"
 #include "ScintillaWnd.h"
 #include "BPBaseDialog.h"

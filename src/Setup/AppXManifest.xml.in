@@ -11,11 +11,11 @@
   xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
   xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
   IgnorableNamespaces="uap uap2 uap3 rescap desktop uap10">
-  <Identity Name="MandalaDev.FastPad.Shell" ProcessorArchitecture="$Architecture$"
+  <Identity Name="MandalaDev.RevPad.Shell" ProcessorArchitecture="$Architecture$"
             Publisher="CN=mandala-dev"
             Version="$Version$" />
   <Properties>
-    <DisplayName>FastPad</DisplayName>
+    <DisplayName>RevPad</DisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
     <PublisherDisplayName>mandala-dev</PublisherDisplayName>
     <uap10:AllowExternalContent>true</uap10:AllowExternalContent>
@@ -31,26 +31,26 @@
     <rescap:Capability Name="unvirtualizedResources"/>
   </Capabilities>
   <Applications>
-    <Application Id="FastPad" Executable="FastPad.exe" uap10:TrustLevel="mediumIL" uap10:RuntimeBehavior="win32App">
-      <uap:VisualElements DisplayName="FastPad" Description="AppDescription" AppListEntry="none" BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png">
+    <Application Id="RevPad" Executable="RevPad.exe" uap10:TrustLevel="mediumIL" uap10:RuntimeBehavior="win32App">
+      <uap:VisualElements DisplayName="RevPad" Description="AppDescription" AppListEntry="none" BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png">
       </uap:VisualElements>
       <Extensions>
         <desktop4:Extension Category="windows.fileExplorerContextMenus">
           <desktop4:FileExplorerContextMenus>
             <desktop5:ItemType Type="Directory">
-              <desktop5:Verb Id="FastPad" Clsid="2369AF45-B695-4DEA-8E6B-E26BBE87962B" />
+              <desktop5:Verb Id="RevPad" Clsid="2369AF45-B695-4DEA-8E6B-E26BBE87962B" />
             </desktop5:ItemType>
             <desktop5:ItemType Type="Directory\Background">
-              <desktop5:Verb Id="FastPad" Clsid="2369AF45-B695-4DEA-8E6B-E26BBE87962B" />
+              <desktop5:Verb Id="RevPad" Clsid="2369AF45-B695-4DEA-8E6B-E26BBE87962B" />
             </desktop5:ItemType>
             <desktop5:ItemType Type="*">
-              <desktop5:Verb Id="FastPad" Clsid="2369AF45-B695-4DEA-8E6B-E26BBE87962B" />
+              <desktop5:Verb Id="RevPad" Clsid="2369AF45-B695-4DEA-8E6B-E26BBE87962B" />
             </desktop5:ItemType>
           </desktop4:FileExplorerContextMenus>
         </desktop4:Extension>
         <com:Extension Category="windows.comServer">
           <com:ComServer>
-            <com:SurrogateServer  DisplayName="FastPad Context Menu Handler">
+            <com:SurrogateServer  DisplayName="RevPad Context Menu Handler">
               <com:Class Id="2369AF45-B695-4DEA-8E6B-E26BBE87962B" Path="ExplorerCommandVerb.dll" ThreadingModel="STA"/>
             </com:SurrogateServer>
           </com:ComServer>

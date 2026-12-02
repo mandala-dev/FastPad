@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+﻿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2015-2017, 2020-2022 - Stefan Kueng
 //
@@ -20,7 +20,7 @@
 #include "ResString.h"
 #include "StringUtils.h"
 #include "UnicodeUtils.h"
-#include "FastPad.h"
+#include "RevPad.h"
 
 #include <functional>
 

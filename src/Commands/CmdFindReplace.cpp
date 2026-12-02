@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+﻿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2013-2025 - Stefan Kueng
 //
@@ -17,7 +17,7 @@
 
 #include "stdafx.h"
 #include "CmdFindReplace.h"
-#include "FastPad.h"
+#include "RevPad.h"
 #include "ScintillaWnd.h"
 #include "UnicodeUtils.h"
 #include "StringUtils.h"
@@ -330,7 +330,7 @@ void CFindReplaceDlg::HandleButtonDropDown(const NMBCDROPDOWN* pDropDown)
 // This routine somewhat mimics what the find files logic does.
 // We don't suggest things the user likely does not want as that
 // can easily get in the way of suggestions the user may want.
-// e.g. The user would likely prefer FastPad.cpp over FastPad.exe.
+// e.g. The user would likely prefer RevPad.cpp over RevPad.exe.
 // We try to find the shortest filename match in the time given
 // as the longest match will be found later if the user keeps typing.
 // If a longer match was accepted as soon as it was found we'd never

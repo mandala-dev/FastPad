@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+﻿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2013-2017, 2021-2022 - Stefan Kueng
 //
@@ -22,7 +22,7 @@
 #include <vector>
 
 #include "ScintillaWnd.h"
-#include "FastPadUI.h"
+#include "RevPadUI.h"
 
 enum class RelatedType
 {

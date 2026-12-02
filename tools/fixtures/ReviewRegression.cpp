@@ -17,7 +17,7 @@ int wmain(int argc, wchar_t** argv)
         return 1;
     wchar_t guid[40];
     StringFromGUID2(id, guid, 40);
-    auto root = fs::temp_directory_path() / (std::wstring(L"FastPad review test ") + guid);
+    auto root = fs::temp_directory_path() / (std::wstring(L"RevPad review test ") + guid);
     fs::create_directory(root);
     auto previous = fs::current_path();
     int  result   = 1;

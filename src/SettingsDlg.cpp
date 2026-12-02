@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+﻿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2021-2022, 2024 - Stefan Kueng
 //
@@ -16,7 +16,7 @@
 //
 #include "stdafx.h"
 #include "SettingsDlg.h"
-#include "FastPad.h"
+#include "RevPad.h"
 #include "OnOutOfScope.h"
 #include "AppUtils.h"
 #include "PathUtils.h"

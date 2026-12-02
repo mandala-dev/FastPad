@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+﻿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2014-2025 - Stefan Kueng
 //
@@ -17,7 +17,7 @@
 
 #include "stdafx.h"
 #include "FileTree.h"
-#include "FastPadUI.h"
+#include "RevPadUI.h"
 #include "DarkModeHelper.h"
 #include "DirFileEnum.h"
 #include "GDIHelpers.h"

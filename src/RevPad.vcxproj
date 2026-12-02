@@ -1,0 +1,712 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|ARM64">
+      <Configuration>Debug</Configuration>
+      <Platform>ARM64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|ARM64">
+      <Configuration>Release</Configuration>
+      <Platform>ARM64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{F767677D-B0FE-4C4F-B886-09E501C543B2}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <RootNamespace>RevPad</RootNamespace>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+    <UseOfAtl>Static</UseOfAtl>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+    <UseOfAtl>Static</UseOfAtl>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+    <UseOfAtl>Static</UseOfAtl>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+    <UseOfAtl>Static</UseOfAtl>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+    <UseOfAtl>Static</UseOfAtl>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+    <UseOfAtl>Static</UseOfAtl>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <LinkIncremental>true</LinkIncremental>
+    <IntDir>..\obj\$(ProjectName)\$(Configuration)\</IntDir>
+    <OutDir>..\bin\$(Configuration)\bin\</OutDir>
+    <CodeAnalysisRuleSet>SK.ruleset</CodeAnalysisRuleSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <LinkIncremental>true</LinkIncremental>
+    <OutDir>..\bin\$(Configuration)64\bin\</OutDir>
+    <IntDir>..\obj\$(ProjectName)\$(Configuration)64\</IntDir>
+    <CodeAnalysisRuleSet>SK.ruleset</CodeAnalysisRuleSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">
+    <LinkIncremental>true</LinkIncremental>
+    <OutDir>..\bin\$(Configuration)ARM64\bin\</OutDir>
+    <IntDir>..\obj\$(ProjectName)\$(Configuration)ARM64\</IntDir>
+    <CodeAnalysisRuleSet>SK.ruleset</CodeAnalysisRuleSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <LinkIncremental>false</LinkIncremental>
+    <IntDir>..\obj\$(ProjectName)\$(Configuration)\</IntDir>
+    <OutDir>..\bin\$(Configuration)\bin\</OutDir>
+    <CodeAnalysisRuleSet>SK.ruleset</CodeAnalysisRuleSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <LinkIncremental>false</LinkIncremental>
+    <OutDir>..\bin\$(Configuration)64\bin\</OutDir>
+    <IntDir>..\obj\$(ProjectName)\$(Configuration)64\</IntDir>
+    <CodeAnalysisRuleSet>SK.ruleset</CodeAnalysisRuleSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">
+    <LinkIncremental>false</LinkIncremental>
+    <OutDir>..\bin\$(Configuration)ARM64\bin\</OutDir>
+    <IntDir>..\obj\$(ProjectName)\$(Configuration)ARM64\</IntDir>
+    <CodeAnalysisRuleSet>SK.ruleset</CodeAnalysisRuleSet>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <ClCompile>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <WarningLevel>Level4</WarningLevel>
+      <Optimization>Disabled</Optimization>
+      <PreprocessorDefinitions>WIN32;_DEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <SDLCheck>true</SDLCheck>
+      <AdditionalIncludeDirectories>$(IntDir);..\ext\sktoolslib;..\ext\scintilla\include;..\ext\lexilla\include;..\ext\lexilla\lexlib;..\ext\coolsb;..\ext\editorconfig-core\include;..\ext\compact_enc_det;Commands;$(ProjectDir);last</AdditionalIncludeDirectories>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <MinimalRebuild>false</MinimalRebuild>
+      <LanguageStandard>stdcpplatest</LanguageStandard>
+      <DisableAnalyzeExternal>true</DisableAnalyzeExternal>
+      <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
+      <TreatAngleIncludeAsExternal>true</TreatAngleIncludeAsExternal>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalDependencies>Msimg32.lib;Imm32.lib;Propsys.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+    <ResourceCompile>
+      <AdditionalIncludeDirectories>$(IntDir);last</AdditionalIncludeDirectories>
+    </ResourceCompile>
+    <Manifest>
+      <EnableDpiAwareness>true</EnableDpiAwareness>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <WarningLevel>Level4</WarningLevel>
+      <Optimization>Disabled</Optimization>
+      <PreprocessorDefinitions>WIN32;_DEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <SDLCheck>true</SDLCheck>
+      <AdditionalIncludeDirectories>$(IntDir);..\ext\sktoolslib;..\ext\scintilla\include;..\ext\lexilla\include;..\ext\lexilla\lexlib;..\ext\coolsb;..\ext\editorconfig-core\include;..\ext\compact_enc_det;Commands;$(ProjectDir);last</AdditionalIncludeDirectories>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <MinimalRebuild>false</MinimalRebuild>
+      <LanguageStandard>stdcpplatest</LanguageStandard>
+      <DisableAnalyzeExternal>true</DisableAnalyzeExternal>
+      <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
+      <TreatAngleIncludeAsExternal>true</TreatAngleIncludeAsExternal>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalDependencies>Msimg32.lib;Imm32.lib;Propsys.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <CETCompat>true</CETCompat>
+    </Link>
+    <ResourceCompile>
+      <AdditionalIncludeDirectories>$(IntDir);last</AdditionalIncludeDirectories>
+    </ResourceCompile>
+    <Manifest>
+      <EnableDpiAwareness>true</EnableDpiAwareness>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">
+    <ClCompile>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <WarningLevel>Level4</WarningLevel>
+      <Optimization>Disabled</Optimization>
+      <PreprocessorDefinitions>WIN32;_DEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <SDLCheck>true</SDLCheck>
+      <AdditionalIncludeDirectories>$(IntDir);..\ext\sktoolslib;..\ext\scintilla\include;..\ext\lexilla\include;..\ext\lexilla\lexlib;..\ext\coolsb;..\ext\editorconfig-core\include;..\ext\compact_enc_det;Commands;$(ProjectDir);last</AdditionalIncludeDirectories>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <MinimalRebuild>false</MinimalRebuild>
+      <LanguageStandard>stdcpplatest</LanguageStandard>
+      <DisableAnalyzeExternal>true</DisableAnalyzeExternal>
+      <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
+      <TreatAngleIncludeAsExternal>true</TreatAngleIncludeAsExternal>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalDependencies>Msimg32.lib;Imm32.lib;Propsys.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+    <ResourceCompile>
+      <AdditionalIncludeDirectories>$(IntDir);last</AdditionalIncludeDirectories>
+    </ResourceCompile>
+    <Manifest>
+      <EnableDpiAwareness>true</EnableDpiAwareness>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <ClCompile>
+      <WarningLevel>Level4</WarningLevel>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <Optimization>MaxSpeed</Optimization>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <SDLCheck>true</SDLCheck>
+      <AdditionalIncludeDirectories>$(IntDir);..\ext\sktoolslib;..\ext\scintilla\include;..\ext\lexilla\include;..\ext\lexilla\lexlib;..\ext\coolsb;..\ext\editorconfig-core\include;..\ext\compact_enc_det;Commands;$(ProjectDir);last</AdditionalIncludeDirectories>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <LanguageStandard>stdcpplatest</LanguageStandard>
+      <DisableAnalyzeExternal>true</DisableAnalyzeExternal>
+      <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
+      <TreatAngleIncludeAsExternal>true</TreatAngleIncludeAsExternal>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+      <AdditionalDependencies>Msimg32.lib;Imm32.lib;Propsys.lib;Msimg32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <SetChecksum>true</SetChecksum>
+    </Link>
+    <ResourceCompile>
+      <AdditionalIncludeDirectories>$(IntDir);last</AdditionalIncludeDirectories>
+    </ResourceCompile>
+    <Manifest>
+      <EnableDpiAwareness>true</EnableDpiAwareness>
+    </Manifest>
+    <PostBuildEvent>
+      <Command>"$(ProjectDir)..\tools\ResText.exe" extract "$(TargetPath)" "$(ProjectDir)..\Languages\RevPad.pot"</Command>
+      <Message>Extracting resources, creating pot file</Message>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <WarningLevel>Level4</WarningLevel>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <Optimization>MaxSpeed</Optimization>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <SDLCheck>true</SDLCheck>
+      <AdditionalIncludeDirectories>$(IntDir);..\ext\sktoolslib;..\ext\scintilla\include;..\ext\lexilla\include;..\ext\lexilla\lexlib;..\ext\coolsb;..\ext\editorconfig-core\include;..\ext\compact_enc_det;Commands;$(ProjectDir);last</AdditionalIncludeDirectories>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <LanguageStandard>stdcpplatest</LanguageStandard>
+      <DisableAnalyzeExternal>true</DisableAnalyzeExternal>
+      <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
+      <TreatAngleIncludeAsExternal>true</TreatAngleIncludeAsExternal>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+      <AdditionalDependencies>Msimg32.lib;Imm32.lib;Propsys.lib;Msimg32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <SetChecksum>true</SetChecksum>
+      <CETCompat>true</CETCompat>
+      <Profile>true</Profile>
+    </Link>
+    <ResourceCompile>
+      <AdditionalIncludeDirectories>$(IntDir);last</AdditionalIncludeDirectories>
+    </ResourceCompile>
+    <Manifest>
+      <EnableDpiAwareness>true</EnableDpiAwareness>
+    </Manifest>
+    <PostBuildEvent>
+      <Command>"$(ProjectDir)..\tools\ResText.exe" extract "$(TargetPath)" "$(ProjectDir)..\Languages\RevPad.pot"</Command>
+      <Message>Extracting resources, creating pot file</Message>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">
+    <ClCompile>
+      <WarningLevel>Level4</WarningLevel>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <Optimization>MaxSpeed</Optimization>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <SDLCheck>true</SDLCheck>
+      <AdditionalIncludeDirectories>$(IntDir);..\ext\sktoolslib;..\ext\scintilla\include;..\ext\lexilla\include;..\ext\lexilla\lexlib;..\ext\coolsb;..\ext\editorconfig-core\include;..\ext\compact_enc_det;Commands;$(ProjectDir);last</AdditionalIncludeDirectories>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <LanguageStandard>stdcpplatest</LanguageStandard>
+      <DisableAnalyzeExternal>true</DisableAnalyzeExternal>
+      <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
+      <TreatAngleIncludeAsExternal>true</TreatAngleIncludeAsExternal>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+      <AdditionalDependencies>Msimg32.lib;Imm32.lib;Propsys.lib;Msimg32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <SetChecksum>true</SetChecksum>
+    </Link>
+    <ResourceCompile>
+      <AdditionalIncludeDirectories>$(IntDir);last</AdditionalIncludeDirectories>
+    </ResourceCompile>
+    <Manifest>
+      <EnableDpiAwareness>true</EnableDpiAwareness>
+    </Manifest>
+    <PostBuildEvent>
+      <Command>"$(ProjectDir)..\tools\ResText.exe" extract "$(TargetPath)" "$(ProjectDir)..\Languages\RevPad.pot"</Command>
+      <Message>Extracting resources, creating pot file</Message>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClInclude Include="..\ext\scintilla\include\Scintilla.h" />
+    <ClInclude Include="..\ext\sktoolslib\AeroControls.h" />
+    <ClInclude Include="..\ext\sktoolslib\AeroGlass.h" />
+    <ClInclude Include="..\ext\sktoolslib\AnimationManager.h" />
+    <ClInclude Include="..\ext\sktoolslib\AutoCloakWindow.h" />
+    <ClInclude Include="..\ext\sktoolslib\BaseDialog.h" />
+    <ClInclude Include="..\ext\sktoolslib\BaseWindow.h" />
+    <ClInclude Include="..\ext\sktoolslib\ClipboardHelper.h" />
+    <ClInclude Include="..\ext\sktoolslib\CmdLineParser.h" />
+    <ClInclude Include="..\ext\sktoolslib\CreateProcessHelper.h" />
+    <ClInclude Include="..\ext\sktoolslib\DarkModeHelper.h" />
+    <ClInclude Include="..\ext\sktoolslib\DebugOutput.h" />
+    <ClInclude Include="..\ext\sktoolslib\DirFileEnum.h" />
+    <ClInclude Include="..\ext\sktoolslib\DlgResizer.h" />
+    <ClInclude Include="..\ext\sktoolslib\DownloadFile.h" />
+    <ClInclude Include="..\ext\sktoolslib\DPIAware.h" />
+    <ClInclude Include="..\ext\sktoolslib\EscapeUtils.h" />
+    <ClInclude Include="..\ext\sktoolslib\FormatMessageWrapper.h" />
+    <ClInclude Include="..\ext\sktoolslib\GDIHelpers.h" />
+    <ClInclude Include="..\ext\sktoolslib\Hash.h" />
+    <ClInclude Include="..\ext\sktoolslib\hyperlink.h" />
+    <ClInclude Include="..\ext\sktoolslib\InfoRtfDialog.h" />
+    <ClInclude Include="..\ext\sktoolslib\IniSettings.h" />
+    <ClInclude Include="..\ext\sktoolslib\JumpListHelpers.h" />
+    <ClInclude Include="..\ext\sktoolslib\Language.h" />
+    <ClInclude Include="..\ext\sktoolslib\Monitor.h" />
+    <ClInclude Include="..\ext\sktoolslib\OnOutOfScope.h" />
+    <ClInclude Include="..\ext\sktoolslib\PackageRegistration.h" />
+    <ClInclude Include="..\ext\sktoolslib\PathUtils.h" />
+    <ClInclude Include="..\ext\sktoolslib\PreserveChdir.h" />
+    <ClInclude Include="..\ext\sktoolslib\ProgressDlg.h" />
+    <ClInclude Include="..\ext\sktoolslib\Registry.h" />
+    <ClInclude Include="..\ext\sktoolslib\ResString.h" />
+    <ClInclude Include="..\ext\sktoolslib\RichStatusBar.h" />
+    <ClInclude Include="..\ext\sktoolslib\ScrollTool.h" />
+    <ClInclude Include="..\ext\sktoolslib\SimpleIni.h" />
+    <ClInclude Include="..\ext\sktoolslib\SmartHandle.h" />
+    <ClInclude Include="..\ext\sktoolslib\StringUtils.h" />
+    <ClInclude Include="..\ext\sktoolslib\SysImageList.h" />
+    <ClInclude Include="..\ext\sktoolslib\SysInfo.h" />
+    <ClInclude Include="..\ext\sktoolslib\TempFile.h" />
+    <ClInclude Include="..\ext\sktoolslib\UnicodeUtils.h" />
+    <ClInclude Include="..\ext\sktoolslib\Utf8ToWideIterator.h" />
+    <ClInclude Include="..\ext\sktoolslib\Windows10Colors.h" />
+    <ClInclude Include="..\ext\tinyexpr\tinyexpr.h" />
+    <ClInclude Include="AboutDlg.h" />
+    <ClInclude Include="AppUtils.h" />
+    <ClInclude Include="AutoComplete.h" />
+    <ClInclude Include="RevPadUI.h">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">true</ExcludedFromBuild>
+    </ClInclude>
+    <ClInclude Include="BPBaseDialog.h" />
+    <ClInclude Include="ChoseDlg.h" />
+    <ClInclude Include="ColorButton.h" />
+    <ClInclude Include="CommandPaletteDlg.h" />
+    <ClInclude Include="Commands\CmdBlanks.h" />
+    <ClInclude Include="Commands\CmdBookmarks.h" />
+    <ClInclude Include="Commands\CmdClipboard.h" />
+    <ClInclude Include="Commands\CmdCodeStyle.h" />
+    <ClInclude Include="Commands\CmdComment.h" />
+    <ClInclude Include="Commands\CmdConvertCase.h" />
+    <ClInclude Include="Commands\CmdDefaultEncoding.h" />
+    <ClInclude Include="Commands\CmdEditSelection.h" />
+    <ClInclude Include="Commands\CmdEOL.h" />
+    <ClInclude Include="Commands\CmdFiles.h" />
+    <ClInclude Include="Commands\CmdFindReplace.h" />
+    <ClInclude Include="Commands\CmdFolding.h" />
+    <ClInclude Include="Commands\CmdFont.h" />
+    <ClInclude Include="Commands\CmdFunctions.h" />
+    <ClInclude Include="Commands\CmdGotoLine.h" />
+    <ClInclude Include="ClangNavigation.h" />
+    <ClInclude Include="Commands\CmdGotoSymbol.h" />
+    <ClInclude Include="Commands\CmdDependencies.h" />
+    <ClInclude Include="Commands\CmdCodeReview.h" />
+    <ClInclude Include="Commands\CmdHeaderSource.h" />
+    <ClInclude Include="Commands\CmdLanguage.h" />
+    <ClInclude Include="Commands\CmdLaunch.h" />
+    <ClInclude Include="Commands\CmdLineNumbers.h" />
+    <ClInclude Include="Commands\CmdLines.h" />
+    <ClInclude Include="Commands\CmdLineWrap.h" />
+    <ClInclude Include="Commands\CmdLoadEncoding.h" />
+    <ClInclude Include="Commands\CmdMisc.h" />
+    <ClInclude Include="Commands\CmdMRU.h" />
+    <ClInclude Include="Commands\CmdNewCopy.h" />
+    <ClInclude Include="Commands\CmdOpenSelection.h" />
+    <ClInclude Include="Commands\CmdPlugins.h" />
+    <ClInclude Include="Commands\CmdPluginsConfig.h" />
+    <ClInclude Include="Commands\CmdPrevNext.h" />
+    <ClInclude Include="Commands\CmdPrint.h" />
+    <ClInclude Include="Commands\CmdRegexCapture.h" />
+    <ClInclude Include="Commands\CmdScripts.h" />
+    <ClInclude Include="Commands\CmdSelectTab.h" />
+    <ClInclude Include="Commands\CmdSession.h" />
+    <ClInclude Include="Commands\CmdSort.h" />
+    <ClInclude Include="Commands\CmdSpellcheck.h" />
+    <ClInclude Include="Commands\CmdStyleConfigurator.h" />
+    <ClInclude Include="Commands\cmdTabList.h" />
+    <ClInclude Include="Commands\CmdTail.h" />
+    <ClInclude Include="Commands\CmdUndo.h" />
+    <ClInclude Include="Commands\CmdVerticalEdge.h" />
+    <ClInclude Include="Commands\CmdWhiteSpace.h" />
+    <ClInclude Include="Commands\CmdWin11Menu.h" />
+    <ClInclude Include="Commands\CmdZoom.h" />
+    <ClInclude Include="Commands\CommandHandler.h" />
+    <ClInclude Include="Commands\ICommand.h" />
+    <ClInclude Include="COMPtrs.h" />
+    <ClInclude Include="CorrespondingFileDlg.h" />
+    <ClInclude Include="CustomTooltip.h" />
+    <ClInclude Include="DocScroll.h" />
+    <ClInclude Include="Document.h" />
+    <ClInclude Include="GitStatus.h" />
+    <ClInclude Include="GitOverlay.h" />
+    <ClInclude Include="DocumentManager.h" />
+    <ClInclude Include="EditorConfigHandler.h" />
+    <ClInclude Include="FileTree.h" />
+    <ClInclude Include="KeyboardShortcutHandler.h" />
+    <ClInclude Include="LexStyles.h" />
+    <ClInclude Include="MainWindow.h" />
+    <ClInclude Include="MRU.h" />
+    <ClInclude Include="PathWatcher.h" />
+    <ClInclude Include="ProgressBar.h" />
+    <ClInclude Include="PropertySet.h" />
+    <ClInclude Include="Resource.h" />
+    <ClInclude Include="RevPad.h" />
+    <ClInclude Include="ScintillaWnd.h" />
+    <ClInclude Include="SciTextReader.h" />
+    <ClInclude Include="scripting\BasicScriptHost.h" />
+    <ClInclude Include="scripting\BasicScriptObject.h" />
+    <ClInclude Include="SettingsDlg.h" />
+    <ClInclude Include="stdafx.h" />
+    <ClInclude Include="TabBar.h" />
+    <ClInclude Include="TabBtn.h" />
+    <ClInclude Include="targetver.h" />
+    <ClInclude Include="Theme.h" />
+    <ClInclude Include="UICollection.h" />
+    <ClInclude Include="version.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\ext\sktoolslib\AeroControls.cpp" />
+    <ClCompile Include="..\ext\sktoolslib\AeroGlass.cpp" />
+    <ClCompile Include="..\ext\sktoolslib\AnimationManager.cpp" />
+    <ClCompile Include="..\ext\sktoolslib\AutoCloakWindow.cpp" />
+    <ClCompile Include="..\ext\sktoolslib\BaseDialog.cpp" />
+    <ClCompile Include="..\ext\sktoolslib\BaseWindow.cpp" />
+    <ClCompile Include="..\ext\sktoolslib\BrowseFolder.cpp" />
+    <ClCompile Include="..\ext\sktoolslib\CmdLineParser.cpp" />
+    <ClCompile Include="..\ext\sktoolslib\DarkModeHelper.cpp" />
+    <ClCompile Include="..\ext\sktoolslib\DebugOutput.cpp" />
+    <ClCompile Include="..\ext\sktoolslib\DirFileEnum.cpp" />
+    <ClCompile Include="..\ext\sktoolslib\DlgResizer.cpp" />
+    <ClCompile Include="..\ext\sktoolslib\DownloadFile.cpp" />
+    <ClCompile Include="..\ext\sktoolslib\EscapeUtils.cpp" />
+    <ClCompile Include="..\ext\sktoolslib\GDIHelpers.cpp" />
+    <ClCompile Include="..\ext\sktoolslib\Hash.cpp" />
+    <ClCompile Include="..\ext\sktoolslib\hyperlink.cpp" />
+    <ClCompile Include="..\ext\sktoolslib\InfoRtfDialog.cpp" />
+    <ClCompile Include="..\ext\sktoolslib\IniSettings.cpp" />
+    <ClCompile Include="..\ext\sktoolslib\JumpListHelpers.cpp" />
+    <ClCompile Include="..\ext\sktoolslib\Language.cpp" />
+    <ClCompile Include="..\ext\sktoolslib\Monitor.cpp" />
+    <ClCompile Include="..\ext\sktoolslib\PackageRegistration.cpp" />
+    <ClCompile Include="..\ext\sktoolslib\PathUtils.cpp" />
+    <ClCompile Include="..\ext\sktoolslib\PreserveChdir.cpp" />
+    <ClCompile Include="..\ext\sktoolslib\ProgressDlg.cpp" />
+    <ClCompile Include="..\ext\sktoolslib\Registry.cpp" />
+    <ClCompile Include="..\ext\sktoolslib\RichStatusBar.cpp" />
+    <ClCompile Include="..\ext\sktoolslib\ScrollTool.cpp" />
+    <ClCompile Include="..\ext\sktoolslib\StringUtils.cpp" />
+    <ClCompile Include="..\ext\sktoolslib\SysImageList.cpp" />
+    <ClCompile Include="..\ext\sktoolslib\SysInfo.cpp" />
+    <ClCompile Include="..\ext\sktoolslib\TempFile.cpp" />
+    <ClCompile Include="..\ext\sktoolslib\UnicodeUtils.cpp" />
+    <ClCompile Include="..\ext\sktoolslib\Windows10Colors.cpp" />
+    <ClCompile Include="..\ext\tinyexpr\tinyexpr.c">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">NotUsing</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">NotUsing</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">NotUsing</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">NotUsing</PrecompiledHeader>
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">TurnOffAllWarnings</WarningLevel>
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">TurnOffAllWarnings</WarningLevel>
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">TurnOffAllWarnings</WarningLevel>
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">TurnOffAllWarnings</WarningLevel>
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">TurnOffAllWarnings</WarningLevel>
+      <WarningLevel Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">TurnOffAllWarnings</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="AboutDlg.cpp" />
+    <ClCompile Include="AppUtils.cpp" />
+    <ClCompile Include="AutoComplete.cpp" />
+    <ClCompile Include="RevPad.cpp" />
+    <ClCompile Include="BPBaseDialog.cpp" />
+    <ClCompile Include="ChoseDlg.cpp" />
+    <ClCompile Include="ColorButton.cpp" />
+    <ClCompile Include="CommandPaletteDlg.cpp" />
+    <ClCompile Include="Commands\CmdBlanks.cpp" />
+    <ClCompile Include="Commands\CmdBookmarks.cpp" />
+    <ClCompile Include="Commands\CmdClipboard.cpp" />
+    <ClCompile Include="Commands\CmdCodeStyle.cpp" />
+    <ClCompile Include="Commands\CmdComment.cpp" />
+    <ClCompile Include="Commands\CmdConvertCase.cpp" />
+    <ClCompile Include="Commands\CmdDefaultEncoding.cpp" />
+    <ClCompile Include="Commands\CmdEditSelection.cpp" />
+    <ClCompile Include="Commands\CmdEOL.cpp" />
+    <ClCompile Include="Commands\CmdFiles.cpp" />
+    <ClCompile Include="Commands\CmdFindReplace.cpp" />
+    <ClCompile Include="Commands\CmdFolding.cpp" />
+    <ClCompile Include="Commands\CmdFont.cpp" />
+    <ClCompile Include="Commands\CmdFunctions.cpp" />
+    <ClCompile Include="Commands\CmdGotoLine.cpp" />
+    <ClCompile Include="ClangNavigation.cpp" />
+    <ClCompile Include="Commands\CmdGotoSymbol.cpp" />
+    <ClCompile Include="Commands\CmdDependencies.cpp" />
+    <ClCompile Include="Commands\CmdCodeReview.cpp" />
+    <ClCompile Include="Commands\CmdHeaderSource.cpp" />
+    <ClCompile Include="Commands\CmdLanguage.cpp" />
+    <ClCompile Include="Commands\CmdLaunch.cpp" />
+    <ClCompile Include="Commands\CmdLoadEncoding.cpp" />
+    <ClCompile Include="Commands\CmdMisc.cpp" />
+    <ClCompile Include="Commands\CmdMRU.cpp" />
+    <ClCompile Include="Commands\CmdNewCopy.cpp" />
+    <ClCompile Include="Commands\CmdOpenSelection.cpp" />
+    <ClCompile Include="Commands\CmdPlugins.cpp" />
+    <ClCompile Include="Commands\CmdPluginsConfig.cpp" />
+    <ClCompile Include="Commands\CmdPrevNext.cpp" />
+    <ClCompile Include="Commands\CmdPrint.cpp" />
+    <ClCompile Include="Commands\CmdRegexCapture.cpp" />
+    <ClCompile Include="Commands\CmdScripts.cpp" />
+    <ClCompile Include="Commands\CmdSelectTab.cpp" />
+    <ClCompile Include="Commands\CmdSession.cpp" />
+    <ClCompile Include="Commands\CmdSort.cpp" />
+    <ClCompile Include="Commands\CmdSpellcheck.cpp" />
+    <ClCompile Include="Commands\CmdStyleConfigurator.cpp" />
+    <ClCompile Include="Commands\cmdTabList.cpp" />
+    <ClCompile Include="Commands\CmdTail.cpp" />
+    <ClCompile Include="Commands\CmdWhiteSpace.cpp" />
+    <ClCompile Include="Commands\CmdWin11Menu.cpp" />
+    <ClCompile Include="Commands\CommandHandler.cpp" />
+    <ClCompile Include="Commands\ICommand.cpp" />
+    <ClCompile Include="CorrespondingFileDlg.cpp" />
+    <ClCompile Include="CustomLexers\LexAHK.cxx" />
+    <ClCompile Include="CustomLexers\LexLog.cxx" />
+    <ClCompile Include="CustomLexers\LexSimple.cxx" />
+    <ClCompile Include="CustomLexers\LexSnippets.cxx" />
+    <ClCompile Include="CustomTooltip.cpp" />
+    <ClCompile Include="DocScroll.cpp" />
+    <ClCompile Include="Document.cpp" />
+    <ClCompile Include="GitStatus.cpp" />
+    <ClCompile Include="GitOverlay.cpp" />
+    <ClCompile Include="DocumentManager.cpp" />
+    <ClCompile Include="EditorConfigHandler.cpp" />
+    <ClCompile Include="FileTree.cpp" />
+    <ClCompile Include="KeyboardShortcutHandler.cpp" />
+    <ClCompile Include="LexStyles.cpp" />
+    <ClCompile Include="MainWindow.cpp" />
+    <ClCompile Include="MRU.cpp" />
+    <ClCompile Include="PathWatcher.cpp" />
+    <ClCompile Include="ProgressBar.cpp" />
+    <ClCompile Include="PropertySet.cpp" />
+    <ClCompile Include="ScintillaWnd.cpp" />
+    <ClCompile Include="scripting\BasicScriptHost.cpp" />
+    <ClCompile Include="scripting\BasicScriptObject.cpp" />
+    <ClCompile Include="SettingsDlg.cpp" />
+    <ClCompile Include="stdafx.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Create</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">Create</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Create</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">Create</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="TabBar.cpp" />
+    <ClCompile Include="TabBtn.cpp" />
+    <ClCompile Include="Theme.cpp" />
+    <ClCompile Include="UICollection.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="RevPad.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="res\RevPad.ico" />
+    <Image Include="res\RevPadDoc.ico" />
+    <Image Include="res\RevPad_elevated.ico" />
+    <Image Include="res\capslock.ico" />
+    <Image Include="res\closeTabButton.bmp" />
+    <Image Include="res\closeTabButton_hover.bmp" />
+    <Image Include="res\closeTabButton_inact.bmp" />
+    <Image Include="res\closeTabButton_push.bmp" />
+    <Image Include="res\code.ico" />
+    <Image Include="res\EditorConfigActive.ico" />
+    <Image Include="res\EditorConfigInactive.ico" />
+    <Image Include="res\empty.bmp" />
+    <Image Include="res\empty.ico" />
+    <Image Include="res\file.ico" />
+    <Image Include="res\lexer.ico" />
+    <Image Include="res\readonly.ico" />
+    <Image Include="res\saved.ico" />
+    <Image Include="res\Shield.ico" />
+    <Image Include="res\snippet.ico" />
+    <Image Include="res\unsaved.ico" />
+    <Image Include="res\word.ico" />
+    <Image Include="res\zoom.ico" />
+    <Image Include="res\zoomdark.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <CustomBuild Include="res\RevPad.xml">
+      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">uicc.exe res\RevPad.xml $(IntDir)RevPad.bml /header:$(IntDir)RevPadUI.h /res:$(IntDir)RevPadUI.rc /name:RevPad</Command>
+      <Message Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Building RevPad.xml</Message>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(IntDir)RevPad.bml;$(IntDir)RevPadUI.h;$(IntDir)RevPadUI.rc</Outputs>
+      <Command Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">uicc.exe res\RevPad.xml $(IntDir)RevPad.bml /header:$(IntDir)RevPadUI.h /res:$(IntDir)RevPadUI.rc /name:RevPad</Command>
+      <Message Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Building RevPad.xml</Message>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">$(IntDir)RevPad.bml;$(IntDir)RevPadUI.h;$(IntDir)RevPadUI.rc</Outputs>
+      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">uicc.exe res\RevPad.xml $(IntDir)RevPad.bml /header:$(IntDir)RevPadUI.h /res:$(IntDir)RevPadUI.rc /name:RevPad</Command>
+      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">uicc.exe res\RevPad.xml $(IntDir)RevPad.bml /header:$(IntDir)RevPadUI.h /res:$(IntDir)RevPadUI.rc /name:RevPad</Command>
+      <Message Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Building RevPad.xml</Message>
+      <Message Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">Building RevPad.xml</Message>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(IntDir)RevPad.bml;$(IntDir)RevPadUI.h;$(IntDir)RevPadUI.rc</Outputs>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">$(IntDir)RevPad.bml;$(IntDir)RevPadUI.h;$(IntDir)RevPadUI.rc</Outputs>
+      <Command Condition="'$(Configuration)|$(Platform)'=='Release|x64'">uicc.exe res\RevPad.xml $(IntDir)RevPad.bml /header:$(IntDir)RevPadUI.h /res:$(IntDir)RevPadUI.rc /name:RevPad</Command>
+      <Command Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">uicc.exe res\RevPad.xml $(IntDir)RevPad.bml /header:$(IntDir)RevPadUI.h /res:$(IntDir)RevPadUI.rc /name:RevPad</Command>
+      <Message Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Building RevPad.xml</Message>
+      <Message Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">Building RevPad.xml</Message>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(IntDir)RevPad.bml;$(IntDir)RevPadUI.h;$(IntDir)RevPadUI.rc</Outputs>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">$(IntDir)RevPad.bml;$(IntDir)RevPadUI.h;$(IntDir)RevPadUI.rc</Outputs>
+      <SubType>Designer</SubType>
+    </CustomBuild>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="res\AutoComplete.ini" />
+    <None Include="res\RevPad.rc2" />
+    <None Include="res\darktheme.ini" />
+    <None Include="res\drag.cur" />
+    <None Include="res\drag_interdit.cur" />
+    <None Include="res\drag_out.cur" />
+    <None Include="res\drag_plus.cur" />
+    <None Include="res\dropcopy.cur" />
+    <None Include="res\dropmove.cur" />
+    <None Include="res\Properties.ini" />
+    <None Include="res\regexHelp.rtf" />
+    <None Include="res\Shortcuts-internal.ini" />
+    <None Include="res\Shortcuts.ini" />
+    <None Include="scripting\constants.js" />
+    <None Include="version.in" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ext\compact_enc_det.vcxproj">
+      <Project>{76f5b9bf-002b-4244-b3f6-cc5ae0d0b35f}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\ext\coolsb\coolsb.vcxproj">
+      <Project>{22b28d94-8fb7-484f-ad33-b3f2bd25351f}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\ext\editorconfig-core\editorconfig.vcxproj">
+      <Project>{ddecdf19-8125-4efe-bf88-72a61af8ff4b}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\ext\scintilla\Scintilla.vcxproj">
+      <Project>{5877b917-512b-49f5-b514-1b4159e7a9ca}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <Manifest Include="compatibility.manifest" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+  <PropertyGroup>
+    <ReviewArtifacts>$(TargetDir)RevPadReview.exe;$(TargetDir)cppcheck\cppcheck.exe;$(TargetDir)cppcheck\cfg\std.cfg;$(TargetDir)cppcheck\COPYING;$(TargetDir)cppcheck\NOTICES.txt</ReviewArtifacts>
+  </PropertyGroup>
+  <Target Name="BuildWorkspaceReview" AfterTargets="Build"
+          Inputs="$(ProjectDir)Review\Scanner.cpp;$(ProjectDir)Review\Scanner.h;$(ProjectDir)Review\ReviewWindow.cpp;$(ProjectDir)Review\ReviewIds.h;$(ProjectDir)Review\Review.rc;$(ProjectDir)Review\CMakeLists.txt;$(ProjectDir)..\tools\BuildReview.ps1;$(ProjectDir)..\tools\CppcheckRuntime.props"
+          Outputs="$(ReviewArtifacts)">
+    <Exec Command="powershell.exe -NoProfile -File &quot;$(ProjectDir)..\tools\BuildReview.ps1&quot; -Platform $(Platform) -Output &quot;$(TargetDir).&quot;" />
+    <Touch Files="$(ReviewArtifacts)" />
+  </Target>
+</Project>

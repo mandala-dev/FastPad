@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+﻿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2014-2016, 2018, 2020-2022 - Stefan Kueng
 //
@@ -20,7 +20,7 @@
 #include "AppUtils.h"
 #include "UnicodeUtils.h"
 #include "OnOutOfScope.h"
-#include "FastPadUI.h"
+#include "RevPadUI.h"
 
 #include "scripting/BasicScriptObject.h"
 #include "scripting/BasicScriptHost.h"
@@ -163,7 +163,7 @@ bool CCmdScript::Create(const std::wstring& path)
     {
         if (CIniSettings::Instance().GetInt64(L"Debug", L"usemessagebox", 0))
         {
-            MessageBox(GetHwnd(), L"BowPad", CUnicodeUtils::StdGetUnicode(e.what()).c_str(), MB_ICONERROR);
+            MessageBox(GetHwnd(), L"RevPad", CUnicodeUtils::StdGetUnicode(e.what()).c_str(), MB_ICONERROR);
         }
         else
         {

@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+﻿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2025 - Stefan Kueng
 //
@@ -17,7 +17,7 @@
 
 #pragma once
 #include "ICommand.h"
-#include "FastPadUI.h"
+#include "RevPadUI.h"
 
 class CCmdRegisterWin11ContextMenu : public ICommand
 {

@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+﻿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2013-2024 - Stefan Kueng
 //
@@ -18,8 +18,8 @@
 #include "TabBar.h"
 #include "AppUtils.h"
 #include "Theme.h"
-#include "FastPad.h"
-#include "FastPadUI.h"
+#include "RevPad.h"
+#include "RevPadUI.h"
 #include "GDIHelpers.h"
 #include "DPIAware.h"
 

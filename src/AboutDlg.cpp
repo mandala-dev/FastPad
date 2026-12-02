@@ -1,4 +1,4 @@
-﻿// Part of FastPad, derived from BowPad.
+﻿// Part of RevPad, derived from BowPad.
 //
 // Copyright (C) 2013, 2015-2017, 2020-2022, 2024 - Stefan Kueng
 //
@@ -15,7 +15,7 @@
 // See <http://www.gnu.org/licenses/> for a copy of the full license text
 //
 #include "stdafx.h"
-#include "FastPad.h"
+#include "RevPad.h"
 #include "AboutDlg.h"
 #include "AppUtils.h"
 #include "version.h"
@@ -47,11 +47,11 @@ LRESULT CAboutDlg::DlgFunc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPARAM lParam
             InitDialog(hwndDlg, IDI_BOWPAD);
             CTheme::Instance().SetThemeForDialog(*this, CTheme::Instance().IsDarkTheme());
             // initialize the controls
-            m_link.ConvertStaticToHyperlink(hwndDlg, IDC_WEBLINK, L"https://github.com/mandala-dev/FastPad");
+            m_link.ConvertStaticToHyperlink(hwndDlg, IDC_WEBLINK, L"https://github.com/mandala-dev/RevPad");
 #ifdef _WIN64
-            m_version = std::format(L"FastPad version {}.{}.{}.{} (64-bit)", BP_VERMAJOR, BP_VERMINOR, BP_VERMICRO, BP_VERBUILD);
+            m_version = std::format(L"RevPad version {}.{}.{}.{} (64-bit)", BP_VERMAJOR, BP_VERMINOR, BP_VERMICRO, BP_VERBUILD);
 #else
-            m_version = std::format(L"FastPad version {}.{}.{}.{}", BP_VERMAJOR, BP_VERMINOR, BP_VERMICRO, BP_VERBUILD);
+            m_version = std::format(L"RevPad version {}.{}.{}.{}", BP_VERMAJOR, BP_VERMINOR, BP_VERMICRO, BP_VERBUILD);
 #endif
             SetDlgItemText(hwndDlg, IDC_VERSIONLABEL, m_version.c_str());
             SetFocus(GetDlgItem(hwndDlg, IDOK));
@@ -83,7 +83,7 @@ LRESULT CAboutDlg::DoCommand(int id)
             else
             {
                 ResString sNoUpdate(g_hRes, IDS_NOUPDATES);
-                MessageBox(*this, sNoUpdate, L"FastPad", MB_ICONINFORMATION);
+                MessageBox(*this, sNoUpdate, L"RevPad", MB_ICONINFORMATION);
             }
         }
         break;

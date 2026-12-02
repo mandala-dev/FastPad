@@ -7,7 +7,7 @@
 /ext/editorconfig-core/obj
 /ext/scintilla/obj
 /signinfo.txt
-/src/FastPad.vcxproj.user
+/src/RevPad.vcxproj.user
 /ext/scintilla/Scintilla.vcxproj.user
 /src/*.aps
 /version.build
@@ -18,7 +18,7 @@
 /ext/editorconfig-core/editorconfig.vcxproj.user
 /test
 /_ReSharper.Caches
-/FastPad.sln.DotSettings.user
+/RevPad.sln.DotSettings.user
 /enc_temp_folder
 /packages
 /src/ExplorerCommandVerb/ExplorerCommandVerb.vcxproj.user

@@ -20,7 +20,7 @@
 
     <Product
       UpgradeCode="EB934762-A810-46BA-9F5C-FBB07012745C"
-      Name="FastPad"
+      Name="RevPad"
       Id="*"
       Language="1033"
       Codepage="1252"
@@ -28,8 +28,8 @@
       Manufacturer="mandala-dev">
 
         <Package Id="*" Keywords="Installer"
-              Description="FastPad Text Editor"
-              Comments="https://github.com/mandala-dev/FastPad" Manufacturer="mandala-dev"
+              Description="RevPad Text Editor"
+              Comments="https://github.com/mandala-dev/RevPad" Manufacturer="mandala-dev"
               InstallerVersion="200" Languages="1033" Compressed="yes" SummaryCodepage="1252" Platform="$(env.WixPlatform)" />
 
         <Upgrade Id="EB934762-A810-46BA-9F5C-FBB07012745C" >
@@ -37,9 +37,9 @@
             <UpgradeVersion Property="PREVIOUSVERSIONSINSTALLED" Maximum="$(var.MajorVersion).$(var.MinorVersion).$(var.BuildVersion)" IncludeMaximum="no" />
         </Upgrade>
 
-        <Media Id="1" Cabinet="FastPad.cab" EmbedCab="yes" CompressionLevel="high" />
-        <Icon Id="FastPadIcon" SourceFile="..\res\FastPad.ico" />
-        <Property Id="ARPPRODUCTICON">FastPadIcon</Property>
+        <Media Id="1" Cabinet="RevPad.cab" EmbedCab="yes" CompressionLevel="high" />
+        <Icon Id="RevPadIcon" SourceFile="..\res\RevPad.ico" />
+        <Property Id="ARPPRODUCTICON">RevPadIcon</Property>
         <Property Id="WIXUI_INSTALLDIR" Value="INSTALLDIR" />
         <Property Id="RIBBONFRAMEWORK">
             <RegistrySearch Id="UIRibbon" Root="HKCR" Key="CLSID\{926749fa-2615-4987-8845-c33e65f2b957}\InProcServer32" Type="raw" />
@@ -51,14 +51,14 @@
         <Condition Message="This application requires an 64-bit OS">VersionNT64</Condition>
         <?endif?>
         <?if $(env.WixPlatform) = "x64" or $(env.WixPlatform) = "arm64"?>
-        <CustomAction Id="DefaultTargetDir" Property="INSTALLDIR" Value="[ProgramFiles64Folder]FastPad" Execute="immediate" />
+        <CustomAction Id="DefaultTargetDir" Property="INSTALLDIR" Value="[ProgramFiles64Folder]RevPad" Execute="immediate" />
         <Property Id="INSTALLDIR" Secure="yes">
-            <RegistrySearch Id="PreviousInstallLocationRegistrySearchMachine" Root="HKLM" Key="Software\FastPad" Name="Directory" Type="raw" Win64="$(var.Win64YesNo)"/>
+            <RegistrySearch Id="PreviousInstallLocationRegistrySearchMachine" Root="HKLM" Key="Software\RevPad" Name="Directory" Type="raw" Win64="$(var.Win64YesNo)"/>
         </Property>
         <?else ?>
-        <CustomAction Id="DefaultTargetDir" Property="INSTALLDIR" Value="[ProgramFilesFolder]FastPad" Execute="immediate" />
+        <CustomAction Id="DefaultTargetDir" Property="INSTALLDIR" Value="[ProgramFilesFolder]RevPad" Execute="immediate" />
         <Property Id="INSTALLDIR" Secure="yes">
-            <RegistrySearch Id="PreviousInstallLocationRegistrySearchMachine" Root="HKLM" Key="Software\FastPad" Name="Directory" Type="raw" Win64="$(var.Win64YesNo)"/>
+            <RegistrySearch Id="PreviousInstallLocationRegistrySearchMachine" Root="HKLM" Key="Software\RevPad" Name="Directory" Type="raw" Win64="$(var.Win64YesNo)"/>
         </Property>
         <?endif ?>
 
@@ -75,7 +75,7 @@
 
         <!-- properties for the custom actions to (un)register the sparse package -->
         <Property Id="SPARSEPACKAGEFILE" Value="package.msix"  Secure="yes"/>
-        <Property Id="SPARSEPACKAGENAME" Value="MandalaDev.FastPad.Shell"  Secure="yes"/>
+        <Property Id="SPARSEPACKAGENAME" Value="MandalaDev.RevPad.Shell"  Secure="yes"/>
 
         <Binary Id="CustomActions.dll"  SourceFile="../../bin/release/bin/CustomActions.dll" />
         <CustomAction Id="RegisterSparsePackage" BinaryKey="CustomActions.dll" DllEntry="RegisterSparsePackage"/>
@@ -83,62 +83,62 @@
 
         <Directory Id="TARGETDIR" Name="SourceDir">
             <Directory Id="$(var.ProfileProgramFilesFolder)" Name="PFiles">
-                <Directory Id="INSTALLDIR" Name="FastPad">
+                <Directory Id="INSTALLDIR" Name="RevPad">
 
-                    <Component Id="FastPad.exe" Guid="1D290131-7B89-4D6E-B640-2A54E5708D14" Win64="$(var.Win64YesNo)">
-                        <File Id="FastPad.EXE" Name="FastPad.exe" DiskId="1" Source="../../bin/$(var.releasePath)/bin/FastPad.exe" Vital="yes" />
+                    <Component Id="RevPad.exe" Guid="1D290131-7B89-4D6E-B640-2A54E5708D14" Win64="$(var.Win64YesNo)">
+                        <File Id="RevPad.EXE" Name="RevPad.exe" DiskId="1" Source="../../bin/$(var.releasePath)/bin/RevPad.exe" Vital="yes" />
                         <?if $(env.WixPlatform) = "x64" or $(env.WixPlatform) = "arm64"?>
                         <File Id="package.msix" Name="package.msix" DiskId="1" Source="../../bin/$(var.releasePath)/bin/package.msix" Vital="yes" />
                         <File Id="shelldll" Name="ExplorerCommandVerb.dll" DiskId="1" Source="../../bin/$(var.releasePath)/bin/ExplorerCommandVerb.dll" Vital="yes" />
                         <?endif?>
                     </Component>
-                    <Component Id="FastPadShellMenu" Guid="E6E61069-0991-4C37-B29A-E127D65ABF2D" Win64="$(var.Win64YesNo)">
-                        <RegistryValue Root="HKLM" Key="Software\Classes\*\shell\FastPad" Value='Edit with FastPad' Type="string" />
-                        <RegistryValue Root="HKLM" Key="Software\Classes\*\shell\FastPad" Name="Icon" Value='[INSTALLDIR]FastPad.exe,-107' Type="string" />
-                        <RegistryValue Root="HKLM" Key="Software\Classes\*\shell\FastPad" Name="MultiSelectModel" Value='Player' Type="string" />
-                        <RegistryValue Root="HKLM" Key="Software\Classes\*\shell\FastPad\command" Value='"[INSTALLDIR]FastPad.exe" /path:"%1"' Type="string" />
-                        <RegistryValue Root="HKLM" Key="Software\Classes\Directory\shell\FastPad" Value='Open Folder with FastPad' Type="string" />
-                        <RegistryValue Root="HKLM" Key="Software\Classes\Directory\shell\FastPad" Name="Icon" Value='[INSTALLDIR]FastPad.exe,-107' Type="string" />
-                        <RegistryValue Root="HKLM" Key="Software\Classes\Directory\shell\FastPad\command" Value='"[INSTALLDIR]FastPad.exe" /path:"%1"' Type="string" />
-                        <RegistryValue Root="HKLM" Key="Software\Classes\Directory\Background\shell\FastPad" Value='Open Folder with FastPad' Type="string" />
-                        <RegistryValue Root="HKLM" Key="Software\Classes\Directory\Background\shell\FastPad" Name="Icon" Value='[INSTALLDIR]FastPad.exe,-107' Type="string" />
-                        <RegistryValue Root="HKLM" Key="Software\Classes\Directory\Background\shell\FastPad\command" Value='"[INSTALLDIR]FastPad.exe" /path:"%V"' Type="string" />
-                        <RegistryValue Root="HKLM" Key="Software\FastPad" Name="installDir" Value='[INSTALLDIR]' Type="string" />
-                        <RegistryValue Root="HKLM" Key="Software\Classes\*\OpenWithProgids" Name="FastPad.file" Value="" Type="string" />
-                        <RegistryValue Root="HKLM" Key="Software\Classes\FastPad.file" Name="AppUserModelID" Value='MandalaDev.FastPad.1' Type="string" />
-                        <RegistryValue Root="HKLM" Key="Software\Classes\FastPad.file\DefaultIcon" Value='[INSTALLDIR]FastPad.exe,-155' Type="string" />
-                        <RegistryValue Root="HKLM" Key="Software\Classes\FastPad.file\shell\FastPad\command" Value='"[INSTALLDIR]FastPad.exe" /path:"%1"' Type="string" />
-                        <RegistryKey Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\FastPad.exe" />
-                        <RegistryValue Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\FastPad.exe" Name="Path" Value="[INSTALLDIR]" Type="string" />
-                        <RegistryValue Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\FastPad.exe" Value="[INSTALLDIR]FastPad.exe" Type="string" />
+                    <Component Id="RevPadShellMenu" Guid="E6E61069-0991-4C37-B29A-E127D65ABF2D" Win64="$(var.Win64YesNo)">
+                        <RegistryValue Root="HKLM" Key="Software\Classes\*\shell\RevPad" Value='Edit with RevPad' Type="string" />
+                        <RegistryValue Root="HKLM" Key="Software\Classes\*\shell\RevPad" Name="Icon" Value='[INSTALLDIR]RevPad.exe,-107' Type="string" />
+                        <RegistryValue Root="HKLM" Key="Software\Classes\*\shell\RevPad" Name="MultiSelectModel" Value='Player' Type="string" />
+                        <RegistryValue Root="HKLM" Key="Software\Classes\*\shell\RevPad\command" Value='"[INSTALLDIR]RevPad.exe" /path:"%1"' Type="string" />
+                        <RegistryValue Root="HKLM" Key="Software\Classes\Directory\shell\RevPad" Value='Open Folder with RevPad' Type="string" />
+                        <RegistryValue Root="HKLM" Key="Software\Classes\Directory\shell\RevPad" Name="Icon" Value='[INSTALLDIR]RevPad.exe,-107' Type="string" />
+                        <RegistryValue Root="HKLM" Key="Software\Classes\Directory\shell\RevPad\command" Value='"[INSTALLDIR]RevPad.exe" /path:"%1"' Type="string" />
+                        <RegistryValue Root="HKLM" Key="Software\Classes\Directory\Background\shell\RevPad" Value='Open Folder with RevPad' Type="string" />
+                        <RegistryValue Root="HKLM" Key="Software\Classes\Directory\Background\shell\RevPad" Name="Icon" Value='[INSTALLDIR]RevPad.exe,-107' Type="string" />
+                        <RegistryValue Root="HKLM" Key="Software\Classes\Directory\Background\shell\RevPad\command" Value='"[INSTALLDIR]RevPad.exe" /path:"%V"' Type="string" />
+                        <RegistryValue Root="HKLM" Key="Software\RevPad" Name="installDir" Value='[INSTALLDIR]' Type="string" />
+                        <RegistryValue Root="HKLM" Key="Software\Classes\*\OpenWithProgids" Name="RevPad.file" Value="" Type="string" />
+                        <RegistryValue Root="HKLM" Key="Software\Classes\RevPad.file" Name="AppUserModelID" Value='MandalaDev.RevPad.1' Type="string" />
+                        <RegistryValue Root="HKLM" Key="Software\Classes\RevPad.file\DefaultIcon" Value='[INSTALLDIR]RevPad.exe,-155' Type="string" />
+                        <RegistryValue Root="HKLM" Key="Software\Classes\RevPad.file\shell\RevPad\command" Value='"[INSTALLDIR]RevPad.exe" /path:"%1"' Type="string" />
+                        <RegistryKey Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\RevPad.exe" />
+                        <RegistryValue Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\RevPad.exe" Name="Path" Value="[INSTALLDIR]" Type="string" />
+                        <RegistryValue Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\RevPad.exe" Value="[INSTALLDIR]RevPad.exe" Type="string" />
 
                         <RegistryValue Root="HKLM" Key="Software\Microsoft\Active Setup\Installed Components\[UpgradeCode]" Name="Version" Value="$(var.MajorVersion).$(var.MinorVersion).$(var.BuildVersion)" Type="string" KeyPath="yes" />
-                        <RegistryValue Root="HKLM" Key="Software\Microsoft\Active Setup\Installed Components\[UpgradeCode]" Name="Stubpath" Value="[INSTALLDIR]FastPad.exe /registerwin11contextmenu" Type="string" />
+                        <RegistryValue Root="HKLM" Key="Software\Microsoft\Active Setup\Installed Components\[UpgradeCode]" Name="Stubpath" Value="[INSTALLDIR]RevPad.exe /registerwin11contextmenu" Type="string" />
                         <RegistryValue Root="HKLM" Key="Software\Microsoft\Active Setup\Installed Components\[UpgradeCode]" Value="[ProductName]" Type="string" />
                     </Component>
 
                 </Directory>
                 <Directory Id="ProgramMenuFolder" Name="Programs">
-                    <Directory Id="ProgramMenuDir" Name="FastPad" />
+                    <Directory Id="ProgramMenuDir" Name="RevPad" />
                 </Directory>
             </Directory>
 
         </Directory>
         <DirectoryRef Id="ProgramMenuDir">
             <Component Id="StartMenuShortCut" Guid="615EEDDC-9007-444B-942D-2FC58C88C842" Win64="$(var.Win64YesNo)">
-                <Shortcut Id="startMenuFastPad" Directory="ProgramMenuDir" Name="FastPad" Target="[INSTALLDIR]FastPad.exe" Description="A Text Editor with a ribbon UI" />
+                <Shortcut Id="startMenuRevPad" Directory="ProgramMenuDir" Name="RevPad" Target="[INSTALLDIR]RevPad.exe" Description="A Text Editor with a ribbon UI" />
                 <RemoveFolder Id="ProgramMenuDir" On="uninstall" />
-                <RegistryValue Root="HKCU" Key="Software\FastPad" Name="installed" Type="integer" Value="1" KeyPath="yes" />
-                <IniFile Id="WebsiteUrl" Action="addLine" Name="Website.url" Directory="INSTALLDIR" Section="InternetShortcut" Key="URL" Value="https://github.com/mandala-dev/FastPad" />
-                <Shortcut Id="WebsiteUrlShortCut" Directory="ProgramMenuDir" Name="Website" Target="[INSTALLDIR]Website.url" Description="Visit FastPad's Website" />
+                <RegistryValue Root="HKCU" Key="Software\RevPad" Name="installed" Type="integer" Value="1" KeyPath="yes" />
+                <IniFile Id="WebsiteUrl" Action="addLine" Name="Website.url" Directory="INSTALLDIR" Section="InternetShortcut" Key="URL" Value="https://github.com/mandala-dev/RevPad" />
+                <Shortcut Id="WebsiteUrlShortCut" Directory="ProgramMenuDir" Name="Website" Target="[INSTALLDIR]Website.url" Description="Visit RevPad's Website" />
             </Component>
         </DirectoryRef>
 
-        <Feature Id="Complete" Title="FastPad (64-bit)" Description="The complete package."
+        <Feature Id="Complete" Title="RevPad (64-bit)" Description="The complete package."
               Display="expand" Level="1" ConfigurableDirectory="INSTALLDIR">
             <Feature Id="MainEXE" Title="Program" Description="The main executable." Level="1">
-                <ComponentRef Id="FastPad.exe" />
-                <ComponentRef Id="FastPadShellMenu" />
+                <ComponentRef Id="RevPad.exe" />
+                <ComponentRef Id="RevPadShellMenu" />
                 <ComponentRef Id="StartMenuShortCut" />
             </Feature>
         </Feature>
@@ -156,8 +156,8 @@
         </UI>
         <WixVariable Id="WixUIBannerBmp" Value="Banner.jpg" />
         <WixVariable Id="WixUIDialogBmp" Value="Dialog.jpg" />
-        <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch FastPad" />
-        <Property Id="WixShellExecTarget" Value="[#FastPad.EXE]" />
+        <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch RevPad" />
+        <Property Id="WixShellExecTarget" Value="[#RevPad.EXE]" />
         <CustomAction Id="LaunchApplication" BinaryKey="WixCA" DllEntry="WixShellExec" Impersonate="yes" />
 
         <InstallExecuteSequence>
