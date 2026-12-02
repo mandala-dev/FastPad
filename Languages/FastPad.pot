@@ -939,6 +939,10 @@ msgstr ""
 msgid "File"
 msgstr ""
 
+#. Resource IDs: (60705)
+msgid "File Dependencies"
+msgstr ""
+
 #. Resource IDs: (60132)
 msgid "File Tree"
 msgstr ""
@@ -946,6 +950,10 @@ msgstr ""
 #. Resource IDs: (246)
 #, c-format
 msgid "File \"%s\" already exists."
+msgstr ""
+
+#. Resource IDs: (4002)
+msgid "File dependencies"
 msgstr ""
 
 #. Resource IDs: (161)
@@ -1861,7 +1869,7 @@ msgstr ""
 msgid "Reset lexer style to default"
 msgstr ""
 
-#. Resource IDs: (65535)
+#. Resource IDs: (60704, 65535)
 msgid "Review"
 msgstr ""
 
@@ -2064,6 +2072,10 @@ msgstr ""
 msgid "Setting"
 msgstr ""
 
+#. Resource IDs: (1142)
+msgid "Show &unresolved includes"
+msgstr ""
+
 #. Resource IDs: (60693)
 msgid "Show Git Changes"
 msgstr ""
@@ -2078,6 +2090,10 @@ msgstr ""
 
 #. Resource IDs: (60682)
 msgid "Show clipboard history"
+msgstr ""
+
+#. Resource IDs: (60706)
+msgid "Show incoming and outgoing C/C++ includes (F8)"
 msgstr ""
 
 #. Resource IDs: (60129)

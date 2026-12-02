@@ -393,7 +393,9 @@
 #define IDC_RESETSTYLE                  1136
 #define IDC_EXCLUDELABEL                1137
 #define IDC_EXCLUDEFOLDERS              1138
+#define IDD_DEPENDENCIES                4002
 #define IDD_OPEN_RECENT                 4001
+#define IDC_UNRESOLVED_INCLUDES         1142
 #define IDC_CLEAR_RECENT                1141
 #define IDC_RECENT_LIST                 1140
 #define IDD_CLANG_ACTIVITY              4000
@@ -407,7 +409,7 @@
 #define _APS_NO_MFC                     1
 #define _APS_NEXT_RESOURCE_VALUE        259
 #define _APS_NEXT_COMMAND_VALUE         32773
-#define _APS_NEXT_CONTROL_VALUE         1142
+#define _APS_NEXT_CONTROL_VALUE         1143
 #define _APS_NEXT_SYMED_VALUE           110
 #endif
 #endif

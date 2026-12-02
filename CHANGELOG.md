@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## v1.4
+
+- Reduce dependency diagram flicker during hover, panning, and zooming.
+
+- Press F8 or choose Other > File Dependencies for a native diagram of incoming and outgoing C/C++ include chains. Click a workspace path to open it. The diagram shows resolved workspace files by default and remembers the Show unresolved includes checkbox.
+
 - Turn spell checking off by default. The ribbon toggle remembers your preference.
 
 ## v1.3

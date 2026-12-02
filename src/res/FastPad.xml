@@ -943,6 +943,10 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
     <Command Name="cmdToggleLineComment" LabelTitle="Toggle Line Comment" />
     <Command Name="cmdClangReferences" LabelTitle="Find C/C++ References" />
     <Command Name="cmdPeekDefinition" LabelTitle="Peek C/C++ Definition" />
+    <Command Name="cmdDependencyGroup" LabelTitle="Review" />
+    <Command Name="cmdDependencies" LabelTitle="File Dependencies" TooltipDescription="Show incoming and outgoing C/C++ includes (F8)">
+      <Command.LargeImages><Image>res/DependenciesL.png</Image></Command.LargeImages>
+    </Command>
   </Application.Commands>
   <Application.Views>
     <Ribbon>
@@ -1259,6 +1263,9 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
               <Scale Group="cmdGroupView" Size="Small" />
             </ScalingPolicy>
           </Tab.ScalingPolicy>
+          <Group CommandName="cmdDependencyGroup" SizeDefinition="OneButton">
+            <Button CommandName="cmdDependencies" />
+          </Group>
           <Group CommandName="cmdFontOnlyGroup" SizeDefinition="OneFontControl">
             <FontControl CommandName="cmdFontOnly"
                          FontType="FontOnly"
