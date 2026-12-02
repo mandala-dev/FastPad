@@ -23,3 +23,5 @@ Open `RevPad.sln` in Visual Studio 2022 and build Release x64. The editor is wri
 ## Project
 
 RevPad is independently maintained by mandala-dev and developed using OpenAI Codex. It is a fork of BowPad 2.9.6 by Stefan Küng and contributors and retains BowPad's GPLv3 license. [BowPad](https://github.com/stefankueng/BowPad/tree/2.9.6) · [Release history](CHANGELOG.md) · [License](LICENSE)
+
+Code Review uses Cppcheck 2.22.0 by the Cppcheck team for C/C++ analysis. RevPad uses its token and symbol data to find possible duplicate functions and flag magic numbers in conditions. [Cppcheck source](https://github.com/cppcheck-opensource/cppcheck/tree/a436ca35ed1887bee789765122b65ed2d7a7e045)

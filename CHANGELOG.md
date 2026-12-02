@@ -11,6 +11,8 @@ FastPad is now **RevPad**. The new name reflects its focus on reviewing C/C++ ch
 - In a Git workspace, the initial view shows findings that overlap changes against HEAD, including new files. Select **Show all findings** to see the rest of the workspace.
 - The review window uses native C++ and Win32 controls, with distinct text colors for enabled and disabled actions in the dark theme.
 
+The downloads include Cppcheck 2.22.0 by the Cppcheck team. [Cppcheck source used in v1.5](https://github.com/cppcheck-opensource/cppcheck/tree/a436ca35ed1887bee789765122b65ed2d7a7e045) ? [RevPad v1.5 build script](https://github.com/mandala-dev/RevPad/blob/v1.5/tools/BuildReview.ps1)
+
 ## v1.4
 
 - Reduce dependency diagram flicker during hover, panning, and zooming.
