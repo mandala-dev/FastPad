@@ -2,9 +2,14 @@
 
 ## Unreleased
 
-- Renamed FastPad to RevPad, including the editor, review helper, installers and project website.
+## v1.5
 
-- Choose Other > Code Review to scan saved workspace C/C++ files for possible duplicate functions, magic numbers in conditions, and selected Cppcheck diagnostics. In Git workspaces the initial view shows findings that overlap changes against HEAD, including new files. Open either location of a duplicate to compare the code. The C++/Win32 results window uses distinct, readable colors for enabled and disabled actions in the dark theme.
+FastPad is now **RevPad**. The new name reflects its focus on reviewing C/C++ changes in a local Git checkout. It also distinguishes the project from another Windows editor named FastPad. The repository and project website have moved to RevPad, and their previous addresses redirect. This is the first release with the new name on the executable and installers. Existing installed profiles are recognized after upgrading.
+
+- Choose **Other > Code Review** to scan saved C/C++ workspace files with bundled Cppcheck 2.22.0. It reports possible duplicate function bodies across files, numeric literals in conditions, and selected diagnostics such as null-pointer dereferences.
+- Duplicate detection ignores formatting, comments, and consistent renaming of parameters and local variables. Preview both locations and open either one in the editor.
+- In a Git workspace, the initial view shows findings that overlap changes against HEAD, including new files. Select **Show all findings** to see the rest of the workspace.
+- The review window uses native C++ and Win32 controls, with distinct text colors for enabled and disabled actions in the dark theme.
 
 ## v1.4
 
