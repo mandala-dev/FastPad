@@ -35,6 +35,7 @@
 #include "CmdGotoLine.h"
 #include "CmdGotoSymbol.h"
 #include "CmdDependencies.h"
+#include "CmdCodeReview.h"
 #include "CmdHeaderSource.h"
 #include "CmdLanguage.h"
 #include "CmdLaunch.h"
@@ -171,6 +172,7 @@ void CCommandHandler::Init(void* obj)
     Add<CCmdFunctions>(obj);
     Add<CCmdGotoLine>(obj);
     Add<CCmdDependencies>(obj);
+    Add<CCmdCodeReview>(obj);
     auto navigation = Add<CCmdGotoSymbol>(obj);
     Add<CCmdClangAction>(obj, navigation, SymbolAction::References);
     Add<CCmdClangAction>(obj, navigation, SymbolAction::Peek);

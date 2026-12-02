@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Choose Other > Code Review to scan saved workspace C/C++ files for possible duplicate functions, magic numbers in conditions, and selected Cppcheck diagnostics. In Git workspaces the initial view shows findings that overlap changes against HEAD, including new files. Open either location of a duplicate to compare the code. The C++/Win32 results window uses distinct, readable colors for enabled and disabled actions in the dark theme.
+
 ## v1.4
 
 - Reduce dependency diagram flicker during hover, panning, and zooming.

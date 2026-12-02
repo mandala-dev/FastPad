@@ -38,12 +38,23 @@
             <?endforeach?>
           </Component>
           <Component Id="License" Guid="*"><File Source="LICENSE" KeyPath="yes"/></Component>
+          <Component Id="ReviewWindow" Guid="*"><File Source="$(var.EditorDir)\FastPadReview.exe" KeyPath="yes"/></Component>
+          <Directory Id="ReviewEngineDir" Name="cppcheck">
+            <Component Id="ReviewEngine" Guid="*"><File Source="$(var.EditorDir)\cppcheck\cppcheck.exe" KeyPath="yes"/></Component>
+            <Component Id="ReviewLicense" Guid="*"><File Source="$(var.EditorDir)\cppcheck\COPYING" KeyPath="yes"/></Component>
+            <Component Id="ReviewNotices" Guid="*"><File Source="$(var.EditorDir)\cppcheck\NOTICES.txt" KeyPath="yes"/></Component>
+            <Directory Id="ReviewCfg" Name="cfg">
+              <Component Id="ReviewLibrary" Guid="*"><File Source="$(var.EditorDir)\cppcheck\cfg\std.cfg" KeyPath="yes"/></Component>
+            </Directory>
+          </Directory>
         </Directory>
       </Directory>
       <Directory Id="ProgramMenuFolder"/>
     </Directory>
     <Feature Id="FastPad" Title="FastPad" Level="1">
       <ComponentRef Id="Editor"/><ComponentRef Id="License"/>
+      <ComponentRef Id="ReviewWindow"/><ComponentRef Id="ReviewEngine"/><ComponentRef Id="ReviewLicense"/>
+      <ComponentRef Id="ReviewNotices"/><ComponentRef Id="ReviewLibrary"/>
     </Feature>
   </Product>
 </Wix>

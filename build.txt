@@ -12,6 +12,10 @@ Then you need to install the compiler package.
 
 You can build FastPad directly by opening the solution file in VS2022.
 
+The Code Review helper uses the Visual C++ toolchain and CMake.
+The first build compiles Cppcheck 2.22.0 from third-party\cppcheck-2.22.0
+when present, otherwise it fetches the pinned upstream revision into obj.
+
 
 If you want to build the installer, you need some utilities:
 - TortoiseGit           : https://tortoisegit.org/

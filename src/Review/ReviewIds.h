@@ -1,0 +1,7 @@
+#define IDD_REVIEW 101
+#define IDC_ALL 1001
+#define IDC_OPEN 1002
+#define IDC_OTHER 1003
+#define IDC_LIST 1004
+#define IDC_PREVIEW 1005
+#define IDC_STATUS 1006

@@ -409,6 +409,7 @@
     <ClInclude Include="ClangNavigation.h" />
     <ClInclude Include="Commands\CmdGotoSymbol.h" />
     <ClInclude Include="Commands\CmdDependencies.h" />
+    <ClInclude Include="Commands\CmdCodeReview.h" />
     <ClInclude Include="Commands\CmdHeaderSource.h" />
     <ClInclude Include="Commands\CmdLanguage.h" />
     <ClInclude Include="Commands\CmdLaunch.h" />
@@ -548,6 +549,7 @@
     <ClCompile Include="ClangNavigation.cpp" />
     <ClCompile Include="Commands\CmdGotoSymbol.cpp" />
     <ClCompile Include="Commands\CmdDependencies.cpp" />
+    <ClCompile Include="Commands\CmdCodeReview.cpp" />
     <ClCompile Include="Commands\CmdHeaderSource.cpp" />
     <ClCompile Include="Commands\CmdLanguage.cpp" />
     <ClCompile Include="Commands\CmdLaunch.cpp" />
@@ -698,4 +700,13 @@
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
+  <PropertyGroup>
+    <ReviewArtifacts>$(TargetDir)FastPadReview.exe;$(TargetDir)cppcheck\cppcheck.exe;$(TargetDir)cppcheck\cfg\std.cfg;$(TargetDir)cppcheck\COPYING;$(TargetDir)cppcheck\NOTICES.txt</ReviewArtifacts>
+  </PropertyGroup>
+  <Target Name="BuildWorkspaceReview" AfterTargets="Build"
+          Inputs="$(ProjectDir)Review\Scanner.cpp;$(ProjectDir)Review\Scanner.h;$(ProjectDir)Review\ReviewWindow.cpp;$(ProjectDir)Review\ReviewIds.h;$(ProjectDir)Review\Review.rc;$(ProjectDir)Review\CMakeLists.txt;$(ProjectDir)..\tools\BuildReview.ps1;$(ProjectDir)..\tools\CppcheckRuntime.props"
+          Outputs="$(ReviewArtifacts)">
+    <Exec Command="powershell.exe -NoProfile -File &quot;$(ProjectDir)..\tools\BuildReview.ps1&quot; -Platform $(Platform) -Output &quot;$(TargetDir).&quot;" />
+    <Touch Files="$(ReviewArtifacts)" />
+  </Target>
 </Project>

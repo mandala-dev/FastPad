@@ -451,6 +451,10 @@ msgstr ""
 msgid "Code"
 msgstr ""
 
+#. Resource IDs: (60708)
+msgid "Code Review"
+msgstr ""
+
 #. Resource IDs: (256)
 msgid "Code Snippets"
 msgstr ""
@@ -1871,6 +1875,10 @@ msgstr ""
 
 #. Resource IDs: (60704, 65535)
 msgid "Review"
+msgstr ""
+
+#. Resource IDs: (60709)
+msgid "Review workspace C/C++ code for duplicate functions, magic numbers, and Cppcheck findings"
 msgstr ""
 
 #. Resource IDs: (60219, 60221)

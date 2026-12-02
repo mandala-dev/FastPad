@@ -947,6 +947,9 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
     <Command Name="cmdDependencies" LabelTitle="File Dependencies" TooltipDescription="Show incoming and outgoing C/C++ includes (F8)">
       <Command.LargeImages><Image>res/DependenciesL.png</Image></Command.LargeImages>
     </Command>
+    <Command Name="cmdCodeReview" LabelTitle="Code Review" TooltipDescription="Review workspace C/C++ code for duplicate functions, magic numbers, and Cppcheck findings">
+      <Command.LargeImages><Image>res/FindNextSelL.png</Image></Command.LargeImages>
+    </Command>
   </Application.Commands>
   <Application.Views>
     <Ribbon>
@@ -1263,8 +1266,9 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
               <Scale Group="cmdGroupView" Size="Small" />
             </ScalingPolicy>
           </Tab.ScalingPolicy>
-          <Group CommandName="cmdDependencyGroup" SizeDefinition="OneButton">
+          <Group CommandName="cmdDependencyGroup" SizeDefinition="TwoButtons">
             <Button CommandName="cmdDependencies" />
+            <Button CommandName="cmdCodeReview" />
           </Group>
           <Group CommandName="cmdFontOnlyGroup" SizeDefinition="OneFontControl">
             <FontControl CommandName="cmdFontOnly"

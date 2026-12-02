@@ -53,11 +53,13 @@ foreach ($arch in $platforms.Keys) {
     $stage = "$work\$arch"
     New-Item -ItemType Directory -Force -Path $stage | Out-Null
     Copy-Item $exe.FullName "$stage\FastPad.exe" -Force
+    Copy-Item "$($exe.DirectoryName)\FastPadReview.exe" $stage -Force
+    Copy-Item "$($exe.DirectoryName)\cppcheck" $stage -Recurse -Force
     Copy-Item LICENSE "$stage\LICENSE" -Force
     $zip = "$output\FastPad-1.4-$arch-portable.zip"
-    Compress-Archive -Path "$stage\FastPad.exe","$stage\LICENSE" -DestinationPath $zip -Force
+    Compress-Archive -Path "$stage\FastPad.exe","$stage\LICENSE","$stage\FastPadReview.exe","$stage\cppcheck" -DestinationPath $zip -Force
     $msi = "$output\FastPad-1.4-$arch.msi"
-    Run "$wix\tools\candle.exe" @('-nologo','-arch',$arch,"-dEditor=$($exe.FullName)",'-out',"$stage\FastPad.wixobj",'src\Setup\FastPad.wxs')
+    Run "$wix\tools\candle.exe" @('-nologo','-arch',$arch,"-dEditor=$($exe.FullName)","-dEditorDir=$($exe.DirectoryName)",'-out',"$stage\FastPad.wixobj",'src\Setup\FastPad.wxs')
     Run "$wix\tools\light.exe" @('-nologo','-out',$msi,'-pdbout',"$stage\FastPad.wixpdb","$stage\FastPad.wixobj")
     $summary = $installer.SummaryInformation((Get-Item $msi).FullName, 0)
     $msiPlatform = ($summary.Property(7) -split ';')[0]

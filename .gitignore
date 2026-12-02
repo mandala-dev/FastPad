@@ -46,3 +46,6 @@
 # Local clangd compilation database and index
 /compile_commands.json
 /.cache/clangd/
+
+# Optional local source mirror for the pinned Code Review engine.
+/third-party/cppcheck-2.22.0/
