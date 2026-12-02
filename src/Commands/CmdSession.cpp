@@ -34,7 +34,6 @@
 #include <iterator>
 #include <iostream>
 
-#include "../../ext/sktoolslib/ResString.h"
 #include "../../ext/sktoolslib/UnicodeUtils.h"
 
 namespace
@@ -132,8 +131,6 @@ void CCmdSessionLoad::OnClose()
         settings.SetString(sessionSection(), CStringUtils::Format(L"foldlines%d", index).c_str(), result.c_str());
     };
 
-    auto sessionPath = GetBackupPath();
-
     int  sessionSize = static_cast<int>(settings.GetInt64(sessionSection(), L"session_size", BP_DEFAULT_SESSION_SIZE));
     // No point saving more than we are prepared to load.
     int  saveCount   = min(tabCount, sessionSize);
@@ -143,10 +140,10 @@ void CCmdSessionLoad::OnClose()
         auto& doc   = GetModDocumentFromID(docId);
         if (doc.m_path.empty())
         {
-            if (sessionPath.empty())
-                continue;
+            // Untitled buffers have independent, live recovery snapshots.
+            continue;
         }
-        auto docOrigPath = doc.m_path;
+        // Changed content is managed separately by live recovery snapshots.
         if (i == activeTab)
         {
             CPosData pos;
@@ -161,46 +158,12 @@ void CCmdSessionLoad::OnClose()
             settings.SetInt64(sessionSection(), CStringUtils::Format(L"activetab%d", saveIndex).c_str(), 0);
         }
 
-        if (!sessionPath.empty() && (doc.m_bIsDirty || doc.m_bNeedsSaving))
-        {
-            auto filename = CPathUtils::GetFileName(doc.m_path);
-            auto title    = GetTitleForTabIndex(i);
-            if (doc.m_path.empty())
-            {
-                if (title.empty())
-                    title = L"empty tab name";
-                filename       = title;
-                auto lastSpace = title.rfind(' ');
-                if (lastSpace != std::wstring::npos)
-                {
-                    ResString    newRes(g_hRes, IDS_NEW_TABTITLE);
-                    std::wstring sNew = newRes;
-                    SearchReplace(sNew, L"%s", L"");
-                    CStringUtils::trim(sNew);
-
-                    if (title.substr(0, lastSpace) == sNew)
-                    {
-                        // change title to we don't get two "New 1" tabs on the next load
-                        title += L"--";
-                    }
-                }
-            }
-            auto backupPath = CStringUtils::Format(L"%s\\%d%s", sessionPath.c_str(), saveIndex, filename.c_str());
-            settings.SetString(sessionSection(), CStringUtils::Format(L"origpath%d", saveIndex).c_str(), doc.m_path.c_str());
-            settings.SetString(sessionSection(), CStringUtils::Format(L"origtitle%d", saveIndex).c_str(), title.c_str());
-            doc.m_path         = backupPath;
-            doc.m_bIsDirty     = false;
-            doc.m_bNeedsSaving = false;
-            SaveDoc(docId, backupPath);
-            doc.m_path = CStringUtils::Format(L"%d%s", saveIndex, filename.c_str());
-            doc.m_tmpSavePath = backupPath;
-        }
         settings.SetString(sessionSection(), CStringUtils::Format(L"path%d", saveIndex).c_str(), doc.m_path.c_str());
         settings.SetInt64(sessionSection(), CStringUtils::Format(L"tabspace%d", saveIndex).c_str(), static_cast<int>(doc.m_tabSpace));
         settings.SetInt64(sessionSection(), CStringUtils::Format(L"readdir%d", saveIndex).c_str(), static_cast<int>(doc.m_readDir));
         if (doc.m_wrapMode)
             settings.SetInt64(sessionSection(), CStringUtils::Format(L"wrapmode%d", saveIndex).c_str(), static_cast<int>(*doc.m_wrapMode));
-        doc.m_path = docOrigPath;
+
         ++saveIndex;
     }
 }
@@ -404,7 +367,7 @@ CCmdSessionAutoSave::CCmdSessionAutoSave(void* obj)
 bool CCmdSessionAutoSave::Execute()
 {
     auto handleModified = CIniSettings::Instance().GetInt64(sessionSection(), L"handlemodified", 1) != 0;
-    handleModified      = !handleModified && GetAutoLoad();
+    handleModified      = !handleModified;
     CIniSettings::Instance().SetInt64(sessionSection(), L"handlemodified", handleModified ? 1 : 0);
     InvalidateUICommand(UI_INVALIDATIONS_PROPERTY, &UI_PKEY_BooleanValue);
     return true;
@@ -416,12 +379,12 @@ HRESULT CCmdSessionAutoSave::IUICommandHandlerUpdateProperty(REFPROPERTYKEY key,
     if (UI_PKEY_BooleanValue == key)
     {
         auto handleModified = CIniSettings::Instance().GetInt64(sessionSection(), L"handlemodified", 1) != 0;
-        handleModified      = handleModified && GetAutoLoad();
+
         return UIInitPropertyFromBoolean(UI_PKEY_BooleanValue, handleModified, pPropVarNewValue);
     }
     else if (UI_PKEY_Enabled == key)
     {
-        return UIInitPropertyFromBoolean(UI_PKEY_Enabled, GetAutoLoad() && firstInstance, pPropVarNewValue);
+        return UIInitPropertyFromBoolean(UI_PKEY_Enabled, firstInstance, pPropVarNewValue);
     }
     return E_NOTIMPL;
 }

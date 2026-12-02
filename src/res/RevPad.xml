@@ -254,6 +254,7 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
       </Command.LargeImages>
     </Command>
     <Command Name="cmdFindFile" />
+    <Command Name="cmdFindInFolder" Id="10023" LabelTitle="Find All in Folder" />
     <Command Name="cmdGroupFindBtn" LabelTitle="Find/Replace">
       <Command.LargeImages>
         <Image>res/FindReplaceL.png</Image>

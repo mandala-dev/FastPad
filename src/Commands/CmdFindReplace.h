@@ -80,7 +80,7 @@ class CFindReplaceDlg : public CBPBaseDialog
 public:
     CFindReplaceDlg(void* obj);
 
-    void FindText();
+    void FindText(bool inFolder = false);
     void FindFunction(const std::wstring& functionToFind);
     void FindFile(const std::wstring& fileToFind);
 
@@ -178,6 +178,8 @@ protected:
     Scintilla::FindOption   GetScintillaOptions() const;
     void                    CheckSearchOptions();
     void                    CheckSearchFolder();
+    bool                    m_findInFolder = false;
+    std::wstring            m_findCaption;
     void                    SaveSettings();
     void                    SelectItem(int item);
     void                    OnListItemChanged(LPNMLISTVIEW pListView);
@@ -321,6 +323,14 @@ public:
     bool Execute() override;
 
     UINT GetCmdId() override { return cmdFindSelectedPrev; }
+};
+
+class CCmdFindInFolder : public ICommand
+{
+public:
+    using ICommand::ICommand;
+    bool Execute() override;
+    UINT GetCmdId() override { return cmdFindInFolder; }
 };
 
 class CCmdFindFile : public ICommand

@@ -207,6 +207,7 @@ constexpr int                 STATUSBAR_ZOOM                     = 11;
 constexpr char                URL_REG_EXPR[]                     = {"\\b[A-Za-z+]{3,9}://[A-Za-z0-9_\\-+~.:?&@=/%#,;{}()[\\]|*!\\\\]+\\b"};
 constexpr size_t              URL_REG_EXPR_LENGTH                = _countof(URL_REG_EXPR) - 1;
 
+constexpr int                 TIMER_DRAFTS                       = 106;
 constexpr int                 TIMER_GITSTATUS                    = 105;
 constexpr int                 TIMER_UPDATECHECK                  = 101;
 constexpr int                 TIMER_SELCHANGE                    = 102;
@@ -968,6 +969,17 @@ LRESULT CALLBACK CMainWindow::WinMsgHandler(HWND hwnd, UINT uMsg, WPARAM wParam,
                 CCommandHandler::Instance().OnTimer(static_cast<UINT>(wParam));
             switch (wParam)
             {
+                case TIMER_DRAFTS:
+                    for (auto it = m_pendingDrafts.begin(); it != m_pendingDrafts.end();)
+                    {
+                        if (SnapshotDraft(*it))
+                            it = m_pendingDrafts.erase(it);
+                        else
+                            ++it;
+                    }
+                    if (m_pendingDrafts.empty())
+                        KillTimer(*this, TIMER_DRAFTS);
+                    break;
                 case TIMER_GITSTATUS:
                     RefreshGitStatus();
                     RefreshGitOverlay();
@@ -1441,6 +1453,13 @@ LRESULT CMainWindow::HandleEditorEvents(const NMHDR& nmHdr, WPARAM wParam, LPARA
         {
             if (pScn->modificationType & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT))
             {
+                auto id = m_tabBar.GetCurrentTabId();
+                if (m_docManager.HasDocumentID(id))
+                {
+                    if (m_pendingDrafts.empty())
+                        SetTimer(*this, TIMER_DRAFTS, 5000, nullptr);
+                    m_pendingDrafts.insert(id);
+                }
                 ++m_overlayVersion;
                 RefreshAnnotations();
             }
@@ -2240,6 +2259,8 @@ void CMainWindow::HandleAfterInit()
 
     CMRU::Instance().Load();
     CCommandHandler::Instance().BeforeLoad();
+    if (m_elevatePath.empty() && m_tabMovePath.empty())
+        RestoreDrafts();
 
     if ((m_pathsToOpen.size() == 1) && (PathIsDirectory(m_pathsToOpen.begin()->first.c_str())))
     {
@@ -2396,6 +2417,7 @@ bool CMainWindow::SaveDoc(DocID docID, bool bSaveAs)
     if (!bSaveAs && !doc.m_bIsDirty && !doc.m_bNeedsSaving)
         return false;
 
+    const auto originalPath = doc.m_path;
     auto isActiveTab    = docID == m_tabBar.GetCurrentTabId();
     bool updateFileTree = false;
     if (doc.m_path.empty() || bSaveAs || doc.m_bDoSaveAs)
@@ -2448,8 +2470,10 @@ bool CMainWindow::SaveDoc(DocID docID, bool bSaveAs)
         bool bTabMoved = false;
         if (!m_docManager.SaveFile(*this, doc, bTabMoved))
         {
+            doc.m_path = originalPath;
             return false;
         }
+        ForgetDraft(docID);
         if (doc.m_saveCallback)
             doc.m_saveCallback();
 
@@ -2905,7 +2929,11 @@ bool CMainWindow::CloseTab(int closingTabIndex, bool force /* = false */, bool q
     auto             closingTabId = m_tabBar.GetIDFromIndex(closingTabIndex);
     auto             currentTabId = m_tabBar.GetCurrentTabId();
     const CDocument& closingDoc   = m_docManager.GetDocumentFromID(closingTabId);
-    if (!force && (closingDoc.m_bIsDirty || closingDoc.m_bNeedsSaving))
+    const bool modified = closingDoc.m_bIsDirty || closingDoc.m_bNeedsSaving;
+    const auto section = SysInfo::Instance().IsUACEnabled() && SysInfo::Instance().IsElevated() ? L"TabSessionElevated" : L"TabSession";
+    const bool keepOnExit = closingDoc.m_path.empty() || CIniSettings::Instance().GetInt64(section, L"handlemodified", 1) != 0;
+    const bool keepDraft = quitting && modified && keepOnExit && SnapshotDraft(closingTabId);
+    if (!keepDraft && !force && modified)
     {
         if (closingTabId != currentTabId)
             m_tabBar.ActivateAt(closingTabIndex);
@@ -2931,6 +2959,13 @@ bool CMainWindow::CloseTab(int closingTabIndex, bool force /* = false */, bool q
         }
         // If the save successful or closed without saveing, the tab will be closed.
     }
+    if (keepDraft)
+    {
+        m_pendingDrafts.erase(closingTabId);
+        m_drafts.erase(closingTabId);
+    }
+    else
+        ForgetDraft(closingTabId);
     CCommandHandler::Instance().OnDocumentClose(closingTabId);
     // Prefer to remove the document after the tab has gone as it supports it
     // and deletion causes events that may expect it to be there.
@@ -4028,6 +4063,119 @@ void CMainWindow::HandleAutoIndent(const SCNotification& scn) const
     }
 }
 
+bool CMainWindow::SnapshotDraft(DocID id)
+{
+    if (!m_docManager.HasDocumentID(id))
+        return true;
+    const auto& doc = m_docManager.GetDocumentFromID(id);
+    auto& sci = m_scratchEditor.Scintilla();
+    auto previous = sci.DocPointer();
+    if (previous)
+        sci.AddRefDocument(previous);
+    sci.SetDocPointer(doc.m_document);
+    OnOutOfScope(
+        sci.SetDocPointer(previous);
+        if (previous) sci.ReleaseDocument(previous););
+    const auto length = sci.Length();
+    if ((!doc.m_bIsDirty && !doc.m_bNeedsSaving) || (!length && doc.m_path.empty() && !doc.m_bNeedsSaving))
+    {
+        auto draft = m_drafts.find(id);
+        return draft == m_drafts.end() || !draft->second || draft->second->Remove();
+    }
+    auto& draft = m_drafts[id];
+    if (!draft)
+        draft = DraftFile::Create(!doc.m_path.empty());
+    if (!draft)
+        return false;
+    DraftOrigin origin;
+    origin.path = doc.m_path.empty() ? draft->detachedPath : doc.m_path;
+    origin.writeTime = doc.m_lastWriteTime;
+    origin.encoding = doc.m_encoding;
+    origin.encodingSaving = doc.m_encodingSaving;
+    origin.eol = static_cast<int>(doc.m_format);
+    origin.bom = doc.m_bHasBOM;
+    origin.bomSaving = doc.m_bHasBOMSaving;
+    origin.detached = doc.m_bDoSaveAs || !draft->detachedPath.empty();
+    if (!length)
+        return draft->Write({}, origin);
+    auto bytes = static_cast<const char*>(sci.RangePointer(0, length));
+    return bytes && draft->Write({bytes, static_cast<size_t>(length)}, origin);
+}
+
+void CMainWindow::ForgetDraft(DocID id)
+{
+    m_pendingDrafts.erase(id);
+    auto draft = m_drafts.find(id);
+    if (draft != m_drafts.end())
+    {
+        if (draft->second)
+            draft->second->Remove();
+        m_drafts.erase(draft);
+    }
+}
+
+void CMainWindow::RestoreDrafts()
+{
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    for (fs::directory_iterator it(DraftFile::Directory(), ec), end; !ec && it != end; it.increment(ec))
+    {
+        const auto path = it->path();
+        if (path.extension() != L".txt" && path.extension() != L".named")
+            continue;
+        auto draft = DraftFile::Claim(path);
+        std::string bytes;
+        DraftOrigin origin;
+        if (!draft || !draft->Read(bytes, origin))
+            continue;
+        bool attached = false;
+        WIN32_FILE_ATTRIBUTE_DATA disk{};
+        if (!origin.path.empty() && !origin.detached &&
+            GetFileAttributesExW(origin.path.c_str(), GetFileExInfoStandard, &disk) &&
+            !(disk.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_READONLY)) &&
+            CompareFileTime(&origin.writeTime, &disk.ftLastWriteTime) == 0)
+        {
+            const int tab = OpenFile(origin.path.c_str(), OpenFlags::IgnoreIfMissing);
+            if (tab >= 0)
+            {
+                const auto& original = m_docManager.GetDocumentFromID(m_tabBar.GetIDFromIndex(tab));
+                attached = !original.m_bIsDirty && !original.m_bNeedsSaving && !original.m_bIsReadonly &&
+                           !original.m_bIsWriteProtected && CompareFileTime(&original.m_lastWriteTime, &origin.writeTime) == 0;
+            }
+        }
+        if (!attached)
+            OpenNewTab();
+        auto id = m_tabBar.GetCurrentTabId();
+        auto& doc = m_docManager.GetModDocumentFromID(id);
+        auto& sci = m_editor.Scintilla();
+        if (!origin.path.empty())
+        {
+            doc.m_format = static_cast<EOLFormat>(origin.eol);
+            doc.m_encoding = origin.encoding;
+            doc.m_encodingSaving = origin.encodingSaving;
+            doc.m_bHasBOM = origin.bom;
+            doc.m_bHasBOMSaving = origin.bomSaving;
+            m_editor.SetEOLType(toEolMode(doc.m_format));
+            if (!attached)
+            {
+                draft->detachedPath = origin.path;
+                auto title = L"Recovered - " + fs::path(origin.path).filename().wstring();
+                m_tabBar.SetCurrentTitle(title.c_str());
+                doc.SetLanguage(CLexStyles::Instance().GetLanguageForPath(origin.path));
+                m_editor.SetupLexerForLang(doc.GetLanguage());
+            }
+        }
+        m_drafts[id] = std::move(draft);
+        sci.SetTargetStart(0);
+        sci.SetTargetEnd(sci.Length());
+        sci.ReplaceTarget(bytes.size(), bytes.data());
+        sci.GotoPos(0);
+        doc.m_bNeedsSaving = !attached || !sci.Modify();
+        UpdateTab(id);
+        m_pendingDrafts.erase(id);
+    }
+}
+
 void CMainWindow::OpenNewTab()
 {
     OnOutOfScope(
@@ -5116,6 +5264,7 @@ bool CMainWindow::ReloadTab(int tab, int encoding, bool dueToOutsideChanges)
     docReload.m_saveCallback      = doc.m_saveCallback;
     auto lang                     = doc.GetLanguage();
     doc                           = docReload;
+    ForgetDraft(docID);
     editor->SetupLexerForLang(lang);
     doc.SetLanguage(lang);
     editor->RestoreCurrentPos(docReload.m_position);

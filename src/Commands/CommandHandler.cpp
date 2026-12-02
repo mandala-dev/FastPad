@@ -169,6 +169,7 @@ void CCommandHandler::Init(void* obj)
     Add<CCmdFindSelectedNext>(obj);
     Add<CCmdFindSelectedPrev>(obj);
     Add<CCmdFindFile>(obj);
+    Add<CCmdFindInFolder>(obj);
     Add<CCmdFunctions>(obj);
     Add<CCmdGotoLine>(obj);
     Add<CCmdDependencies>(obj);

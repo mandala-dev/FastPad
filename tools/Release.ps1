@@ -9,8 +9,8 @@ function Run($program, [string[]]$arguments) {
 }
 
 $repo = 'mandala-dev/RevPad'
-$tag = 'v1.5'
-$output = 'bin\releases\1.5'
+$tag = 'v1.6'
+$output = 'bin\releases\1.6'
 $work = 'obj\release-packaging'
 if ($Draft) {
     $changelog = Get-Content CHANGELOG.md -Raw -Encoding UTF8
@@ -48,7 +48,7 @@ foreach ($arch in $platforms.Keys) {
     $platform, $configuration = $platforms[$arch]
     Run $msbuild @('RevPad.sln','/t:RevPad','/m:3','/v:minimal','/p:Configuration=Release',"/p:Platform=$platform")
     $exe = Get-Item "bin\$configuration\bin\RevPad.exe"
-    if ($exe.VersionInfo.ProductVersion -ne '1.5.0.0') { throw "Unexpected product version in $exe." }
+    if ($exe.VersionInfo.ProductVersion -ne '1.6.0.0') { throw "Unexpected product version in $exe." }
 
     $stage = "$work\$arch"
     New-Item -ItemType Directory -Force -Path $stage | Out-Null
@@ -56,9 +56,9 @@ foreach ($arch in $platforms.Keys) {
     Copy-Item "$($exe.DirectoryName)\RevPadReview.exe" $stage -Force
     Copy-Item "$($exe.DirectoryName)\cppcheck" $stage -Recurse -Force
     Copy-Item LICENSE "$stage\LICENSE" -Force
-    $zip = "$output\RevPad-1.5-$arch-portable.zip"
+    $zip = "$output\RevPad-1.6-$arch-portable.zip"
     Compress-Archive -Path "$stage\RevPad.exe","$stage\LICENSE","$stage\RevPadReview.exe","$stage\cppcheck" -DestinationPath $zip -Force
-    $msi = "$output\RevPad-1.5-$arch.msi"
+    $msi = "$output\RevPad-1.6-$arch.msi"
     Run "$wix\tools\candle.exe" @('-nologo','-arch',$arch,"-dEditor=$($exe.FullName)","-dEditorDir=$($exe.DirectoryName)",'-out',"$stage\RevPad.wixobj",'src\Setup\RevPad.wxs')
     Run "$wix\tools\light.exe" @('-nologo','-out',$msi,'-pdbout',"$stage\RevPad.wixpdb","$stage\RevPad.wixobj")
     $summary = $installer.SummaryInformation((Get-Item $msi).FullName, 0)
@@ -69,7 +69,7 @@ foreach ($arch in $platforms.Keys) {
 }
 $clangdZip = & "$PSScriptRoot\ClangdPackage.ps1" -Destination $output
 $assets += $clangdZip
-$assets += & "$PSScriptRoot\WindowsSetup.ps1" -Archive $clangdZip -EditorMsi "$output\RevPad-1.5-x64.msi" -ReleaseTag $tag -WixTools "$wix\tools"
+$assets += & "$PSScriptRoot\WindowsSetup.ps1" -Archive $clangdZip -EditorMsi "$output\RevPad-1.6-x64.msi" -ReleaseTag $tag -WixTools "$wix\tools"
 Copy-Item version.txt "$output\version.txt" -Force
 $assets += "$output\version.txt"
 Write-Host "Packages are in $output."
@@ -88,7 +88,7 @@ if ($Draft) {
             Run gh (@('release','upload',$tag,'--repo',$repo,'--clobber') + $assets)
         }
     } else {
-        Run gh (@('release','create',$tag,'--repo',$repo,'--target',$commit,'--title','RevPad 1.5','--draft','--notes-file',$notesFile) + $assets)
+        Run gh (@('release','create',$tag,'--repo',$repo,'--target',$commit,'--title','RevPad 1.6','--draft','--notes-file',$notesFile) + $assets)
     }
 }
 

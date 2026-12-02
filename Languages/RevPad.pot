@@ -76,7 +76,7 @@ msgstr ""
 msgid "&Open"
 msgstr ""
 
-#. Resource IDs: (60356)
+#. Resource IDs: (60357)
 msgid "&Reload"
 msgstr ""
 
@@ -128,7 +128,7 @@ msgstr ""
 msgid "A"
 msgstr ""
 
-#. Resource IDs: (60541)
+#. Resource IDs: (60542)
 msgid "AB"
 msgstr ""
 
@@ -165,11 +165,11 @@ msgstr ""
 msgid "Add word to dictionary"
 msgstr ""
 
-#. Resource IDs: (255, 60656)
+#. Resource IDs: (255, 60657)
 msgid "Advanced Settings"
 msgstr ""
 
-#. Resource IDs: (60565)
+#. Resource IDs: (60566)
 msgid "All plugin commands are listed here"
 msgstr ""
 
@@ -207,7 +207,7 @@ msgstr ""
 msgid "Author: Stefan Küng"
 msgstr ""
 
-#. Resource IDs: (60540, 60542)
+#. Resource IDs: (60541, 60543)
 msgid "Auto Braces"
 msgstr ""
 
@@ -215,19 +215,19 @@ msgstr ""
 msgid "Auto save"
 msgstr ""
 
-#. Resource IDs: (60500)
+#. Resource IDs: (60501)
 msgid "Auto-save on close"
 msgstr ""
 
-#. Resource IDs: (60502)
+#. Resource IDs: (60503)
 msgid "Auto-saves modified files"
 msgstr ""
 
-#. Resource IDs: (60503)
+#. Resource IDs: (60504)
 msgid "Auto-saves modified files when the session closes and restores the modified state on load"
 msgstr ""
 
-#. Resource IDs: (60647)
+#. Resource IDs: (60648)
 msgid "Autocomplete"
 msgstr ""
 
@@ -239,11 +239,11 @@ msgstr ""
 msgid "Available plugins"
 msgstr ""
 
-#. Resource IDs: (60373)
+#. Resource IDs: (60374)
 msgid "BC"
 msgstr ""
 
-#. Resource IDs: (60378)
+#. Resource IDs: (60379)
 msgid "BN"
 msgstr ""
 
@@ -251,11 +251,11 @@ msgstr ""
 msgid "BOWPAD"
 msgstr ""
 
-#. Resource IDs: (60383)
+#. Resource IDs: (60384)
 msgid "BP"
 msgstr ""
 
-#. Resource IDs: (60368)
+#. Resource IDs: (60369)
 msgid "BT"
 msgstr ""
 
@@ -263,11 +263,11 @@ msgstr ""
 msgid "Bold"
 msgstr ""
 
-#. Resource IDs: (60367)
+#. Resource IDs: (60368)
 msgid "Bookmark"
 msgstr ""
 
-#. Resource IDs: (60363, 60365)
+#. Resource IDs: (60364, 60366)
 msgid "Bookmarks"
 msgstr ""
 
@@ -291,11 +291,11 @@ msgstr ""
 msgid "C/C++ symbol lookup"
 msgstr ""
 
-#. Resource IDs: (60074, 60648)
+#. Resource IDs: (60074, 60649)
 msgid "CA"
 msgstr ""
 
-#. Resource IDs: (60225)
+#. Resource IDs: (60226)
 msgid "CC"
 msgstr ""
 
@@ -311,7 +311,7 @@ msgstr ""
 msgid "CT"
 msgstr ""
 
-#. Resource IDs: (60231)
+#. Resource IDs: (60232)
 msgid "CU"
 msgstr ""
 
@@ -339,11 +339,11 @@ msgstr ""
 msgid "Cancel\nThe unsaved modifications will be kept."
 msgstr ""
 
-#. Resource IDs: (247, 60203)
+#. Resource IDs: (247, 60204)
 msgid "Capture Regex"
 msgstr ""
 
-#. Resource IDs: (60205)
+#. Resource IDs: (60206)
 msgid "Capture regular expressions"
 msgstr ""
 
@@ -351,7 +351,7 @@ msgstr ""
 msgid "Case insensitive"
 msgstr ""
 
-#. Resource IDs: (60236)
+#. Resource IDs: (60237)
 msgid "Change Case"
 msgstr ""
 
@@ -363,7 +363,7 @@ msgstr ""
 msgid "Check for Updates"
 msgstr ""
 
-#. Resource IDs: (60635)
+#. Resource IDs: (60636)
 msgid "Check for errors only in comments, strings and text"
 msgstr ""
 
@@ -371,7 +371,7 @@ msgstr ""
 msgid "Check for updates"
 msgstr ""
 
-#. Resource IDs: (60629)
+#. Resource IDs: (60630)
 msgid "Check spelling"
 msgstr ""
 
@@ -387,11 +387,11 @@ msgstr ""
 msgid "Clear All"
 msgstr ""
 
-#. Resource IDs: (60372, 60374)
+#. Resource IDs: (60373, 60375)
 msgid "Clear Bookmarks"
 msgstr ""
 
-#. Resource IDs: (60672)
+#. Resource IDs: (60673)
 msgid "Clear all styles"
 msgstr ""
 
@@ -407,7 +407,7 @@ msgstr ""
 msgid "Close All Tabs"
 msgstr ""
 
-#. Resource IDs: (60512)
+#. Resource IDs: (60513)
 msgid "Close All Tabs Except This One"
 msgstr ""
 
@@ -419,7 +419,7 @@ msgstr ""
 msgid "Close all"
 msgstr ""
 
-#. Resource IDs: (60511)
+#. Resource IDs: (60512)
 msgid "Close all but this"
 msgstr ""
 
@@ -435,11 +435,11 @@ msgstr ""
 msgid "Closes all open files"
 msgstr ""
 
-#. Resource IDs: (60513)
+#. Resource IDs: (60514)
 msgid "Closes all open files except the current one"
 msgstr ""
 
-#. Resource IDs: (60411)
+#. Resource IDs: (60412)
 msgid "Cmd"
 msgstr ""
 
@@ -447,7 +447,7 @@ msgstr ""
 msgid "Code"
 msgstr ""
 
-#. Resource IDs: (60708)
+#. Resource IDs: (60709)
 msgid "Code Review"
 msgstr ""
 
@@ -471,47 +471,47 @@ msgstr ""
 msgid "Command Name:"
 msgstr ""
 
-#. Resource IDs: (60224, 60226)
+#. Resource IDs: (60225, 60227)
 msgid "Comment"
 msgstr ""
 
-#. Resource IDs: (60227)
+#. Resource IDs: (60228)
 msgid "Comments the selected text"
 msgstr ""
 
-#. Resource IDs: (60694)
+#. Resource IDs: (60695)
 msgid "Compare the current editor buffer with HEAD"
 msgstr ""
 
-#. Resource IDs: (60652, 60653)
+#. Resource IDs: (60653, 60654)
 msgid "Configure Code Snippets"
 msgstr ""
 
-#. Resource IDs: (60536)
+#. Resource IDs: (60537)
 msgid "Configure Keyboard Shortcuts"
 msgstr ""
 
-#. Resource IDs: (154, 60560)
+#. Resource IDs: (154, 60561)
 msgid "Configure Plugins"
 msgstr ""
 
-#. Resource IDs: (60535)
+#. Resource IDs: (60536)
 msgid "Configure Shortcuts"
 msgstr ""
 
-#. Resource IDs: (60214, 60216)
+#. Resource IDs: (60215, 60217)
 msgid "Configure Styles"
 msgstr ""
 
-#. Resource IDs: (60217)
+#. Resource IDs: (60218)
 msgid "Configure colors, fonts, styles and sizes"
 msgstr ""
 
-#. Resource IDs: (60486, 60487)
+#. Resource IDs: (60487, 60488)
 msgid "Configure custom commands"
 msgstr ""
 
-#. Resource IDs: (60559)
+#. Resource IDs: (60560)
 msgid "Configure plugins"
 msgstr ""
 
@@ -519,11 +519,11 @@ msgstr ""
 msgid "Convert to"
 msgstr ""
 
-#. Resource IDs: (60354)
+#. Resource IDs: (60355)
 msgid "Converts all spaces in the document to tabs"
 msgstr ""
 
-#. Resource IDs: (60349)
+#. Resource IDs: (60350)
 msgid "Converts all tabs in the document to spaces"
 msgstr ""
 
@@ -531,23 +531,23 @@ msgstr ""
 msgid "Converts the file to the specified encoding"
 msgstr ""
 
-#. Resource IDs: (60241)
+#. Resource IDs: (60242)
 msgid "Converts the selection to UPPERcase"
 msgstr ""
 
-#. Resource IDs: (60246)
+#. Resource IDs: (60247)
 msgid "Converts the selection to lowercase"
 msgstr ""
 
-#. Resource IDs: (60521)
+#. Resource IDs: (60522)
 msgid "Copies the name of the current file to the clipboard"
 msgstr ""
 
-#. Resource IDs: (60517)
+#. Resource IDs: (60518)
 msgid "Copies the path of the current file to the clipboard"
 msgstr ""
 
-#. Resource IDs: (60525)
+#. Resource IDs: (60526)
 msgid "Copies the path of the directory of the current file to the clipboard"
 msgstr ""
 
@@ -555,15 +555,15 @@ msgstr ""
 msgid "Copy"
 msgstr ""
 
-#. Resource IDs: (60523, 60524)
+#. Resource IDs: (60524, 60525)
 msgid "Copy Directory"
 msgstr ""
 
-#. Resource IDs: (60519, 60520)
+#. Resource IDs: (60520, 60521)
 msgid "Copy Name"
 msgstr ""
 
-#. Resource IDs: (60515, 60516)
+#. Resource IDs: (60516, 60517)
 msgid "Copy Path"
 msgstr ""
 
@@ -575,7 +575,7 @@ msgstr ""
 msgid "Copy the file\nThe copy is opened in another tab."
 msgstr ""
 
-#. Resource IDs: (60631)
+#. Resource IDs: (60632)
 msgid "Correct spelling mistakes"
 msgstr ""
 
@@ -583,7 +583,7 @@ msgstr ""
 msgid "Corrections"
 msgstr ""
 
-#. Resource IDs: (60678)
+#. Resource IDs: (60679)
 msgid "Corresponding File"
 msgstr ""
 
@@ -616,7 +616,7 @@ msgstr ""
 msgid "Create\nAn empty file is created."
 msgstr ""
 
-#. Resource IDs: (60555)
+#. Resource IDs: (60556)
 msgid "Creates a copy of the current tab"
 msgstr ""
 
@@ -633,43 +633,43 @@ msgstr ""
 msgid "Custom Command %d"
 msgstr ""
 
-#. Resource IDs: (1049, 60456)
+#. Resource IDs: (1049, 60457)
 msgid "Custom Command 0"
 msgstr ""
 
-#. Resource IDs: (1050, 60459)
+#. Resource IDs: (1050, 60460)
 msgid "Custom Command 1"
 msgstr ""
 
-#. Resource IDs: (1051, 60462)
+#. Resource IDs: (1051, 60463)
 msgid "Custom Command 2"
 msgstr ""
 
-#. Resource IDs: (1052, 60465)
+#. Resource IDs: (1052, 60466)
 msgid "Custom Command 3"
 msgstr ""
 
-#. Resource IDs: (1053, 60468)
+#. Resource IDs: (1053, 60469)
 msgid "Custom Command 4"
 msgstr ""
 
-#. Resource IDs: (1054, 60471)
+#. Resource IDs: (1054, 60472)
 msgid "Custom Command 5"
 msgstr ""
 
-#. Resource IDs: (1055, 60474)
+#. Resource IDs: (1055, 60475)
 msgid "Custom Command 6"
 msgstr ""
 
-#. Resource IDs: (1056, 60477)
+#. Resource IDs: (1056, 60478)
 msgid "Custom Command 7"
 msgstr ""
 
-#. Resource IDs: (1057, 60480)
+#. Resource IDs: (1057, 60481)
 msgid "Custom Command 8"
 msgstr ""
 
-#. Resource IDs: (1058, 60483)
+#. Resource IDs: (1058, 60484)
 msgid "Custom Command 9"
 msgstr ""
 
@@ -685,19 +685,19 @@ msgstr ""
 msgid "Cut the current selection to the clipboard. Hold down the shift key to cut the text formatted."
 msgstr ""
 
-#. Resource IDs: (60266)
+#. Resource IDs: (60267)
 msgid "DD"
 msgstr ""
 
-#. Resource IDs: (60209)
+#. Resource IDs: (60210)
 msgid "DEL"
 msgstr ""
 
-#. Resource IDs: (60398)
+#. Resource IDs: (60399)
 msgid "Dark"
 msgstr ""
 
-#. Resource IDs: (60400)
+#. Resource IDs: (60401)
 msgid "Dark Theme"
 msgstr ""
 
@@ -705,11 +705,11 @@ msgstr ""
 msgid "Defaults for new files"
 msgstr ""
 
-#. Resource IDs: (1129, 60208)
+#. Resource IDs: (1129, 60209)
 msgid "Delete"
 msgstr ""
 
-#. Resource IDs: (60549, 60550)
+#. Resource IDs: (60550, 60551)
 msgid "Delete File"
 msgstr ""
 
@@ -721,7 +721,7 @@ msgstr ""
 msgid "Delete\nThe file will be removed."
 msgstr ""
 
-#. Resource IDs: (60551)
+#. Resource IDs: (60552)
 msgid "Deletes the file of the current tab"
 msgstr ""
 
@@ -729,7 +729,7 @@ msgstr ""
 msgid "Descending (Z-A)"
 msgstr ""
 
-#. Resource IDs: (60261)
+#. Resource IDs: (60262)
 msgid "Determines whether a tab is inserted or spaces when the tab key is pressed."
 msgstr ""
 
@@ -792,11 +792,11 @@ msgstr ""
 msgid "Draws a frame around the current line"
 msgstr ""
 
-#. Resource IDs: (60265, 60267)
+#. Resource IDs: (60266, 60268)
 msgid "Duplicate Line"
 msgstr ""
 
-#. Resource IDs: (60268)
+#. Resource IDs: (60269)
 msgid "Duplicates the current line"
 msgstr ""
 
@@ -816,7 +816,7 @@ msgstr ""
 msgid "EOL"
 msgstr ""
 
-#. Resource IDs: (60298)
+#. Resource IDs: (60299)
 msgid "ES"
 msgstr ""
 
@@ -824,19 +824,19 @@ msgstr ""
 msgid "Edit"
 msgstr ""
 
-#. Resource IDs: (60297)
+#. Resource IDs: (60298)
 msgid "Edit Selection"
 msgstr ""
 
-#. Resource IDs: (60300)
+#. Resource IDs: (60301)
 msgid "Edit all occurrences of the current selection at once"
 msgstr ""
 
-#. Resource IDs: (60660)
+#. Resource IDs: (60661)
 msgid "Edit at end"
 msgstr ""
 
-#. Resource IDs: (60662)
+#. Resource IDs: (60663)
 msgid "Edit at end of selected lines"
 msgstr ""
 
@@ -844,7 +844,7 @@ msgstr ""
 msgid "Elevated"
 msgstr ""
 
-#. Resource IDs: (60543)
+#. Resource IDs: (60544)
 msgid "Enable to automatically add a closing brace when an opening brace is entered"
 msgstr ""
 
@@ -852,7 +852,7 @@ msgstr ""
 msgid "Enables hardware acceleration for drawing"
 msgstr ""
 
-#. Resource IDs: (60623)
+#. Resource IDs: (60624)
 msgid "Enables/Disables the spell checker"
 msgstr ""
 
@@ -877,7 +877,7 @@ msgstr ""
 msgid "Extension"
 msgstr ""
 
-#. Resource IDs: (60008, 60026, 60184, 60204)
+#. Resource IDs: (60008, 60026, 60185, 60205)
 msgid "F"
 msgstr ""
 
@@ -889,11 +889,11 @@ msgstr ""
 msgid "F&older to search:"
 msgstr ""
 
-#. Resource IDs: (60189, 60506)
+#. Resource IDs: (60190, 60507)
 msgid "FN"
 msgstr ""
 
-#. Resource IDs: (60194)
+#. Resource IDs: (60195)
 msgid "FP"
 msgstr ""
 
@@ -901,7 +901,7 @@ msgstr ""
 msgid "FR"
 msgstr ""
 
-#. Resource IDs: (60199)
+#. Resource IDs: (60200)
 msgid "FSN"
 msgstr ""
 
@@ -935,7 +935,7 @@ msgstr ""
 msgid "File"
 msgstr ""
 
-#. Resource IDs: (60705)
+#. Resource IDs: (60706)
 msgid "File Dependencies"
 msgstr ""
 
@@ -989,7 +989,7 @@ msgstr ""
 msgid "Find"
 msgstr ""
 
-#. Resource IDs: (60185)
+#. Resource IDs: (60186)
 msgid "Find && Replace"
 msgstr ""
 
@@ -1005,7 +1005,11 @@ msgstr ""
 msgid "Find All In All &Tabs"
 msgstr ""
 
-#. Resource IDs: (60702)
+#. Resource IDs: (60181)
+msgid "Find All in Folder"
+msgstr ""
+
+#. Resource IDs: (60703)
 msgid "Find C/C++ References"
 msgstr ""
 
@@ -1017,15 +1021,15 @@ msgstr ""
 msgid "Find Files"
 msgstr ""
 
-#. Resource IDs: (60188, 60190)
+#. Resource IDs: (60189, 60191)
 msgid "Find Next"
 msgstr ""
 
-#. Resource IDs: (60198, 60200)
+#. Resource IDs: (60199, 60201)
 msgid "Find Next Selected"
 msgstr ""
 
-#. Resource IDs: (60193, 60195)
+#. Resource IDs: (60194, 60196)
 msgid "Find Previous"
 msgstr ""
 
@@ -1045,7 +1049,7 @@ msgstr ""
 msgid "Find previous."
 msgstr ""
 
-#. Resource IDs: (60181, 60183)
+#. Resource IDs: (60182, 60184)
 msgid "Find/Replace"
 msgstr ""
 
@@ -1062,15 +1066,15 @@ msgstr ""
 msgid "Folder required for second file."
 msgstr ""
 
-#. Resource IDs: (60575)
+#. Resource IDs: (60576)
 msgid "Folding"
 msgstr ""
 
-#. Resource IDs: (60583, 60584)
+#. Resource IDs: (60584, 60585)
 msgid "Folding Off"
 msgstr ""
 
-#. Resource IDs: (60580, 60581)
+#. Resource IDs: (60581, 60582)
 msgid "Folding On"
 msgstr ""
 
@@ -1078,11 +1082,11 @@ msgstr ""
 msgid "Follow Tab"
 msgstr ""
 
-#. Resource IDs: (60539, 65535)
+#. Resource IDs: (60540, 65535)
 msgid "Font"
 msgstr ""
 
-#. Resource IDs: (60690)
+#. Resource IDs: (60691)
 msgid "Font smoothing"
 msgstr ""
 
@@ -1100,35 +1104,35 @@ msgstr ""
 msgid "Frame for current line"
 msgstr ""
 
-#. Resource IDs: (1010, 60505, 60507)
+#. Resource IDs: (1010, 60506, 60508)
 msgid "Functions"
 msgstr ""
 
-#. Resource IDs: (60326)
+#. Resource IDs: (60327)
 msgid "GL"
 msgstr ""
 
-#. Resource IDs: (60331)
+#. Resource IDs: (60332)
 msgid "GS"
 msgstr ""
 
-#. Resource IDs: (60206)
+#. Resource IDs: (60207)
 msgid "Get captures of a regular expression from the current tab"
 msgstr ""
 
-#. Resource IDs: (60692)
+#. Resource IDs: (60693)
 msgid "Git"
 msgstr ""
 
-#. Resource IDs: (145, 60325, 60327)
+#. Resource IDs: (145, 60326, 60328)
 msgid "Go to line"
 msgstr ""
 
-#. Resource IDs: (60330, 60332)
+#. Resource IDs: (60331, 60333)
 msgid "Go to symbol"
 msgstr ""
 
-#. Resource IDs: (60361)
+#. Resource IDs: (60362)
 msgid "Goto"
 msgstr ""
 
@@ -1172,15 +1176,15 @@ msgstr ""
 msgid "Import\nThe lexer file is imported. Restart RevPad to use the new lexer."
 msgstr ""
 
-#. Resource IDs: (60637, 60638)
+#. Resource IDs: (60638, 60639)
 msgid "Include uppercase"
 msgstr ""
 
-#. Resource IDs: (60639)
+#. Resource IDs: (60640)
 msgid "Include words that are all CAPS or have uppercase letters in the middle"
 msgstr ""
 
-#. Resource IDs: (60577, 60578, 60579)
+#. Resource IDs: (60578, 60579, 60580)
 msgid "Init Folding Margin"
 msgstr ""
 
@@ -1209,15 +1213,15 @@ msgstr ""
 msgid "Italic"
 msgstr ""
 
-#. Resource IDs: (60277)
+#. Resource IDs: (60278)
 msgid "JL"
 msgstr ""
 
-#. Resource IDs: (60276, 60278)
+#. Resource IDs: (60277, 60279)
 msgid "Join Lines"
 msgstr ""
 
-#. Resource IDs: (60279)
+#. Resource IDs: (60280)
 msgid "Join selected lines to one long line"
 msgstr ""
 
@@ -1229,7 +1233,7 @@ msgstr ""
 msgid "LA"
 msgstr ""
 
-#. Resource IDs: (60288)
+#. Resource IDs: (60289)
 msgid "LD"
 msgstr ""
 
@@ -1241,19 +1245,19 @@ msgstr ""
 msgid "LF"
 msgstr ""
 
-#. Resource IDs: (60664)
+#. Resource IDs: (60665)
 msgid "LR"
 msgstr ""
 
-#. Resource IDs: (60271, 60407, 60491)
+#. Resource IDs: (60272, 60408, 60492)
 msgid "LS"
 msgstr ""
 
-#. Resource IDs: (60283)
+#. Resource IDs: (60284)
 msgid "LU"
 msgstr ""
 
-#. Resource IDs: (60406, 60625)
+#. Resource IDs: (60407, 60626)
 msgid "Language"
 msgstr ""
 
@@ -1278,11 +1282,11 @@ msgstr ""
 msgid "Lexer"
 msgstr ""
 
-#. Resource IDs: (60394)
+#. Resource IDs: (60395)
 msgid "Light"
 msgstr ""
 
-#. Resource IDs: (60396)
+#. Resource IDs: (60397)
 msgid "Light Theme"
 msgstr ""
 
@@ -1313,7 +1317,7 @@ msgstr ""
 msgid "Line endings: %s"
 msgstr ""
 
-#. Resource IDs: (60263)
+#. Resource IDs: (60264)
 msgid "Line handling"
 msgstr ""
 
@@ -1339,19 +1343,19 @@ msgstr ""
 msgid "Load as"
 msgstr ""
 
-#. Resource IDs: (60492)
+#. Resource IDs: (60493)
 msgid "Load last session"
 msgstr ""
 
-#. Resource IDs: (60497)
+#. Resource IDs: (60498)
 msgid "Load last session on start"
 msgstr ""
 
-#. Resource IDs: (60490)
+#. Resource IDs: (60491)
 msgid "Load session"
 msgstr ""
 
-#. Resource IDs: (60495)
+#. Resource IDs: (60496)
 msgid "Load session on start"
 msgstr ""
 
@@ -1363,15 +1367,15 @@ msgstr ""
 msgid "Loading session..."
 msgstr ""
 
-#. Resource IDs: (60498)
+#. Resource IDs: (60499)
 msgid "Loads all files automatically that were open the last time RevPad got closed"
 msgstr ""
 
-#. Resource IDs: (60493)
+#. Resource IDs: (60494)
 msgid "Loads all files that were open the last time RevPad got closed"
 msgstr ""
 
-#. Resource IDs: (60243, 60245)
+#. Resource IDs: (60244, 60246)
 msgid "Lowercase"
 msgstr ""
 
@@ -1387,11 +1391,11 @@ msgstr ""
 msgid "MAC (CR)"
 msgstr ""
 
-#. Resource IDs: (60244, 60249)
+#. Resource IDs: (60245, 60250)
 msgid "ML"
 msgstr ""
 
-#. Resource IDs: (60239)
+#. Resource IDs: (60240)
 msgid "MU"
 msgstr ""
 
@@ -1411,27 +1415,27 @@ msgstr ""
 msgid "Match &case"
 msgstr ""
 
-#. Resource IDs: (60387)
+#. Resource IDs: (60388)
 msgid "Misc"
 msgstr ""
 
-#. Resource IDs: (60287)
+#. Resource IDs: (60288)
 msgid "Move down"
 msgstr ""
 
-#. Resource IDs: (60289)
+#. Resource IDs: (60290)
 msgid "Move line down"
 msgstr ""
 
-#. Resource IDs: (60284)
+#. Resource IDs: (60285)
 msgid "Move line up"
 msgstr ""
 
-#. Resource IDs: (60380)
+#. Resource IDs: (60381)
 msgid "Move the caret to the next bookmark"
 msgstr ""
 
-#. Resource IDs: (60385)
+#. Resource IDs: (60386)
 msgid "Move the caret to the previous bookmark"
 msgstr ""
 
@@ -1439,7 +1443,7 @@ msgstr ""
 msgid "Move the file\nThe file tab is updated to the new path."
 msgstr ""
 
-#. Resource IDs: (60282)
+#. Resource IDs: (60283)
 msgid "Move up"
 msgstr ""
 
@@ -1447,31 +1451,31 @@ msgstr ""
 msgid "Move/Copy File"
 msgstr ""
 
-#. Resource IDs: (60328)
+#. Resource IDs: (60329)
 msgid "Moves the cursor to the specified line"
 msgstr ""
 
-#. Resource IDs: (60333)
+#. Resource IDs: (60334)
 msgid "Moves the cursor to the specified symbol"
 msgstr ""
 
-#. Resource IDs: (60290)
+#. Resource IDs: (60291)
 msgid "Moves the selected lines downwards"
 msgstr ""
 
-#. Resource IDs: (60285)
+#. Resource IDs: (60286)
 msgid "Moves the selected lines upwards"
 msgstr ""
 
-#. Resource IDs: (60191)
+#. Resource IDs: (60192)
 msgid "Moves to the next match of the last search"
 msgstr ""
 
-#. Resource IDs: (60196)
+#. Resource IDs: (60197)
 msgid "Moves to the previous match of the last search"
 msgstr ""
 
-#. Resource IDs: (60299, 60661)
+#. Resource IDs: (60300, 60662)
 msgid "Multi-Edit"
 msgstr ""
 
@@ -1493,7 +1497,7 @@ msgstr ""
 msgid "New %d"
 msgstr ""
 
-#. Resource IDs: (60553, 60554)
+#. Resource IDs: (60554, 60555)
 msgid "New Copy"
 msgstr ""
 
@@ -1505,15 +1509,15 @@ msgstr ""
 msgid "New Document"
 msgstr ""
 
-#. Resource IDs: (60176, 60178, 60377)
+#. Resource IDs: (60176, 60178, 60378)
 msgid "Next"
 msgstr ""
 
-#. Resource IDs: (60379)
+#. Resource IDs: (60380)
 msgid "Next Bookmark"
 msgstr ""
 
-#. Resource IDs: (60695)
+#. Resource IDs: (60696)
 msgid "Next Git Change"
 msgstr ""
 
@@ -1569,7 +1573,7 @@ msgstr ""
 msgid "Online Languages"
 msgstr ""
 
-#. Resource IDs: (60633, 60634)
+#. Resource IDs: (60634, 60635)
 msgid "Only comments"
 msgstr ""
 
@@ -1578,19 +1582,19 @@ msgstr ""
 msgid "Open %llu files in the editor?\n\nDrop the folder on the workspace pane to browse it without opening any files."
 msgstr ""
 
-#. Resource IDs: (60444, 60445)
+#. Resource IDs: (60445, 60446)
 msgid "Open Console"
 msgstr ""
 
-#. Resource IDs: (60440, 60441, 60527, 60528)
+#. Resource IDs: (60441, 60442, 60528, 60529)
 msgid "Open Explorer"
 msgstr ""
 
-#. Resource IDs: (60545)
+#. Resource IDs: (60546)
 msgid "Open File"
 msgstr ""
 
-#. Resource IDs: (60546)
+#. Resource IDs: (60547)
 msgid "Open File under cursor"
 msgstr ""
 
@@ -1598,11 +1602,11 @@ msgstr ""
 msgid "Open Files"
 msgstr ""
 
-#. Resource IDs: (4001, 60027, 60697)
+#. Resource IDs: (4001, 60027, 60698)
 msgid "Open Recent"
 msgstr ""
 
-#. Resource IDs: (60679)
+#. Resource IDs: (60680)
 msgid "Open corresponding File"
 msgstr ""
 
@@ -1633,31 +1637,31 @@ msgstr ""
 msgid "Opens one or more files"
 msgstr ""
 
-#. Resource IDs: (60446)
+#. Resource IDs: (60447)
 msgid "Opens the Console at the current file location"
 msgstr ""
 
-#. Resource IDs: (60442)
+#. Resource IDs: (60443)
 msgid "Opens the Windows Explorer at the current file location"
 msgstr ""
 
-#. Resource IDs: (60529)
+#. Resource IDs: (60530)
 msgid "Opens the Windows Explorer at the current file path"
 msgstr ""
 
-#. Resource IDs: (60537)
+#. Resource IDs: (60538)
 msgid "Opens the config file to configure keyboard shortcuts for any command in RevPad"
 msgstr ""
 
-#. Resource IDs: (60680)
+#. Resource IDs: (60681)
 msgid "Opens the corresponding file to the file in the current tab.\n(h/cpp, aspx/cs/vb)"
 msgstr ""
 
-#. Resource IDs: (60547)
+#. Resource IDs: (60548)
 msgid "Opens the file/path that's at the cursor position"
 msgstr ""
 
-#. Resource IDs: (60318)
+#. Resource IDs: (60319)
 msgid "Opens the printer setup dialog"
 msgstr ""
 
@@ -1665,7 +1669,7 @@ msgstr ""
 msgid "Other"
 msgstr ""
 
-#. Resource IDs: (60335)
+#. Resource IDs: (60336)
 msgid "Other operations"
 msgstr ""
 
@@ -1673,11 +1677,11 @@ msgstr ""
 msgid "Overtype"
 msgstr ""
 
-#. Resource IDs: (60303, 60306, 60309)
+#. Resource IDs: (60304, 60307, 60310)
 msgid "P"
 msgstr ""
 
-#. Resource IDs: (60316)
+#. Resource IDs: (60317)
 msgid "PP"
 msgstr ""
 
@@ -1685,11 +1689,11 @@ msgstr ""
 msgid "PREV"
 msgstr ""
 
-#. Resource IDs: (60321)
+#. Resource IDs: (60322)
 msgid "PS"
 msgstr ""
 
-#. Resource IDs: (60320)
+#. Resource IDs: (60321)
 msgid "Page Setup"
 msgstr ""
 
@@ -1701,7 +1705,7 @@ msgstr ""
 msgid "Path"
 msgstr ""
 
-#. Resource IDs: (60703)
+#. Resource IDs: (60704)
 msgid "Peek C/C++ Definition"
 msgstr ""
 
@@ -1721,11 +1725,11 @@ msgstr ""
 msgid "Plugin Name"
 msgstr ""
 
-#. Resource IDs: (60564)
+#. Resource IDs: (60565)
 msgid "Plugin commands"
 msgstr ""
 
-#. Resource IDs: (60557, 60563)
+#. Resource IDs: (60558, 60564)
 msgid "Plugins"
 msgstr ""
 
@@ -1733,31 +1737,31 @@ msgstr ""
 msgid "Prevents editing the file"
 msgstr ""
 
-#. Resource IDs: (60171, 60173, 60382)
+#. Resource IDs: (60171, 60173, 60383)
 msgid "Previous"
 msgstr ""
 
-#. Resource IDs: (60384)
+#. Resource IDs: (60385)
 msgid "Previous Bookmark"
 msgstr ""
 
-#. Resource IDs: (60696)
+#. Resource IDs: (60697)
 msgid "Previous Git Change"
 msgstr ""
 
-#. Resource IDs: (60302, 60305, 60308, 60311)
+#. Resource IDs: (60303, 60306, 60309, 60312)
 msgid "Print"
 msgstr ""
 
-#. Resource IDs: (60322)
+#. Resource IDs: (60323)
 msgid "Print Page Setup"
 msgstr ""
 
-#. Resource IDs: (60312)
+#. Resource IDs: (60313)
 msgid "Print now"
 msgstr ""
 
-#. Resource IDs: (60315, 60317)
+#. Resource IDs: (60316, 60318)
 msgid "Print setup"
 msgstr ""
 
@@ -1765,11 +1769,11 @@ msgstr ""
 msgid "R&eplace with:"
 msgstr ""
 
-#. Resource IDs: (60357)
+#. Resource IDs: (60358)
 msgid "RELOAD"
 msgstr ""
 
-#. Resource IDs: (60698)
+#. Resource IDs: (60699)
 msgid "RF"
 msgstr ""
 
@@ -1805,15 +1809,15 @@ msgstr ""
 msgid "Regex mode"
 msgstr ""
 
-#. Resource IDs: (60683, 60684)
+#. Resource IDs: (60684, 60685)
 msgid "Register Win11 Context Menu"
 msgstr ""
 
-#. Resource IDs: (60685)
+#. Resource IDs: (60686)
 msgid "Registers RevPad in the Windows 11 context menu"
 msgstr ""
 
-#. Resource IDs: (60358)
+#. Resource IDs: (60359)
 msgid "Reload"
 msgstr ""
 
@@ -1825,7 +1829,7 @@ msgstr ""
 msgid "Reload document\nThe unsaved modifications are lost."
 msgstr ""
 
-#. Resource IDs: (60359)
+#. Resource IDs: (60360)
 msgid "Reload the file from disk"
 msgstr ""
 
@@ -1833,19 +1837,19 @@ msgstr ""
 msgid "Reload\nThe unsaved modifications will be lost!"
 msgstr ""
 
-#. Resource IDs: (60666)
+#. Resource IDs: (60667)
 msgid "Remove all empty lines or lines with only whitespace"
 msgstr ""
 
-#. Resource IDs: (60663, 60665)
+#. Resource IDs: (60664, 60666)
 msgid "Remove empty lines"
 msgstr ""
 
-#. Resource IDs: (60375)
+#. Resource IDs: (60376)
 msgid "Removes all bookmarks from the current file"
 msgstr ""
 
-#. Resource IDs: (60343)
+#. Resource IDs: (60344)
 msgid "Removes whitespaces at the end of lines"
 msgstr ""
 
@@ -1873,19 +1877,19 @@ msgstr ""
 msgid "RevPad Text Editor"
 msgstr ""
 
-#. Resource IDs: (60704, 65535)
+#. Resource IDs: (60705, 65535)
 msgid "Review"
 msgstr ""
 
-#. Resource IDs: (60709)
+#. Resource IDs: (60710)
 msgid "Review workspace C/C++ code for duplicate functions, magic numbers, and Cppcheck findings"
 msgstr ""
 
-#. Resource IDs: (60219, 60221)
+#. Resource IDs: (60220, 60222)
 msgid "Right margin"
 msgstr ""
 
-#. Resource IDs: (60413)
+#. Resource IDs: (60414)
 msgid "Run"
 msgstr ""
 
@@ -1893,7 +1897,7 @@ msgstr ""
 msgid "Run as Administrator"
 msgstr ""
 
-#. Resource IDs: (60414)
+#. Resource IDs: (60415)
 msgid "Runs various commands"
 msgstr ""
 
@@ -1901,23 +1905,23 @@ msgstr ""
 msgid "S"
 msgstr ""
 
-#. Resource IDs: (60212)
+#. Resource IDs: (60213)
 msgid "SA"
 msgstr ""
 
-#. Resource IDs: (60496)
+#. Resource IDs: (60497)
 msgid "SAL"
 msgstr ""
 
-#. Resource IDs: (60501)
+#. Resource IDs: (60502)
 msgid "SAS"
 msgstr ""
 
-#. Resource IDs: (60293)
+#. Resource IDs: (60294)
 msgid "SL"
 msgstr ""
 
-#. Resource IDs: (60215, 60352)
+#. Resource IDs: (60216, 60353)
 msgid "ST"
 msgstr ""
 
@@ -1969,7 +1973,7 @@ msgstr ""
 msgid "Scrollbar style"
 msgstr ""
 
-#. Resource IDs: (60186)
+#. Resource IDs: (60187)
 msgid "Search and/or replace text in documents/tabs"
 msgstr ""
 
@@ -1981,7 +1985,7 @@ msgstr ""
 msgid "Search text not found!"
 msgstr ""
 
-#. Resource IDs: (60201)
+#. Resource IDs: (60202)
 msgid "Searches for the next match of the selected text"
 msgstr ""
 
@@ -1995,15 +1999,15 @@ msgstr ""
 msgid "Sel: %%c%06X%s%%r chars | %%c%06X%s%%r lines | %%c%06X%s%%r matches."
 msgstr ""
 
-#. Resource IDs: (60408)
+#. Resource IDs: (60409)
 msgid "Select Language"
 msgstr ""
 
-#. Resource IDs: (60211)
+#. Resource IDs: (60212)
 msgid "Select all"
 msgstr ""
 
-#. Resource IDs: (60409)
+#. Resource IDs: (60410)
 msgid "Select the language for RevPad"
 msgstr ""
 
@@ -2012,27 +2016,27 @@ msgstr ""
 msgid "Selection: %%c%06X%s%%r chars | %%c%06X%s%%r lines | %%c%06X%s%%r matches."
 msgstr ""
 
-#. Resource IDs: (60392)
+#. Resource IDs: (60393)
 msgid "Selects the UI theme"
 msgstr ""
 
-#. Resource IDs: (60405)
+#. Resource IDs: (60406)
 msgid "Selects the UI theme according to the system setting"
 msgstr ""
 
-#. Resource IDs: (60401)
+#. Resource IDs: (60402)
 msgid "Selects the dark UI theme"
 msgstr ""
 
-#. Resource IDs: (60627)
+#. Resource IDs: (60628)
 msgid "Selects the language for the spell checker"
 msgstr ""
 
-#. Resource IDs: (60397)
+#. Resource IDs: (60398)
 msgid "Selects the light UI theme"
 msgstr ""
 
-#. Resource IDs: (60313)
+#. Resource IDs: (60314)
 msgid "Sends the document to the default printer"
 msgstr ""
 
@@ -2064,15 +2068,15 @@ msgstr ""
 msgid "Set the default encoding (e.g. ANSI, UTF-8, ...) and end-of-line style for new files"
 msgstr ""
 
-#. Resource IDs: (60256)
+#. Resource IDs: (60257)
 msgid "Set the number of columns for one tabulator."
 msgstr ""
 
-#. Resource IDs: (60323)
+#. Resource IDs: (60324)
 msgid "Set up print margins, page size, page orientation"
 msgstr ""
 
-#. Resource IDs: (60222)
+#. Resource IDs: (60223)
 msgid "Sets the column at which the vertical edge is shown, indicating the right margin. Set to 0 to hide it."
 msgstr ""
 
@@ -2084,11 +2088,11 @@ msgstr ""
 msgid "Show &unresolved includes"
 msgstr ""
 
-#. Resource IDs: (60693)
+#. Resource IDs: (60694)
 msgid "Show Git Changes"
 msgstr ""
 
-#. Resource IDs: (60531, 60532)
+#. Resource IDs: (60532, 60533)
 msgid "Show Properties"
 msgstr ""
 
@@ -2096,11 +2100,11 @@ msgstr ""
 msgid "Show Whitespaces"
 msgstr ""
 
-#. Resource IDs: (60682)
+#. Resource IDs: (60683)
 msgid "Show clipboard history"
 msgstr ""
 
-#. Resource IDs: (60706)
+#. Resource IDs: (60707)
 msgid "Show incoming and outgoing C/C++ includes (F8)"
 msgstr ""
 
@@ -2112,15 +2116,15 @@ msgstr ""
 msgid "Show the file tree"
 msgstr ""
 
-#. Resource IDs: (60488)
+#. Resource IDs: (60489)
 msgid "Shows a dialog to configure custom commands"
 msgstr ""
 
-#. Resource IDs: (60561)
+#. Resource IDs: (60562)
 msgid "Shows a dialog to configure the installed plugins and install new plugins"
 msgstr ""
 
-#. Resource IDs: (60508)
+#. Resource IDs: (60509)
 msgid "Shows a list of functions/methods in the file to jump to"
 msgstr ""
 
@@ -2128,15 +2132,15 @@ msgstr ""
 msgid "Shows or hides the file tree"
 msgstr ""
 
-#. Resource IDs: (60533)
+#. Resource IDs: (60534)
 msgid "Shows the Windows Explorer file properties dialog for the current file"
 msgstr ""
 
-#. Resource IDs: (60569)
+#. Resource IDs: (60570)
 msgid "Shows the list of all opened tabs."
 msgstr ""
 
-#. Resource IDs: (60691)
+#. Resource IDs: (60692)
 msgid "Smooth the edges of editor text"
 msgstr ""
 
@@ -2148,7 +2152,7 @@ msgstr ""
 msgid "Snippets"
 msgstr ""
 
-#. Resource IDs: (60292, 60294)
+#. Resource IDs: (60293, 60295)
 msgid "Sort Lines"
 msgstr ""
 
@@ -2156,31 +2160,31 @@ msgstr ""
 msgid "Sort Lines - Options"
 msgstr ""
 
-#. Resource IDs: (60295)
+#. Resource IDs: (60296)
 msgid "Sorts the current selection (normal or rectangular)."
 msgstr ""
 
-#. Resource IDs: (60351, 60353)
+#. Resource IDs: (60352, 60354)
 msgid "Spaces to Tabs"
 msgstr ""
 
-#. Resource IDs: (60619)
+#. Resource IDs: (60620)
 msgid "Spell Check"
 msgstr ""
 
-#. Resource IDs: (60621, 60622, 60630)
+#. Resource IDs: (60622, 60623, 60631)
 msgid "Spell checker"
 msgstr ""
 
-#. Resource IDs: (60626)
+#. Resource IDs: (60627)
 msgid "Spell checker language"
 msgstr ""
 
-#. Resource IDs: (60270, 60272)
+#. Resource IDs: (60271, 60273)
 msgid "Split Lines"
 msgstr ""
 
-#. Resource IDs: (60273)
+#. Resource IDs: (60274)
 msgid "Split long lines at the right window border"
 msgstr ""
 
@@ -2192,7 +2196,7 @@ msgstr ""
 msgid "Style Configurator"
 msgstr ""
 
-#. Resource IDs: (60673)
+#. Resource IDs: (60674)
 msgid "Style selection"
 msgstr ""
 
@@ -2208,7 +2212,7 @@ msgstr ""
 msgid "Sub Folders"
 msgstr ""
 
-#. Resource IDs: (60402)
+#. Resource IDs: (60403)
 msgid "System"
 msgstr ""
 
@@ -2216,47 +2220,47 @@ msgstr ""
 msgid "System Includes"
 msgstr ""
 
-#. Resource IDs: (60404)
+#. Resource IDs: (60405)
 msgid "System Theme"
 msgstr ""
 
-#. Resource IDs: (60341)
+#. Resource IDs: (60342)
 msgid "T"
 msgstr ""
 
-#. Resource IDs: (60399)
+#. Resource IDs: (60400)
 msgid "TD"
 msgstr ""
 
-#. Resource IDs: (60395)
+#. Resource IDs: (60396)
 msgid "TL"
 msgstr ""
 
-#. Resource IDs: (60254, 60347, 60403)
+#. Resource IDs: (60255, 60348, 60404)
 msgid "TS"
 msgstr ""
 
-#. Resource IDs: (60390)
+#. Resource IDs: (60391)
 msgid "TT"
 msgstr ""
 
-#. Resource IDs: (60568)
+#. Resource IDs: (60569)
 msgid "Tab List"
 msgstr ""
 
-#. Resource IDs: (60253, 60255)
+#. Resource IDs: (60254, 60256)
 msgid "Tab Size"
 msgstr ""
 
-#. Resource IDs: (60567)
+#. Resource IDs: (60568)
 msgid "Tabs"
 msgstr ""
 
-#. Resource IDs: (60346, 60348)
+#. Resource IDs: (60347, 60349)
 msgid "Tabs to Spaces"
 msgstr ""
 
-#. Resource IDs: (60674)
+#. Resource IDs: (60675)
 msgid "Tail -f"
 msgstr ""
 
@@ -2288,63 +2292,63 @@ msgstr ""
 msgid "The file is write protected"
 msgstr ""
 
-#. Resource IDs: (60389, 60391)
+#. Resource IDs: (60390, 60392)
 msgid "Theme"
 msgstr ""
 
-#. Resource IDs: (60369)
+#. Resource IDs: (60370)
 msgid "Toggle Bookmark"
 msgstr ""
 
-#. Resource IDs: (60701)
+#. Resource IDs: (60702)
 msgid "Toggle Line Comment"
 msgstr ""
 
-#. Resource IDs: (60370)
+#. Resource IDs: (60371)
 msgid "Toggle a bookmark on the current line"
 msgstr ""
 
-#. Resource IDs: (60586, 60587)
+#. Resource IDs: (60587, 60588)
 msgid "Toggle folding all"
 msgstr ""
 
-#. Resource IDs: (60589, 60590)
+#. Resource IDs: (60590, 60591)
 msgid "Toggle level 0"
 msgstr ""
 
-#. Resource IDs: (60592, 60593)
+#. Resource IDs: (60593, 60594)
 msgid "Toggle level 1"
 msgstr ""
 
-#. Resource IDs: (60595, 60596)
+#. Resource IDs: (60596, 60597)
 msgid "Toggle level 2"
 msgstr ""
 
-#. Resource IDs: (60598, 60599)
+#. Resource IDs: (60599, 60600)
 msgid "Toggle level 3"
 msgstr ""
 
-#. Resource IDs: (60601, 60602)
+#. Resource IDs: (60602, 60603)
 msgid "Toggle level 4"
 msgstr ""
 
-#. Resource IDs: (60604, 60605)
+#. Resource IDs: (60605, 60606)
 msgid "Toggle level 5"
 msgstr ""
 
-#. Resource IDs: (60607, 60608)
+#. Resource IDs: (60608, 60609)
 msgid "Toggle level 6"
 msgstr ""
 
-#. Resource IDs: (60610, 60611)
+#. Resource IDs: (60611, 60612)
 msgid "Toggle level 7"
 msgstr ""
 
-#. Resource IDs: (60613, 60614)
+#. Resource IDs: (60614, 60615)
 msgid "Toggle level 8"
 msgstr ""
 
-#. Resource IDs: (60616, 60617)
+#. Resource IDs: (60617, 60618)
 msgid "Toggle level 9"
 msgstr ""
 
@@ -2352,7 +2356,7 @@ msgstr ""
 msgid "Treat digits as &numbers."
 msgstr ""
 
-#. Resource IDs: (60340, 60342)
+#. Resource IDs: (60341, 60343)
 msgid "Trim Whitespaces"
 msgstr ""
 
@@ -2377,7 +2381,7 @@ msgstr ""
 msgid "U"
 msgstr ""
 
-#. Resource IDs: (60259)
+#. Resource IDs: (60260)
 msgid "UT"
 msgstr ""
 
@@ -2405,11 +2409,11 @@ msgstr ""
 msgid "UTF-8 with BOM"
 msgstr ""
 
-#. Resource IDs: (60230, 60232)
+#. Resource IDs: (60231, 60233)
 msgid "Uncomment"
 msgstr ""
 
-#. Resource IDs: (60233)
+#. Resource IDs: (60234)
 msgid "Uncomments the selected text"
 msgstr ""
 
@@ -2429,11 +2433,11 @@ msgstr ""
 msgid "Unix (LF)"
 msgstr ""
 
-#. Resource IDs: (60686, 60687)
+#. Resource IDs: (60687, 60688)
 msgid "Unregister Win11 Context Menu"
 msgstr ""
 
-#. Resource IDs: (60688)
+#. Resource IDs: (60689)
 msgid "Unregisters RevPad from the Windows 11 context menu"
 msgstr ""
 
@@ -2441,7 +2445,7 @@ msgstr ""
 msgid "Unsaved modifications"
 msgstr ""
 
-#. Resource IDs: (60238, 60240)
+#. Resource IDs: (60239, 60241)
 msgid "Uppercase"
 msgstr ""
 
@@ -2449,7 +2453,7 @@ msgstr ""
 msgid "Use $0 for the whole match, and $1..$99 for group matches."
 msgstr ""
 
-#. Resource IDs: (60258, 60260)
+#. Resource IDs: (60259, 60261)
 msgid "Use Tabs"
 msgstr ""
 
@@ -2465,7 +2469,7 @@ msgstr ""
 msgid "V"
 msgstr ""
 
-#. Resource IDs: (60020, 60220)
+#. Resource IDs: (60020, 60221)
 msgid "VE"
 msgstr ""
 
@@ -2489,7 +2493,7 @@ msgstr ""
 msgid "Visit our Website"
 msgstr ""
 
-#. Resource IDs: (60116, 60338)
+#. Resource IDs: (60116, 60339)
 msgid "W"
 msgstr ""
 
@@ -2497,7 +2501,7 @@ msgstr ""
 msgid "WL"
 msgstr ""
 
-#. Resource IDs: (60122, 60642)
+#. Resource IDs: (60122, 60643)
 msgid "WS"
 msgstr ""
 
@@ -2518,7 +2522,7 @@ msgstr ""
 msgid "Whitespace"
 msgstr ""
 
-#. Resource IDs: (60337)
+#. Resource IDs: (60338)
 msgid "Whitespaces"
 msgstr ""
 
@@ -2587,11 +2591,11 @@ msgstr ""
 msgid "click to copy to clipboard"
 msgstr ""
 
-#. Resource IDs: (60657, 60658)
+#. Resource IDs: (60658, 60659)
 msgid "configure advanced settings"
 msgstr ""
 
-#. Resource IDs: (60654)
+#. Resource IDs: (60655)
 msgid "configure autocompletion words and code snippets"
 msgstr ""
 
@@ -2599,11 +2603,11 @@ msgstr ""
 msgid "dot matches newline"
 msgstr ""
 
-#. Resource IDs: (60649)
+#. Resource IDs: (60650)
 msgid "enable autocompletion"
 msgstr ""
 
-#. Resource IDs: (60650)
+#. Resource IDs: (60651)
 msgid "enable/disable autocompletion when editing"
 msgstr ""
 
@@ -2628,15 +2632,15 @@ msgstr ""
 msgid "hide lexer from dropdown"
 msgstr ""
 
-#. Resource IDs: (60641, 60643)
+#. Resource IDs: (60642, 60644)
 msgid "indent wrapped lines"
 msgstr ""
 
-#. Resource IDs: (60644)
+#. Resource IDs: (60645)
 msgid "indents wrapped sublines"
 msgstr ""
 
-#. Resource IDs: (60689)
+#. Resource IDs: (60690)
 msgid "no plugins loaded"
 msgstr ""
 
@@ -2644,87 +2648,87 @@ msgstr ""
 msgid "regular expression:"
 msgstr ""
 
-#. Resource IDs: (60457)
+#. Resource IDs: (60458)
 msgid "runs the custom command 0"
 msgstr ""
 
-#. Resource IDs: (60460)
+#. Resource IDs: (60461)
 msgid "runs the custom command 1"
 msgstr ""
 
-#. Resource IDs: (60463)
+#. Resource IDs: (60464)
 msgid "runs the custom command 2"
 msgstr ""
 
-#. Resource IDs: (60466)
+#. Resource IDs: (60467)
 msgid "runs the custom command 3"
 msgstr ""
 
-#. Resource IDs: (60469)
+#. Resource IDs: (60470)
 msgid "runs the custom command 4"
 msgstr ""
 
-#. Resource IDs: (60472)
+#. Resource IDs: (60473)
 msgid "runs the custom command 5"
 msgstr ""
 
-#. Resource IDs: (60475)
+#. Resource IDs: (60476)
 msgid "runs the custom command 6"
 msgstr ""
 
-#. Resource IDs: (60478)
+#. Resource IDs: (60479)
 msgid "runs the custom command 7"
 msgstr ""
 
-#. Resource IDs: (60481)
+#. Resource IDs: (60482)
 msgid "runs the custom command 8"
 msgstr ""
 
-#. Resource IDs: (60484)
+#. Resource IDs: (60485)
 msgid "runs the custom command 9"
 msgstr ""
 
-#. Resource IDs: (60588)
+#. Resource IDs: (60589)
 msgid "toggles folding all levels in the whole document"
 msgstr ""
 
-#. Resource IDs: (60591)
+#. Resource IDs: (60592)
 msgid "toggles folding at level 0 in the whole document"
 msgstr ""
 
-#. Resource IDs: (60594)
+#. Resource IDs: (60595)
 msgid "toggles folding at level 1 in the whole document"
 msgstr ""
 
-#. Resource IDs: (60597)
+#. Resource IDs: (60598)
 msgid "toggles folding at level 2 in the whole document"
 msgstr ""
 
-#. Resource IDs: (60600)
+#. Resource IDs: (60601)
 msgid "toggles folding at level 3 in the whole document"
 msgstr ""
 
-#. Resource IDs: (60603)
+#. Resource IDs: (60604)
 msgid "toggles folding at level 4 in the whole document"
 msgstr ""
 
-#. Resource IDs: (60606)
+#. Resource IDs: (60607)
 msgid "toggles folding at level 5 in the whole document"
 msgstr ""
 
-#. Resource IDs: (60609)
+#. Resource IDs: (60610)
 msgid "toggles folding at level 6 in the whole document"
 msgstr ""
 
-#. Resource IDs: (60612)
+#. Resource IDs: (60613)
 msgid "toggles folding at level 7 in the whole document"
 msgstr ""
 
-#. Resource IDs: (60615)
+#. Resource IDs: (60616)
 msgid "toggles folding at level 8 in the whole document"
 msgstr ""
 
-#. Resource IDs: (60618)
+#. Resource IDs: (60619)
 msgid "toggles folding at level 9 in the whole document"
 msgstr ""
 
@@ -2732,27 +2736,27 @@ msgstr ""
 msgid "too many files to show ({0})"
 msgstr ""
 
-#. Resource IDs: (60582)
+#. Resource IDs: (60583)
 msgid "turn on folding"
 msgstr ""
 
-#. Resource IDs: (60585)
+#. Resource IDs: (60586)
 msgid "turns off folding"
 msgstr ""
 
-#. Resource IDs: (60668)
+#. Resource IDs: (60669)
 msgid "with style 1"
 msgstr ""
 
-#. Resource IDs: (60669)
+#. Resource IDs: (60670)
 msgid "with style 2"
 msgstr ""
 
-#. Resource IDs: (60670)
+#. Resource IDs: (60671)
 msgid "with style 3"
 msgstr ""
 
-#. Resource IDs: (60671)
+#. Resource IDs: (60672)
 msgid "with style 4"
 msgstr ""
 

@@ -596,6 +596,7 @@ void CFindReplaceDlg::DoInitDialog(HWND hwndDlg)
 
     m_searchWnd.Init(g_hRes, *this);
 
+    m_findCaption = GetDlgItemText(IDC_FINDBTN).get();
     LoadSearchStrings();
     LoadReplaceStrings();
     LoadSearchFolderStrings();
@@ -689,27 +690,19 @@ void CFindReplaceDlg::SaveSettings()
 
 void CFindReplaceDlg::CheckSearchFolder()
 {
-    std::wstring searchFolder = GetDlgItemText(IDC_SEARCHFOLDER).get();
-    std::wstring currentDocFolder;
-    if (this->HasActiveDocument())
-        currentDocFolder = GetCurrentDocumentFolder();
-
-    if (searchFolder.empty())
-        SetDlgItemText(*this, IDC_SEARCHFOLDER, currentDocFolder.c_str());
-    else
+    if (GetDlgItemTextLength(IDC_SEARCHFOLDER) == 0)
     {
-        bool follow = IsDlgButtonChecked(*this, IDC_SEARCHFOLDERFOLLOWTAB) == BST_CHECKED;
-        if (follow)
-        {
-            if (currentDocFolder != searchFolder && !currentDocFolder.empty())
-                SetDlgItemText(*this, IDC_SEARCHFOLDER, currentDocFolder.c_str());
-        }
+        auto folder = GetFileTreePath();
+        SetSearchFolder(folder.empty() ? GetCurrentDocumentFolder() : folder);
     }
 }
 
-void CFindReplaceDlg::FindText()
+void CFindReplaceDlg::FindText(bool inFolder)
 {
     this->ShowModeless(g_hRes, IDD_FINDREPLACEDLG, GetHwnd());
+    m_findInFolder = inFolder;
+    ResString folderCaption(g_hRes, IDS_FINDALLINDIR);
+    SetDlgItemText(*this, IDC_FINDBTN, inFolder ? static_cast<LPCWSTR>(folderCaption) : m_findCaption.c_str());
     auto        selStart  = Scintilla().SelectionStart();
     auto        selEnd    = Scintilla().SelectionEnd();
     auto        lineStart = Scintilla().LineFromPosition(selStart);
@@ -1289,7 +1282,12 @@ LRESULT CFindReplaceDlg::DoCommand(int id, int msg)
         }
         case IDC_FINDBTN:
             if (msg == BN_CLICKED)
-                DoFind();
+            {
+                if (m_findInFolder)
+                    DoSearchAll(IDC_FINDALLINDIR);
+                else
+                    DoFind();
+            }
             break;
         case IDC_FINDPREVIOUS:
             if (msg == BN_CLICKED)
@@ -1424,8 +1422,12 @@ LRESULT CFindReplaceDlg::DoCommand(int id, int msg)
             }
             break;
         case IDC_SEARCHFOLDERFOLLOWTAB:
-            if (msg == BN_CLICKED)
-                CheckSearchFolder();
+            if (msg == BN_CLICKED && IsDlgButtonChecked(*this, id) == BST_CHECKED)
+            {
+                const auto folder = GetCurrentDocumentFolder();
+                if (!folder.empty())
+                    SetSearchFolder(folder);
+            }
             break;
         default:
             break;
@@ -3197,6 +3199,14 @@ bool CCmdFindSelectedPrev::Execute()
     else
         CBPBaseDialog::FlashWindow(GetHwnd());
     DocScrollUpdate();
+    return true;
+}
+
+bool CCmdFindInFolder::Execute()
+{
+    if (!g_pFindReplaceDlg)
+        g_pFindReplaceDlg = std::make_unique<CFindReplaceDlg>(m_pMainWindow);
+    g_pFindReplaceDlg->FindText(true);
     return true;
 }
 

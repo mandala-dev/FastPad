@@ -19,6 +19,8 @@
 #include "RichStatusBar.h"
 #include "TabBar.h"
 #include "GitOverlay.h"
+#include "DraftFile.h"
+#include <set>
 #include "DocumentManager.h"
 #include "ScintillaWnd.h"
 #include "FileTree.h"
@@ -261,6 +263,11 @@ private:
     bool                                           m_windowRestored;
     bool                                           m_inMenuLoop;
     std::unique_ptr<_IMAGELIST, HimagelistDeleter> m_tabBarImageList;
+    void RestoreDrafts();
+    bool SnapshotDraft(DocID id);
+    void ForgetDraft(DocID id);
+    std::set<DocID> m_pendingDrafts;
+    std::map<DocID, std::unique_ptr<DraftFile>> m_drafts;
     CScintillaWnd                                  m_scratchEditor;
     std::map<std::wstring, int>                    m_folderColorIndexes;
     int                                            m_lastFolderColorIndex;

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## v1.6
+
+- Ctrl+Shift+F opens Find All in Folder with the search field focused. An empty search folder defaults to the workspace root. F9 toggles the workspace pane.
+
+- Recover unsaved edits in untitled and named tabs. RevPad snapshots changes every five seconds and, by default, on exit. If the original file changed on disk or disappeared, the draft opens separately so you can compare or save it.
+
+The downloads include Cppcheck 2.22.0 by the Cppcheck team. [Cppcheck source used in v1.6](https://github.com/cppcheck-opensource/cppcheck/tree/a436ca35ed1887bee789765122b65ed2d7a7e045) ? [RevPad v1.6 build script](https://github.com/mandala-dev/RevPad/blob/v1.6/tools/BuildReview.ps1)
+
 ## v1.5
 
 FastPad is now **RevPad**. The new name reflects its focus on reviewing C/C++ changes in a local Git checkout. It also distinguishes the project from another Windows editor named FastPad. The repository and project website have moved to RevPad, and their previous addresses redirect. This is the first release with the new name on the executable and installers. Existing installed profiles are recognized after upgrading.
