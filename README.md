@@ -4,7 +4,7 @@ FastPad is a lightweight Windows editor for reviewing and editing primarily C/C+
 
 ![FastPad editor on Windows](Screenshot.png)
 
-**Review changes.** Git markers in the workspace and tabs show which files changed. The editor highlights changes against HEAD, including unsaved edits. Use F7 and Shift+F7 to move between changes, or click a deletion marker to read the removed lines. Press F8 on a C/C++ file to explore incoming and outgoing include chains. Click a workspace path in the diagram to open it. [Watch the 15-second demo of Git change review and C++ definition lookup](FastPad-review.gif).
+**Review changes.** Git markers in the workspace and tabs show which files changed. The editor highlights changes against HEAD, including unsaved edits. Use F7 and Shift+F7 to move between changes, or click a deletion marker to read the removed lines. Press F8 on a C/C++ file to explore incoming and outgoing include chains. Click a workspace path in the diagram to open it. [Watch the demo of Git change review, C++ definition lookup, and file dependencies](FastPad-review.gif).
 
 **Navigate C and C++.** F12 opens a symbol's definition. Shift+F12 finds references across the workspace, including edits in open files. Use Alt+F12 or hold Ctrl while hovering over a C/C++ identifier to preview its definition in place. For accurate results, give clangd the project's compilation database (`compile_commands.json`) and SDK headers.
 
