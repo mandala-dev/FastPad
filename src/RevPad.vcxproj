@@ -586,8 +586,12 @@
     <ClCompile Include="DraftFile.cpp" />
     <ClCompile Include="Document.cpp" />
     <ClCompile Include="GitStatus.cpp" />
-    <ClCompile Include="IncludeGraph.cpp" />
-    <ClCompile Include="GitDiff.cpp" />
+    <ClCompile Include="IncludeGraph.cpp">
+      <ForcedIncludeFiles>stdafx.h;%(ForcedIncludeFiles)</ForcedIncludeFiles>
+    </ClCompile>
+    <ClCompile Include="GitDiff.cpp">
+      <ForcedIncludeFiles>stdafx.h;%(ForcedIncludeFiles)</ForcedIncludeFiles>
+    </ClCompile>
     <ClCompile Include="GitOverlay.cpp" />
     <ClCompile Include="DocumentManager.cpp" />
     <ClCompile Include="EditorConfigHandler.cpp" />

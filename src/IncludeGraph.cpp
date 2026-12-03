@@ -1,6 +1,3 @@
-#ifdef _WIN32
-#include "stdafx.h"
-#endif
 #include "IncludeGraph.h"
 #include <algorithm>
 #include <cctype>
