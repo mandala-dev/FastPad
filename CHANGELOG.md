@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The Linux ribbon wraps multiword button and group captions onto two lines and aligns large icons and compact command columns across groups.
+- The Linux ribbon wraps multiword button and group captions onto two lines and aligns large icons across groups. Compact commands use two rows. As the window narrows, secondary commands move into their group menus to keep the review controls visible.
 
 - Linux regex replacements accept the same numeric byte escapes as Windows alongside captured groups. Capture Regex uses the Windows highlight colors and outline widths in both themes.
 

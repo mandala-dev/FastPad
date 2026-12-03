@@ -215,9 +215,10 @@ void installRibbonStyle()
     revpad_ribbon_register_resource();
     auto* provider = gtk_css_provider_new();
     gtk_css_provider_load_from_data(provider, R"(
-        .revpad-tabs button { border-radius: 0; border: 0; padding: 3px 14px; min-height: 20px; }
+        .revpad-tabs button { border-radius: 0; border: 0; padding: 1px 12px; min-height: 20px; }
         .revpad-tabs button:checked { box-shadow: inset 0 -2px @theme_selected_bg_color; }
-        .revpad-command { padding: 2px 5px; min-height: 18px; min-width: 20px; }
+        .revpad-command { padding: 0 2px; min-height: 16px; min-width: 16px; }
+        .revpad-split-arrow { padding: 0; min-width: 12px; }
         .revpad-artwork { -gtk-icon-shadow: 0 1px 1px alpha(currentColor, 0.65),
                                            0 -1px 1px alpha(currentColor, 0.65); }
         .revpad-caption { padding: 0 3px; min-height: 18px; font-size: 90%; }
@@ -266,7 +267,7 @@ GtkWidget* ribbonButton(const Command& command, bool primary, GtkSizeGroup* prim
     }
     else
         image = gtk_image_new_from_icon_name(command.icon, primary ? GTK_ICON_SIZE_LARGE_TOOLBAR : GTK_ICON_SIZE_MENU);
-    auto* content = gtk_box_new(primary ? GTK_ORIENTATION_VERTICAL : GTK_ORIENTATION_HORIZONTAL, 3);
+    auto* content = gtk_box_new(primary ? GTK_ORIENTATION_VERTICAL : GTK_ORIENTATION_HORIZONTAL, 1);
     gtk_widget_set_halign(content, primary ? GTK_ALIGN_CENTER : GTK_ALIGN_START);
     gtk_widget_set_valign(content, GTK_ALIGN_CENTER);
     gtk_widget_set_size_request(image, primary ? 32 : 16, primary ? 32 : 16);
@@ -319,6 +320,7 @@ GtkWidget* ribbonButton(const Command& command, bool primary, GtkSizeGroup* prim
         }
         gtk_menu_button_set_menu_model(GTK_MENU_BUTTON(choices), G_MENU_MODEL(menu));
         g_object_unref(menu);
+        gtk_style_context_add_class(gtk_widget_get_style_context(choices), "revpad-split-arrow");
         gtk_button_set_relief(GTK_BUTTON(choices), GTK_RELIEF_NONE);
         gtk_widget_set_tooltip_text(choices, tooltip);
         atk_object_set_name(gtk_widget_get_accessible(choices), tooltip);
@@ -329,19 +331,19 @@ GtkWidget* ribbonButton(const Command& command, bool primary, GtkSizeGroup* prim
     return button;
 }
 
-GtkWidget* ribbonGroup(const Command* first, const Command* end, GtkSizeGroup* primaryLabels, GtkSizeGroup* footers)
+GtkWidget* ribbonGroup(const Command* first, const Command* end, GtkSizeGroup* primaryLabels, GtkSizeGroup* footers, bool compact)
 {
-    auto* group = gtk_box_new(GTK_ORIENTATION_VERTICAL, 1);
+    auto* group = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
     auto* grid = gtk_grid_new();
     gtk_box_pack_start(GTK_BOX(group), grid, TRUE, TRUE, 0);
-    gtk_grid_set_row_homogeneous(GTK_GRID(grid), TRUE);
+    constexpr int rows = 2;
     auto* menu = g_menu_new();
     std::string_view title = first->group;
     bool largeGroup = title == "File" || title == "Review" || title == "Git Changes";
     int index = 0;
     for (auto* command = first; command != end; ++command)
     {
-        if (!command->icon)
+        if (!command->icon || (compact && !largeGroup && index > rows))
         {
             auto action = std::string("win.") + command->action;
             g_menu_append(menu, command->title, action.c_str());
@@ -349,7 +351,7 @@ GtkWidget* ribbonGroup(const Command* first, const Command* end, GtkSizeGroup* p
         }
         bool primary = largeGroup || index == 0;
         gtk_grid_attach(GTK_GRID(grid), ribbonButton(*command, primary, primaryLabels),
-                        primary ? index : 1 + (index - 1) / 3, primary ? 0 : (index - 1) % 3, 1, primary ? 3 : 1);
+                        primary ? index : 1 + (index - 1) / rows, primary ? 0 : (index - 1) % rows, 1, primary ? rows : 1);
         ++index;
     }
     GtkWidget* caption = gtk_label_new(ribbonCaption(first->group).c_str());
@@ -375,6 +377,46 @@ GtkWidget* ribbonGroup(const Command* first, const Command* end, GtkSizeGroup* p
     gtk_box_pack_end(GTK_BOX(group), caption, FALSE, FALSE, 0);
     return group;
 }
+
+void fitRibbonPage(GtkWidget*, GtkAllocation* allocation, GtkBox* page)
+{
+    auto width = [](GtkWidget* widget) {
+        int natural = 0;
+        gtk_widget_get_preferred_width(widget, nullptr, &natural);
+        return natural;
+    };
+    auto* children = gtk_container_get_children(GTK_CONTAINER(page));
+    int needed = 2 * gtk_container_get_border_width(GTK_CONTAINER(page));
+    for (auto* item = children; item; item = item->next)
+    {
+        auto* group = GTK_WIDGET(item->data);
+        if (GTK_IS_STACK(group)) group = gtk_stack_get_child_by_name(GTK_STACK(group), "full");
+        needed += width(group);
+        if (item->next) needed += gtk_box_get_spacing(page);
+    }
+    bool changed = false;
+    for (auto* item = g_list_last(children); item; item = item->prev)
+    {
+        if (!GTK_IS_STACK(item->data)) continue;
+        auto* stack = GTK_STACK(item->data);
+        bool compact = needed > allocation->width;
+        if (compact)
+            needed -= width(gtk_stack_get_child_by_name(stack, "full")) - width(gtk_stack_get_child_by_name(stack, "compact"));
+        const char* variant = compact ? "compact" : "full";
+        if (g_strcmp0(gtk_stack_get_visible_child_name(stack), variant) == 0) continue;
+        gtk_stack_set_visible_child_name(stack, variant);
+        changed = true;
+    }
+    g_list_free(children);
+    gtk_widget_set_margin_bottom(GTK_WIDGET(page), needed > allocation->width ? 14 : 0);
+    // Reallocate the columns after GTK finishes allocating their scrolling viewport.
+    if (changed)
+        g_idle_add_full(G_PRIORITY_HIGH_IDLE, +[](gpointer data) -> gboolean {
+            gtk_widget_queue_resize(GTK_WIDGET(data));
+            return G_SOURCE_REMOVE;
+        }, g_object_ref(page), g_object_unref);
+}
+
 }
 
 GtkWidget* createRibbon()
@@ -383,6 +425,7 @@ GtkWidget* createRibbon()
     (void)initialized;
     auto* layout = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
     auto* stack = gtk_stack_new();
+    gtk_stack_set_vhomogeneous(GTK_STACK(stack), FALSE);
     gtk_stack_set_hhomogeneous(GTK_STACK(stack), FALSE);
     auto* switcher = gtk_stack_switcher_new();
     gtk_stack_switcher_set_stack(GTK_STACK_SWITCHER(switcher), GTK_STACK(stack));
@@ -405,10 +448,11 @@ GtkWidget* createRibbon()
         if (currentTab != command->tab)
         {
             currentTab = command->tab;
-            page = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
-            gtk_container_set_border_width(GTK_CONTAINER(page), 4);
+            page = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 1);
+            gtk_container_set_border_width(GTK_CONTAINER(page), 1);
             auto* scroll = gtk_scrolled_window_new(nullptr, nullptr);
             gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroll), GTK_POLICY_AUTOMATIC, GTK_POLICY_NEVER);
+            g_signal_connect(scroll, "size-allocate", G_CALLBACK(fitRibbonPage), page);
             gtk_container_add(GTK_CONTAINER(scroll), page);
             gtk_stack_add_titled(GTK_STACK(stack), scroll, command->tab, command->tab);
         }
@@ -418,7 +462,19 @@ GtkWidget* createRibbon()
         while (command != std::end(commands) && g_strcmp0(command->tab, first->tab) == 0 &&
                g_strcmp0(command->group, first->group) == 0)
             ++command;
-        gtk_box_pack_start(GTK_BOX(page), ribbonGroup(first, command, primaryLabels, footers), FALSE, FALSE, 0);
+        auto* group = ribbonGroup(first, command, primaryLabels, footers, false);
+        int buttons = 0;
+        for (auto* entry = first; entry != command; ++entry)
+            if (entry->icon) ++buttons;
+        if (buttons > 3)
+        {
+            auto* variants = gtk_stack_new();
+            gtk_stack_set_homogeneous(GTK_STACK(variants), FALSE);
+            gtk_stack_add_named(GTK_STACK(variants), group, "full");
+            gtk_stack_add_named(GTK_STACK(variants), ribbonGroup(first, command, primaryLabels, footers, true), "compact");
+            group = variants;
+        }
+        gtk_box_pack_start(GTK_BOX(page), group, FALSE, FALSE, 0);
     }
     gtk_box_pack_start(GTK_BOX(layout), gtk_separator_new(GTK_ORIENTATION_HORIZONTAL), FALSE, FALSE, 0);
     g_object_unref(primaryLabels);
