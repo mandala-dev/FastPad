@@ -1496,6 +1496,70 @@ void checkSession(bool restart)
     g_object_unref(app);
 }
 
+void checkCommandLine(const fs::path& home)
+{
+    auto* app = createRevPadApplication();
+    check(g_application_register(G_APPLICATION(app), nullptr, nullptr) && !g_application_get_is_remote(G_APPLICATION(app)),
+          "Could not register the test editor on the private session bus");
+    auto exe = fs::read_symlink("/proc/self/exe").parent_path() / "revpad";
+    auto* launcher = g_subprocess_launcher_new(G_SUBPROCESS_FLAGS_NONE);
+    g_subprocess_launcher_set_cwd(launcher, home.c_str());
+    std::ofstream(home / "with spaces.cpp") << "first\nsecond\nthird";
+    std::ofstream(home / "-dash.txt") << "a\nb";
+    auto invoke = [&](const char* first, const char* second, const char* third, int expected) {
+        auto* child = g_subprocess_launcher_spawn(launcher, nullptr, exe.c_str(), first, second, third, nullptr);
+        check(child, "Could not launch the RevPad binary");
+        int status = -1;
+        g_subprocess_wait_async(child, nullptr, +[](GObject* object, GAsyncResult* result, gpointer data) {
+            auto* process = G_SUBPROCESS(object);
+            g_subprocess_wait_finish(process, result, nullptr);
+            *static_cast<int*>(data) = g_subprocess_get_if_exited(process) ? g_subprocess_get_exit_status(process) : 255;
+        }, &status);
+        waitFor([&] { return status >= 0; }, "Secondary RevPad invocation did not exit");
+        if (status != expected) std::cerr << first << " returned " << status << ", expected " << expected << "\n";
+        check(status == expected, "Unexpected RevPad command-line exit status");
+        g_object_unref(child);
+    };
+    invoke("/path:with spaces.cpp", "/line:2", nullptr, 0);
+    auto* frame = gtk_application_get_active_window(app);
+    check(frame, "Secondary invocation did not open a file");
+    auto* book = GTK_NOTEBOOK(childOfType(GTK_WIDGET(frame), GTK_TYPE_NOTEBOOK));
+    auto source = editor(book);
+    check(source.StringOfRange({0, 5}) == "first" && source.CurrentPos() == source.PositionFromLine(1),
+          "Windows command-line arguments lost the caller's directory or line");
+    invoke("--line=99", "with spaces.cpp", nullptr, 0);
+    check(gtk_notebook_get_n_pages(book) == 1 && source.CurrentPos() == source.PositionFromLine(2),
+          "Repeated invocation did not reuse the tab and clamp the requested line");
+    invoke("--line=2", "--", "-dash.txt", 0);
+    check(gtk_notebook_get_n_pages(book) == 2 && editor(book).CurrentPos() == 2,
+          "End-of-options marker did not preserve the dash-prefixed path");
+    auto respondToCreate = [](int response) {
+        g_timeout_add(10, +[](gpointer data) -> gboolean {
+            auto* windows = gtk_window_list_toplevels();
+            bool found = false;
+            for (auto* item = windows; item; item = item->next)
+                if (GTK_IS_MESSAGE_DIALOG(item->data) && gtk_widget_get_visible(GTK_WIDGET(item->data)))
+                {
+                    gtk_dialog_response(GTK_DIALOG(item->data), GPOINTER_TO_INT(data));
+                    found = true;
+                    break;
+                }
+            g_list_free(windows);
+            return found ? G_SOURCE_REMOVE : G_SOURCE_CONTINUE;
+        }, GINT_TO_POINTER(response));
+    };
+    respondToCreate(GTK_RESPONSE_CANCEL);
+    invoke("new.txt", nullptr, nullptr, 0);
+    check(!fs::exists(home / "new.txt") && gtk_notebook_get_n_pages(book) == 2, "Cancelling file creation changed the workspace");
+    respondToCreate(GTK_RESPONSE_ACCEPT);
+    invoke("new.txt", nullptr, nullptr, 0);
+    check(fs::is_regular_file(home / "new.txt") && gtk_notebook_get_n_pages(book) == 3, "Confirmed file creation failed");
+    invoke("--line=0", "with spaces.cpp", nullptr, 2);
+    gtk_widget_destroy(GTK_WIDGET(frame));
+    g_object_unref(launcher);
+    g_object_unref(app);
+}
+
 void checkRecovery()
 {
     auto* restored = createRevPadApplication();
@@ -1543,6 +1607,8 @@ int main(int argc, char** argv)
         }
         if (argc == 2 && std::string_view(argv[1]) == "--review")
             checkReview(fixture.home);
+        else if (argc == 2 && std::string_view(argv[1]) == "--command-line")
+            checkCommandLine(fixture.home);
         else if (argc == 2 && std::string_view(argv[1]) == "--session")
             checkSession(false);
         else

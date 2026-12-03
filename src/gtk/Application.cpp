@@ -1323,7 +1323,7 @@ void syncReopen(GtkWidget* frame)
     g_simple_action_set_enabled(G_SIMPLE_ACTION(action), !closedTabs(frame).empty());
 }
 
-void openDocument(GtkApplication* app, GFile* file, const Draft* draft);
+void openDocument(GtkApplication* app, GFile* file, const Draft* draft, bool askIfMissing = false);
 
 void reopen(GSimpleAction*, GVariant*, gpointer data)
 {
@@ -2166,7 +2166,34 @@ GtkWidget* createWindow(GtkApplication* app)
     return frame;
 }
 
-void openDocument(GtkApplication* app, GFile* file, const Draft* draft)
+bool askCreateFile(GtkApplication* app, GFile* file)
+{
+    GError* error = nullptr;
+    auto* name = g_file_get_parse_name(file);
+    auto* parent = gtk_application_get_active_window(app);
+    auto* dialog = gtk_message_dialog_new(parent, GTK_DIALOG_MODAL, GTK_MESSAGE_QUESTION, GTK_BUTTONS_NONE,
+                                          "Create %s?", name);
+    g_free(name);
+    gtk_dialog_add_buttons(GTK_DIALOG(dialog), "_Cancel", GTK_RESPONSE_CANCEL, "_Create", GTK_RESPONSE_ACCEPT, nullptr);
+    auto response = gtk_dialog_run(GTK_DIALOG(dialog));
+    gtk_widget_destroy(dialog);
+    if (response != GTK_RESPONSE_ACCEPT) return false;
+    auto* stream = g_file_create(file, G_FILE_CREATE_NONE, nullptr, &error);
+    if (stream)
+    {
+        g_output_stream_close(G_OUTPUT_STREAM(stream), nullptr, &error);
+        g_object_unref(stream);
+    }
+    if (g_error_matches(error, G_IO_ERROR, G_IO_ERROR_EXISTS)) g_clear_error(&error);
+    if (!error) return true;
+    dialog = gtk_message_dialog_new(parent, GTK_DIALOG_MODAL, GTK_MESSAGE_ERROR, GTK_BUTTONS_CLOSE, "%s", error->message);
+    g_error_free(error);
+    gtk_dialog_run(GTK_DIALOG(dialog));
+    gtk_widget_destroy(dialog);
+    return false;
+}
+
+void openDocument(GtkApplication* app, GFile* file, const Draft* draft, bool askIfMissing)
 {
     auto* active = gtk_application_get_active_window(app);
     if (!draft && file && g_file_query_file_type(file, G_FILE_QUERY_INFO_NONE, nullptr) == G_FILE_TYPE_DIRECTORY)
@@ -2207,6 +2234,12 @@ void openDocument(GtkApplication* app, GFile* file, const Draft* draft)
     std::string digest;
     if (file)
         loadText(file, text, encoding, &etag, &error, &digest);
+    if (askIfMissing && g_error_matches(error, G_IO_ERROR, G_IO_ERROR_NOT_FOUND))
+    {
+        g_clear_error(&error);
+        if (!askCreateFile(app, file)) return;
+        loadText(file, text, encoding, &etag, &error, &digest);
+    }
     bool detached = false;
     if (draft && file)
     {
@@ -2522,15 +2555,63 @@ void openFiles(GtkApplication* app, GFile** files, gint count, const gchar*, gpo
     for (gint i = 0; i < count; ++i)
         showWindow(app, files[i]);
 }
+
+gint commandLine(GApplication* application, GApplicationCommandLine* command, gpointer)
+{
+    auto* options = g_application_command_line_get_options_dict(command);
+    guint64 line = 0;
+    const char* number = nullptr;
+    if (g_variant_dict_lookup(options, "line", "&s", &number) &&
+        !g_ascii_string_to_unsigned(number, 10, 1, G_MAXINT64, &line, nullptr))
+    {
+        g_application_command_line_printerr(command, "Line numbers start at 1.\n");
+        return 2;
+    }
+    auto* app = GTK_APPLICATION(application);
+    auto openPath = [&](const char* path) {
+        auto* file = g_application_command_line_create_file_for_arg(command, path);
+        openDocument(app, file, nullptr, true);
+        auto* frame = gtk_application_get_active_window(app);
+        auto* tab = frame ? currentTab(frame) : nullptr;
+        if (line && tab && tab->file && g_file_equal(file, tab->file))
+        {
+            auto row = std::min<Scintilla::Line>(line, tab->editor.LineCount()) - 1;
+            revealPosition(tab->editor, tab->editor.PositionFromLine(row));
+        }
+        g_object_unref(file);
+    };
+    const char* path = nullptr;
+    g_variant_dict_lookup(options, "path", "^&ay", &path);
+    gchar** files = nullptr;
+    g_variant_dict_lookup(options, G_OPTION_REMAINING, "^aay", &files);
+    if (!path && (!files || !files[0]))
+        g_application_activate(application);
+    else
+    {
+        restoreAtStartup(app);
+        if (path) openPath(path);
+        for (auto** file = files; file && *file; ++file) openPath(*file);
+    }
+    g_strfreev(files);
+    return 0;
+}
+
 }
 
 GtkApplication* createRevPadApplication()
 {
     registerCustomLexers();
-    auto* app = gtk_application_new("org.revpad.Editor", G_APPLICATION_HANDLES_OPEN);
+    auto* app = gtk_application_new("org.revpad.Editor", static_cast<GApplicationFlags>(G_APPLICATION_HANDLES_OPEN | G_APPLICATION_HANDLES_COMMAND_LINE));
+    g_signal_connect(app, "command-line", G_CALLBACK(commandLine), nullptr);
     g_signal_connect(app, "activate", G_CALLBACK(activate), nullptr);
     g_signal_connect(app, "open", G_CALLBACK(openFiles), nullptr);
     g_signal_connect(app, "startup", G_CALLBACK(onStartup), nullptr);
+    g_application_add_main_option(G_APPLICATION(app), G_OPTION_REMAINING, 0, G_OPTION_FLAG_NONE, G_OPTION_ARG_FILENAME_ARRAY,
+        "Files or directories to open", "FILE…");
+    g_application_add_main_option(G_APPLICATION(app), "path", 0, G_OPTION_FLAG_NONE, G_OPTION_ARG_FILENAME,
+        "Open a file or directory", "PATH");
+    g_application_add_main_option(G_APPLICATION(app), "line", 0, G_OPTION_FLAG_NONE, G_OPTION_ARG_STRING,
+        "Go to a one-based line in each opened file", "NUMBER");
     g_application_add_main_option(G_APPLICATION(app), "version", 0, G_OPTION_FLAG_NONE, G_OPTION_ARG_NONE,
         "Print the RevPad version", nullptr);
     g_signal_connect(app, "handle-local-options", G_CALLBACK(+[](GApplication*, GVariantDict* options, gpointer) -> gint {

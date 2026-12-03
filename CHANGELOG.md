@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- On Linux, `revpad --line 42 file.cpp` opens the file at line 42, including in an already running editor. The launcher also accepts the Windows spellings `/path:FILE` and `/line:NUMBER`.
+
 - Main → Code → Syntax Language remembers a choice for the current file, or for its extension when that extension has no built-in language. Automatic clears the override.
 
 - The Linux Code group now has the Windows Comment and Uncomment buttons. They use the language’s line markers for whole lines and paired markers for partial selections. Ctrl+/ uses the same comment spacing on both platforms.
