@@ -1,6 +1,7 @@
 #pragma once
 
 #include <gio/gio.h>
+#include <array>
 #include <string>
 #include <vector>
 
@@ -16,10 +17,15 @@ struct EditorSession
     std::string active, folder;
 };
 
+struct LaunchCommand { std::string label, command; };
+using LaunchCommands = std::array<LaunchCommand, 10>;
+
 class Preferences
 {
 public:
     static Preferences& get();
+    LaunchCommands launchCommands() const;
+    void setLaunchCommands(const LaunchCommands& commands);
     EditorSession session() const;
     void setSession(const EditorSession& session);
     std::string font() const;

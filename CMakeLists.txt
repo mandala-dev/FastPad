@@ -96,6 +96,7 @@ add_library(revpad_app STATIC
     src/gtk/Theme.cpp
     src/gtk/Appearance.cpp
     src/gtk/Application.cpp
+    src/gtk/Launch.cpp
     src/gtk/Language.cpp
     src/gtk/GitCommand.cpp
     src/gtk/GitChanges.cpp

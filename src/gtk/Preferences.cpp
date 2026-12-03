@@ -150,6 +150,25 @@ void writeList(GKeyFile* config, const char* group, const char* key, const std::
 }
 }
 
+LaunchCommands Preferences::launchCommands() const
+{
+    LaunchCommands result;
+    for (size_t i = 0; i < result.size(); ++i)
+    {
+        auto values = readList(config, "launch", std::to_string(i).c_str());
+        if (values.size() == 2)
+            result[i] = {values[0], values[1]};
+    }
+    return result;
+}
+
+void Preferences::setLaunchCommands(const LaunchCommands& commands)
+{
+    for (size_t i = 0; i < commands.size(); ++i)
+        writeList(config, "launch", std::to_string(i).c_str(), {commands[i].label, commands[i].command});
+    flush();
+}
+
 bool Preferences::pinned(const char* kind, const std::string& uri) const
 {
     auto pins = readList(config, "pinned", kind);

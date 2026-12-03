@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The Linux Run menu opens the file manager or terminal and supports ten named custom commands with document, selection, and cursor substitutions. Ctrl+R followed by Ctrl+E, Ctrl+C, or Ctrl+0–9 runs the corresponding entry.
+
 - On Linux, File → New Document Defaults sets the encoding and line endings for new tabs. EditorConfig settings at the destination still apply on first save.
 
 - Linux now uses the Windows automatic-braces behavior in code files. Type a curly brace to insert a pair, or select text and type an opening bracket to surround it. Toggle Automatic Braces on the Other tab.

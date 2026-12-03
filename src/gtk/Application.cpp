@@ -12,6 +12,7 @@
 #include "../EditorHistory.h"
 #include "../WrapSettings.h"
 #include "Language.h"
+#include "Launch.h"
 #include "GitChanges.h"
 #include "Workspace.h"
 #include "FolderSearch.h"
@@ -944,6 +945,51 @@ void save(GSimpleAction* action, GVariant*, gpointer data)
     saveDocument(*currentTab(data), g_str_equal(g_action_get_name(G_ACTION(action)), "save-as"));
 }
 
+void syncLaunchActions(GtkWidget* frame)
+{
+    auto commands = Preferences::get().launchCommands();
+    for (size_t i = 0; i < commands.size(); ++i)
+    {
+        auto name = "launch-" + std::to_string(i);
+        auto* action = g_action_map_lookup_action(G_ACTION_MAP(frame), name.c_str());
+        g_simple_action_set_enabled(G_SIMPLE_ACTION(action), !commands[i].command.empty());
+    }
+}
+
+void launchAction(GSimpleAction* action, GVariant*, gpointer data)
+{
+    auto* frame = GTK_WIDGET(data);
+    auto name = std::string(g_action_get_name(G_ACTION(action)));
+    if (name == "configure-launch")
+    {
+        configureLaunchers(GTK_WINDOW(frame));
+        syncLaunchActions(frame);
+        return;
+    }
+    auto& tab = *currentTab(data);
+    std::string command;
+    if (g_ascii_isdigit(name.back()))
+    {
+        command = Preferences::get().launchCommands()[name.back() - '0'].command;
+        if (command.empty())
+            return;
+        bool needsFile = command.find("$(TAB_PATH)") != command.npos || command.find("$(TAB_EXT)") != command.npos ||
+                         command.find("$(TAB_NAME)") != command.npos;
+        if (needsFile && (!tab.file || tab.modified()) && !saveDocument(tab, false))
+            return;
+    }
+    auto* path = tab.file ? g_file_get_path(tab.file) : nullptr;
+    auto* workspace = workspaceFolder(workspacePane(frame));
+    auto* root = workspace ? g_file_get_path(workspace) : nullptr;
+    std::filesystem::path file = path ? path : "";
+    std::filesystem::path directory = file.parent_path();
+    if (directory.empty())
+        directory = root ? std::filesystem::path(root) : std::filesystem::current_path();
+    g_free(path);
+    g_free(root);
+    launchTool(GTK_WINDOW(frame), name, command, file, directory, tab.editor);
+}
+
 void saveAll(GSimpleAction*, GVariant*, gpointer data)
 {
     auto* book = notebook(GTK_WIDGET(data));
@@ -1762,13 +1808,24 @@ void installEditorChords(GtkWidget* frame)
             if (prefix == GDK_KEY_e && key->keyval == GDK_KEY_w) command = "wrap";
             if (prefix == GDK_KEY_k && key->keyval == GDK_KEY_k) command = "bookmark";
             if (prefix == GDK_KEY_k && key->keyval == GDK_KEY_o) command = "corresponding";
+            std::string custom;
+            if (prefix == GDK_KEY_r)
+            {
+                if (key->keyval == GDK_KEY_c) command = "launch-terminal";
+                if (key->keyval == GDK_KEY_e) command = "launch-manager";
+                if (key->keyval >= GDK_KEY_0 && key->keyval <= GDK_KEY_9)
+                {
+                    custom = "launch-" + std::to_string(key->keyval - GDK_KEY_0);
+                    command = custom.c_str();
+                }
+            }
             if (command)
             {
                 g_action_group_activate_action(G_ACTION_GROUP(frame), command, nullptr);
                 return TRUE;
             }
         }
-        if (key->keyval == GDK_KEY_e || key->keyval == GDK_KEY_k)
+        if (key->keyval == GDK_KEY_e || key->keyval == GDK_KEY_k || key->keyval == GDK_KEY_r)
         {
             g_object_set_data(G_OBJECT(frame), "shortcut-prefix", GUINT_TO_POINTER(key->keyval));
             return TRUE;
@@ -1804,6 +1861,8 @@ GtkWidget* createWindow(GtkApplication* app)
     g_object_set_data_full(G_OBJECT(frame), "clang-client", new ClangLookup,
         [](gpointer data) { delete static_cast<ClangLookup*>(data); });
     const GActionEntry entries[] = {{"quit", +[](GSimpleAction*, GVariant*, gpointer window) { gtk_window_close(GTK_WINDOW(window)); }}, {"print-now", printTab}, {"print", printTab}, {"reload", reload}, {"reload-as", reload}, {"save-all", saveAll}, {"restore-session", sessionCommand}, {"restore-on-start", sessionCommand, nullptr, "false"}, {"reopen", reopen}, {"recent-files", recent}, {"recent-folders", recent},{"palette", palette},
+        {"launch-manager", launchAction}, {"launch-terminal", launchAction}, {"configure-launch", launchAction},
+        {"launch-0", launchAction}, {"launch-1", launchAction}, {"launch-2", launchAction}, {"launch-3", launchAction}, {"launch-4", launchAction}, {"launch-5", launchAction}, {"launch-6", launchAction}, {"launch-7", launchAction}, {"launch-8", launchAction}, {"launch-9", launchAction},
         {"open-path", openPathAtCaret}, {"copy-path", fileAction}, {"copy-dir", fileAction}, {"copy-name", fileAction}, {"file-properties", fileAction},
         {"mark-1", markSelection}, {"mark-2", markSelection}, {"mark-3", markSelection}, {"mark-4", markSelection}, {"clear-marks", markSelection},
         {"delete-selection", editAction}, {"cut-formatted", editAction}, {"copy-formatted", editAction}, {"cut", editAction}, {"copy", editAction}, {"paste", editAction}, {"paste-history", editAction}, {"select-all", editAction},
@@ -1829,6 +1888,7 @@ GtkWidget* createWindow(GtkApplication* app)
                                     {"replace", findAction}, {"replace-one", findAction}, {"replace-all", findAction}, {"find", findAction}, {"find-selected-next", findAction}, {"find-selected-previous", findAction}, {"find-next", findAction}, {"find-previous", findAction}};
     g_action_map_add_action_entries(G_ACTION_MAP(frame), entries, G_N_ELEMENTS(entries), frame);
     syncReopen(frame);
+    syncLaunchActions(frame);
     auto* restore = g_action_map_lookup_action(G_ACTION_MAP(frame), "restore-on-start");
     g_simple_action_set_state(G_SIMPLE_ACTION(restore), g_variant_new_boolean(Preferences::get().flag("restore-on-start", false)));
     g_signal_connect(frame, "delete-event", G_CALLBACK(closeWindow), nullptr);

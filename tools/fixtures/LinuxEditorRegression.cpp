@@ -108,6 +108,15 @@ void run(const fs::path& home)
     git(root, {"add", "."});
     git(root, {"-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "base"});
     std::ofstream(source) << "int answer() { return 2; }\r\n";
+    auto recorder = home / "record arguments.py";
+    std::ofstream(recorder) << "import os, pathlib, sys\n"
+                               "pathlib.Path('launch-result').write_text('\\n'.join([os.getcwd(), *sys.argv[1:]]))\n";
+    auto* scriptArg = g_shell_quote(recorder.c_str());
+    LaunchCommands launchers{};
+    launchers[7] = {"Record arguments", "python3 " + std::string(scriptArg) +
+                    " $(TAB_PATH) $(TAB_DIR) $(TAB_NAME) $(TAB_EXT) $(LINE) $(POS) $(SEL_TEXT) $(SEL_TEXT_ESCAPED)"};
+    g_free(scriptArg);
+    Preferences::get().setLaunchCommands(launchers);
     auto* app = createRevPadApplication();
     g_application_set_flags(G_APPLICATION(app), static_cast<GApplicationFlags>(G_APPLICATION_HANDLES_OPEN | G_APPLICATION_NON_UNIQUE));
     check(g_application_register(G_APPLICATION(app), nullptr, nullptr), "Could not register GTK application");
@@ -274,6 +283,17 @@ void run(const fs::path& home)
     typeBrace(GDK_KEY_braceleft);
     check(sci.StringOfRange({0, 2}) == "{}" && sci.CurrentPos() == 1, "Curly braces did not leave the caret between the pair");
     sci.Undo();
+    sci.SetSel(0, 10);
+    switchKey("key-press-event", GDK_KEY_r, GDK_CONTROL_MASK);
+    switchKey("key-press-event", GDK_KEY_7, GDK_CONTROL_MASK);
+    auto result = source.parent_path() / "launch-result";
+    auto expected = source.parent_path().string() + "\n" + source.string() + "\n" + source.parent_path().string() +
+                    "\nsample file\ncpp\n0\n10\nint answer\nint%20answer";
+    waitFor([&] {
+        std::ifstream input(result);
+        return std::string(std::istreambuf_iterator<char>(input), {}) == expected;
+    }, "Custom command chord failed to preserve argument boundaries, editor context, or working directory");
+    sci.SetEmptySelection(0);
     auto previousWrap = sci.WrapMode();
     switchKey("key-press-event", GDK_KEY_e, GDK_CONTROL_MASK);
     switchKey("key-press-event", GDK_KEY_w, GDK_CONTROL_MASK);

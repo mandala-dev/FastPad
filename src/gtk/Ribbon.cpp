@@ -1,5 +1,6 @@
 #include "Ribbon.h"
 #include "ChoiceList.h"
+#include "Launch.h"
 
 #include <iterator>
 #include <string>
@@ -59,6 +60,10 @@ constexpr Command commands[] = {
     {"previous-bookmark", "Previous Bookmark", "<Primary>comma", "Main", "Bookmarks", "BookmarkPrevL.png", "Previous"},
     {"next-bookmark", "Next Bookmark", "<Primary>period", "Main", "Bookmarks", "BookmarkNextL.png", "Next"},
     {"clear-bookmarks", "Clear Bookmarks", "", "Main", "Bookmarks"},
+    {"run", "Run", "", "Main", "Launch", "PlayL.png"},
+    {"launch-manager", "Open File Manager", ""},
+    {"launch-terminal", "Open Terminal", ""},
+    {"configure-launch", "Configure Custom Commands", ""},
     {"functions", "Functions", "", "Main", "Code", "func32.png"},
     {"corresponding", "Corresponding File", "F4|<Alt>o", "Main", "Code", "HeaderSourceL.png"},
     {"toggle-comment", "Toggle Comment", "<Primary>slash", "Main", "Code", "CommentL.png"},
@@ -209,7 +214,9 @@ GtkWidget* ribbonButton(const Command& command, bool primary)
                   name == "theme" || name == "system-theme" || name == "line-numbers" || name == "indentation-guides" ||
                   name == "wrap-indent" || name == "wrap" || name == "whitespace" || name == "eol";
     const char* label = command.shortTitle ? command.shortTitle : command.title;
-    auto* button = toggle ? gtk_toggle_button_new_with_label(label) : gtk_button_new_with_label(label);
+    auto* button = name == "run" ? gtk_menu_button_new() : toggle ? gtk_toggle_button_new_with_label(label) : gtk_button_new_with_label(label);
+    if (name == "run")
+        gtk_button_set_label(GTK_BUTTON(button), label);
     GtkWidget* image;
     if (g_str_has_suffix(command.icon, ".png"))
     {
@@ -230,6 +237,16 @@ GtkWidget* ribbonButton(const Command& command, bool primary)
     gtk_button_set_always_show_image(GTK_BUTTON(button), TRUE);
     gtk_button_set_relief(GTK_BUTTON(button), GTK_RELIEF_NONE);
     gtk_style_context_add_class(gtk_widget_get_style_context(button), "revpad-command");
+    if (name == "run")
+    {
+        auto* menu = g_menu_new();
+        populateLaunchMenu(menu);
+        gtk_menu_button_set_menu_model(GTK_MENU_BUTTON(button), G_MENU_MODEL(menu));
+        auto* popover = gtk_menu_button_get_popover(GTK_MENU_BUTTON(button));
+        g_signal_connect_swapped(popover, "show", G_CALLBACK(populateLaunchMenu), menu);
+        g_object_unref(menu);
+        return button;
+    }
     gtk_actionable_set_action_name(GTK_ACTIONABLE(button), (std::string("win.") + command.action).c_str());
     auto key = shortcutLabel(command);
     auto tip = std::string(command.title);
@@ -358,7 +375,19 @@ void chooseCommand(GtkWindow* parent)
         rows.push_back({command.title, shortcutLabel(command)});
         available.push_back(&command);
     }
+    auto launchers = Preferences::get().launchCommands();
+    std::vector<std::string> custom;
+    for (size_t i = 0; i < launchers.size(); ++i)
+    {
+        if (launchers[i].command.empty())
+            continue;
+        auto slot = std::to_string(i);
+        rows.push_back({launchers[i].label.empty() ? "Custom Command " + slot : launchers[i].label, "Ctrl+R, " + slot});
+        custom.push_back("launch-" + slot);
+    }
     int selected = chooseRow(parent, "Command Palette", "Find a command", "_Run", rows);
-    if (selected >= 0)
+    if (selected >= static_cast<int>(available.size()))
+        g_action_group_activate_action(G_ACTION_GROUP(parent), custom[selected - available.size()].c_str(), nullptr);
+    else if (selected >= 0)
         g_action_group_activate_action(G_ACTION_GROUP(parent), available[selected]->action, nullptr);
 }
