@@ -16,6 +16,7 @@
 //
 #include "stdafx.h"
 #include "LexStyles.h"
+#include "LanguageDetection.h"
 #include "SimpleIni.h"
 #include "StringUtils.h"
 #include "UnicodeUtils.h"
@@ -37,12 +38,6 @@ constexpr COLORREF                         fgColor = RGB(0, 0, 0);
 constexpr COLORREF                         bgColor = RGB(255, 255, 255);
 }; // namespace
 
-struct LexDetectStrings
-{
-    std::string              lang;
-    std::string              firstLine;
-    std::vector<std::string> extensions;
-};
 
 struct AnnotationData
 {
@@ -50,22 +45,7 @@ struct AnnotationData
     std::string sText;
 };
 
-static std::vector<LexDetectStrings> lexDetectStrings = {
-    // a '+' in front of the lexer name means the string can appear anywhere in the
-    // first line of the document.
-    // a '-' in front of the lexer name means the string must appear
-    // at the beginning of the first line of the document
-    {"+C/C++", "*- C++ -*"},
-    {"-Xml", "<?xml"},
-    {"-Bash", "<?php"},
-    {"-Bash", "#!/bin/sh"},
-    {"-Bash", "#!/bin/bash"},
-    {"-Bash", "#! /bin/bash"},
-    {"-Html", "<html>"},
-    {"-Html", "<!DOCTYPE html>"},
-    {"-Java", "#!groovy"},
-    {"-Java", "#!/usr/bin/env groovy"},
-    {"-JavaScript", "#!/usr/bin/env zx"}};
+static auto lexDetectStrings = defaultLexDetectStrings;
 
 StyleData::StyleData()
     : foregroundColor(fgColor)

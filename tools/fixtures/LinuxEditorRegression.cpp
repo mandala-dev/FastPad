@@ -1127,6 +1127,16 @@ void run(const fs::path& home)
     action("save");
     action("close");
 
+    auto extensionless = root / "extensionless";
+    std::ofstream(extensionless) << "<?xml version='1.0'?>";
+    open(app, extensionless);
+    check(editor(book).Lexer() == detectedLexer, "Extensionless XML did not select the XML lexer");
+    chooseLanguage("Python");
+    check(editor(book).Lexer() == 2, "First-line detection displaced the manual override");
+    chooseLanguage("Automatic");
+    check(editor(book).Lexer() == detectedLexer, "Automatic did not restore first-line detection");
+    action("close");
+
     auto unknownA = root / "first.revtest", unknownB = root / "second.REVTEST";
     std::ofstream(unknownA) << "def one(): pass";
     std::ofstream(unknownB) << "def two(): pass";

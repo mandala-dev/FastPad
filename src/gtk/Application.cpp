@@ -12,6 +12,7 @@
 #include "../EditorHistory.h"
 #include "../WrapSettings.h"
 #include "Language.h"
+#include "../LanguageDetection.h"
 #include "Launch.h"
 #include "GitChanges.h"
 #include "Workspace.h"
@@ -235,6 +236,19 @@ void setFileLanguage(EditorTab& window)
     applyEditorTheme(window.widget, window.editor);
     gchar* basename = window.file ? g_file_get_basename(window.file) : nullptr;
     window.language = window.languageOverride.value_or(languageForFile(basename ? basename : ""));
+    if (!window.languageOverride && window.language.empty())
+    {
+        const auto line = window.editor.StringOfRange({0, window.editor.LineEndPosition(0)});
+        for (const auto& rule : defaultLexDetectStrings)
+        {
+            const auto offset = line.find(rule.firstLine);
+            if (offset == 0 || (rule.lang.front() == '+' && offset != line.npos))
+            {
+                window.language = std::string_view(rule.lang).substr(1);
+                break;
+            }
+        }
+    }
     window.comment = configureLanguage(window.editor, window.language, editorUsesDarkTheme());
     window.completion->setLanguage(window.language);
     g_free(basename);
@@ -1110,6 +1124,8 @@ bool reloadBuffer(EditorTab& tab, std::optional<Encoding> hint, bool following)
         tab.editor.ClearAll();
         tab.editor.AddText(text.size(), text.data());
     }
+    if (!append || length == 0)
+        setFileLanguage(tab);
     tab.editor.SetEOLMode(detectEndOfLine(text));
     applyIndentSettings(tab.editor, fileRules(tab.file));
     tab.editor.EmptyUndoBuffer();
@@ -2333,7 +2349,6 @@ void openDocument(GtkApplication* app, GFile* file, const Draft* draft, bool ask
         window->editor.GotoPos(0);
     }
     loadSyntaxOverride(*window);
-    setFileLanguage(*window);
     window->editor.SetMarginTypeN(0, Scintilla::MarginType::Number);
     updateLineNumbers(window->editor);
     window->editor.EmptyUndoBuffer();
@@ -2347,6 +2362,7 @@ void openDocument(GtkApplication* app, GFile* file, const Draft* draft, bool ask
         }
         window->editor.GotoPos(std::clamp<gint64>(draft->caret, 0, window->editor.Length()));
     }
+    setFileLanguage(*window);
     window->git = std::make_unique<GitChanges>(window->editor);
     window->git->setVisible(Preferences::get().flag("show-git-changes", true));
     window->git->setFile(window->file);
