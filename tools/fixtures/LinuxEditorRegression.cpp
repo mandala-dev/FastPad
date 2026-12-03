@@ -1347,7 +1347,7 @@ void checkSession(bool restart)
         g_application_activate(G_APPLICATION(app));
         auto* frame = gtk_application_get_active_window(app);
         auto* book = GTK_NOTEBOOK(childOfType(GTK_WIDGET(frame), GTK_TYPE_NOTEBOOK));
-        check(gtk_notebook_get_n_pages(book) == 2 && gtk_notebook_get_current_page(book) == 0,
+        check(gtk_notebook_get_n_pages(book) == 3 && gtk_notebook_get_current_page(book) == 0,
               "Session lost tab order or active document");
         auto* workspace = GTK_WIDGET(g_object_get_data(G_OBJECT(frame), "workspace-pane"));
         gint width, height;
@@ -1359,13 +1359,30 @@ void checkSession(bool restart)
         check(folder && g_file_equal(folder, expected) && gtk_widget_get_visible(workspace),
               "Session lost the workspace folder");
         g_object_unref(expected);
-        check(!editor(book).FoldExpanded(0) && editor(book).ScrollWidth() == 6200, "Session lost fold state or horizontal scroll width");
+        check(!editor(book).FoldExpanded(1) && editor(book).ScrollWidth() == 6200, "Session lost fold state or horizontal scroll width");
         check(editor(book).Anchor() == 6 && editor(book).CurrentPos() == 2, "Session lost the selected range");
         auto action = [&](const char* command) { g_action_group_activate_action(G_ACTION_GROUP(frame), command, nullptr); };
+        gtk_notebook_set_current_page(book, 2);
+        auto changed = editor(book);
+        check(!changed.CanUndo() && !changed.CanRedo() && changed.StringOfRange({0, changed.Length()}) == "edited outside",
+              "An externally replaced document inherited stale undo history");
+        action("close");
+        gtk_notebook_set_current_page(book, 0);
+        auto savedEditor = editor(book);
+        check(!savedEditor.Modify() && savedEditor.CanUndo() && savedEditor.CanRedo(), "Saved file lost undo or redo at its save point");
+        action("redo");
+        check(savedEditor.StringOfRange({0, 7}) == "// redo", "Restored redo inserted the wrong bytes");
+        action("undo");
+        check(!savedEditor.Modify(), "Restored undo did not return to the saved state");
         gtk_notebook_set_current_page(book, 1);
         auto restored = editor(book);
         check(restored.Modify() && restored.StringOfRange({0, restored.Length()}) == "second edited document\n",
               "Session did not restore the modified buffer");
+        restored.Undo();
+        check(!restored.Modify() && restored.StringOfRange({0, restored.Length()}) == "second document\n",
+              "Restored draft could not undo to its on-disk contents");
+        restored.Redo();
+        check(restored.Modify(), "Restored draft redo failed");
         std::string diskText;
         std::getline(std::ifstream(fs::path(g_get_user_config_dir()).parent_path() / "two.txt"), diskText);
         check(diskText == "second document", "Exit draft overwrote the source file");
@@ -1392,13 +1409,26 @@ void checkSession(bool restart)
         open(app, second);
         auto* openFrame = gtk_application_get_active_window(app);
         editor(GTK_NOTEBOOK(childOfType(GTK_WIDGET(openFrame), GTK_TYPE_NOTEBOOK))).InsertText(6, " edited");
+        auto external = root / "changed.txt";
+        std::ofstream(external) << "before";
+        open(app, external);
+        auto changed = editor(GTK_NOTEBOOK(childOfType(GTK_WIDGET(openFrame), GTK_TYPE_NOTEBOOK)));
+        changed.InsertText(0, "edit to ");
+        g_action_group_activate_action(G_ACTION_GROUP(openFrame), "save", nullptr);
         open(app, root);
         open(app, first);
         auto* frame = gtk_application_get_active_window(app);
         auto* book = GTK_NOTEBOOK(childOfType(GTK_WIDGET(frame), GTK_TYPE_NOTEBOOK));
         auto view = editor(book);
+        view.InsertText(0, "// saved\n");
+        g_action_group_activate_action(G_ACTION_GROUP(frame), "save", nullptr);
+        view.BeginUndoAction();
+        view.InsertText(0, "redo\n");
+        view.InsertText(0, "// ");
+        view.EndUndoAction();
+        view.Undo();
         view.Colourise(0, -1);
-        view.FoldLine(0, Scintilla::FoldAction::Contract);
+        view.FoldLine(1, Scintilla::FoldAction::Contract);
         view.SetScrollWidth(6200);
         view.SetSel(6, 2);
         g_action_group_activate_action(G_ACTION_GROUP(frame), "restore-on-start", nullptr);
@@ -1409,6 +1439,7 @@ void checkSession(bool restart)
                              gtk_widget_get_allocated_height(GTK_WIDGET(frame)) == 600; }, "Session window did not resize");
         gtk_window_close(frame);
         waitFor([&] { return gtk_application_get_active_window(app) == nullptr; }, "Session window did not close");
+        std::ofstream(external) << "edited outside";
         std::string exe = fs::read_symlink("/proc/self/exe").string();
         gchar* args[] = {exe.data(), const_cast<gchar*>("--session-restart"), nullptr};
         int status = 0;

@@ -21,6 +21,7 @@
 #include "RegexCapture.h"
 #include "Functions.h"
 #include "Drafts.h"
+#include "SessionUndo.h"
 #include "ClangLookup.h"
 #include "CodeReview.h"
 #include "DependencyView.h"
@@ -1487,6 +1488,7 @@ void saveSession(GtkWidget* frame, EditorTab* selected)
         auto& editor = tab.editor;
         SessionFile file{std::move(uri), editor.Anchor(), editor.CurrentPos(), editor.FirstVisibleLine(),
                          static_cast<int>(editor.SelectionMode()), editor.ScrollWidth(), editor.XOffset()};
+        if (tab.keepDraft || !tab.modified()) file.undoHistory = sessionUndoHistory(editor);
         if (tab.keepDraft) file.draftPath = tab.draftPath;
         for (auto line = editor.ContractedFoldNext(0); line >= 0; line = editor.ContractedFoldNext(line + 1))
             file.folds.push_back(line);
@@ -1564,7 +1566,12 @@ void loadSession(GtkApplication* app)
                 documents.push_back(tab->page);
                 if (session.active == entry.uri || (!entry.draftPath.empty() && session.active == "revpad-draft:" + entry.draftPath))
                     activePage = tab->page;
-                if (!tab->modified()) restoreSessionView(tab->editor, entry);
+                if (!tab->modified())
+                {
+                    if (!tab->editor.CanUndo() && !tab->editor.CanRedo() && restoreSessionUndo(tab->editor, entry.undoHistory))
+                        syncHistory(*tab);
+                    restoreSessionView(tab->editor, entry);
+                }
             }
         }
         g_object_unref(file);
@@ -2410,10 +2417,29 @@ void showWindow(GtkApplication* app, GFile* file)
 
 void restoreDrafts(GtkApplication* app)
 {
-    for (const auto& draft : readDrafts())
+    auto drafts = readDrafts();
+    if (drafts.empty()) return;
+    auto session = Preferences::get().session();
+    for (const auto& draft : drafts)
     {
         auto* file = draft.uri.empty() ? nullptr : g_file_new_for_uri(draft.uri.c_str());
         openDocument(app, file, &draft);
+        auto* frame = gtk_application_get_active_window(app);
+        auto* tab = frame ? currentTab(frame) : nullptr;
+        if (tab && tab->draftPath == draft.path)
+        {
+            for (const auto& entry : session.files)
+                if (entry.draftPath == draft.path)
+                {
+                    if (restoreSessionUndo(tab->editor, entry.undoHistory))
+                    {
+                        if (file && !tab->file) tab->unsavedCopy = true;
+                        syncHistory(*tab);
+                        updateTitle(*tab);
+                    }
+                    break;
+                }
+        }
         g_clear_object(&file);
     }
 }

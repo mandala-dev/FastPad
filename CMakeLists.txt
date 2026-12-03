@@ -112,6 +112,7 @@ add_library(revpad_app STATIC
     src/gtk/FileCommands.cpp
     src/gtk/FileWatch.cpp
     src/gtk/TextFormat.cpp
+    src/gtk/SessionUndo.cpp
     src/gtk/Drafts.cpp
     src/gtk/ClangLookup.cpp
     src/gtk/CodeReview.cpp

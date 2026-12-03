@@ -93,6 +93,9 @@ EditorSession Preferences::session() const
             gint64 line;
             while (g_variant_iter_next(folds, "x", &line)) file.folds.push_back(line);
             g_variant_iter_free(folds);
+            auto* undo = g_key_file_get_string(config, "session-undo", std::to_string(result.files.size()).c_str(), nullptr);
+            if (undo) file.undoHistory = undo;
+            g_free(undo);
             result.files.push_back(std::move(file));
         }
     }
@@ -105,8 +108,12 @@ void Preferences::setSession(const EditorSession& session)
 {
     GVariantBuilder entries;
     g_variant_builder_init(&entries, G_VARIANT_TYPE("a(sxxxiiiaxs)"));
-    for (const auto& file : session.files)
+    g_key_file_remove_group(config, "session-undo", nullptr);
+    for (size_t index = 0; index < session.files.size(); ++index)
     {
+        const auto& file = session.files[index];
+        if (!file.undoHistory.empty())
+            g_key_file_set_string(config, "session-undo", std::to_string(index).c_str(), file.undoHistory.c_str());
         GVariantBuilder folds;
         g_variant_builder_init(&folds, G_VARIANT_TYPE("ax"));
         for (auto line : file.folds) g_variant_builder_add(&folds, "x", line);
