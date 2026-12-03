@@ -17,6 +17,11 @@ static std::string Utf8(const fs::path& path)
     return {text.begin(), text.end()};
 }
 
+static fs::path PathFromUtf8(const std::string& text)
+{
+    return fs::path(std::u8string(text.begin(), text.end()));
+}
+
 std::string Key(const fs::path& path)
 {
 #ifdef _WIN32
@@ -174,12 +179,12 @@ Graph Scan(const fs::path& root, const fs::path& active, const Buffers& edits, c
         auto key = queue.front();
         queue.pop_front();
         auto link = [&](const Include& include) {
-            auto         token = fs::u8path(include.name);
+            auto         token = PathFromUtf8(include.name);
             auto         suffix = Key(token);
             std::string target;
             if (include.local)
             {
-                auto adjacent = Key(fs::u8path(key).parent_path() / token);
+                auto adjacent = Key(PathFromUtf8(key).parent_path() / token);
                 if (files.contains(adjacent))
                     target = adjacent;
             }
