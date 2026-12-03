@@ -1267,10 +1267,45 @@ void run(const fs::path& home)
     action("close");
     auto python = root / "script.py";
     std::ofstream(python) << "# sample\n";
+    auto stylesFile = snippetDir / "userconfig";
+    std::ofstream(stylesFile) << "\xef\xbb\xbf; imported from Windows\r\n[other]\r\nkeep=value\r\n"
+        "[SCLEX_PYTHON]\r\nLexer=2\r\nLexerName=python\r\nStyle1=COMMENT LINE;0000FF;FFFFFF;DejaVu Sans Mono;6;14;;1\r\n";
     open(app, python);
     auto script = editor(book);
     check(script.StyleGetFore(5) == 0xFFAAE2 && script.StyleGetBold(5) && script.StyleGetBack(5) == 0x151515,
           "Python language palette or weight was lost in dark mode");
+    check(script.StyleGetFore(1) == 0xffc99f && script.StyleGetItalic(1) && script.StyleGetUnderline(1) &&
+          script.StyleGetSize(1) == 14 && script.StyleGetEOLFilled(1), "Windows userconfig style fields did not reach the editor");
+    auto changeStyle = [&](int response) {
+        g_idle_add([](gpointer data) -> gboolean {
+            auto* windows = gtk_window_list_toplevels();
+            for (auto* item = windows; item; item = item->next)
+            {
+                if (!GTK_IS_DIALOG(item->data) || g_strcmp0(gtk_window_get_title(GTK_WINDOW(item->data)), "Configure Styles")) continue;
+                auto* dialog = GTK_WIDGET(item->data);
+                auto* styles = GTK_COMBO_BOX(childOfType(dialog, GTK_TYPE_COMBO_BOX, "syntax-style"));
+                gtk_combo_box_set_active_id(styles, "1");
+                gtk_entry_set_text(GTK_ENTRY(childOfType(dialog, GTK_TYPE_ENTRY, "style-font")), "Serif");
+                gtk_dialog_response(GTK_DIALOG(dialog), GPOINTER_TO_INT(data));
+                g_idle_add([](gpointer dialog) -> gboolean {
+                    gtk_dialog_response(GTK_DIALOG(dialog), GTK_RESPONSE_CLOSE);
+                    return G_SOURCE_REMOVE;
+                }, dialog);
+            }
+            g_list_free(windows);
+            return G_SOURCE_REMOVE;
+        }, GINT_TO_POINTER(response));
+        action("configure-styles");
+    };
+    changeStyle(2);
+    check(script.StyleGetFont(1) == "Serif" && !script.Modify(), "Saving a style did not refresh the open editor");
+    changeStyle(1);
+    check(!script.StyleGetEOLFilled(1) && !script.StyleGetUnderline(1) && script.StyleGetFont(1) != "Serif",
+          "Reset Style did not restore the language default");
+    std::ifstream savedStyles(stylesFile, std::ios::binary);
+    std::string styleBytes(std::istreambuf_iterator<char>(savedStyles), {});
+    check(styleBytes.starts_with("\xef\xbb\xbf; imported from Windows\r\n[other]\r\nkeep=value\r\n") &&
+          styleBytes.find("Style1=") == styleBytes.npos, "Resetting a style damaged unrelated settings or retained the override");
     script.SetText("# 🌙\r\ndef first():\r\n    pass\r\ndef second(arg):\r\n    pass\r\n");
     script.GotoLine(2);
     SCNotification foldClick{};

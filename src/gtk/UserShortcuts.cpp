@@ -188,6 +188,7 @@ std::string actionName(const std::string& name)
         {"cmdShowGitChanges", "show-git-changes"},
         {"cmdRecentFolder", "recent-folders"},
         {"cmdAutocompleteConfig", "configure-snippets"},
+        {"cmdStyleConfigurator", "configure-styles"},
         {"cmdSpellCheck", "spell-check"},
         {"cmdSpellCheckCorrect", "spell-correct"},
         {"cmdSpellCheckLang", "spell-language"},

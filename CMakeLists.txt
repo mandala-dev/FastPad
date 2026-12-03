@@ -152,6 +152,7 @@ add_library(revpad_app STATIC
     src/IncludeGraph.cpp
     src/gtk/ChoiceList.cpp
     src/gtk/TabSwitcher.cpp
+    src/gtk/StyleConfig.cpp
     src/gtk/SnippetConfig.cpp
     src/gtk/SpellCheck.cpp
     src/gtk/UserShortcuts.cpp

@@ -126,6 +126,7 @@ constexpr Command commands[] = {
     {"document-format", "Document Format", "", "Other", "Encoding", "CodeStyleL.png"},
     {"auto-braces", "Automatic Braces", "", "Other", "Misc", "AutoBraces.png"},
     {"theme", "Toggle Dark Mode", "<Primary><Alt>d", "Other", "Misc", "DarkThemeL.png"},
+    {"configure-styles", "Configure Styles", "", "Other", "Misc", "StyleConfigL.png"},
     {"configure-shortcuts", "Keyboard Shortcuts", "", "Other", "Misc", "KeyShortCutsL.png"},
     {"system-theme", "Use System Theme", "", "Other", "Misc"},
     {"open-path", "Open Path at Cursor", "", "Other", "Navigation", "OpenL.png"},

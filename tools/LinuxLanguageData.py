@@ -1,5 +1,4 @@
 """Compile the Windows editor's language definitions into the GTK executable."""
-import colorsys
 import configparser
 import json
 import re
@@ -25,12 +24,8 @@ def packed(color):
     return int.from_bytes(bytes.fromhex(color), "little")
 
 
-def dark_color(color):
-    if color in substitutions:
-        return packed(substitutions[color])
-    hue, lightness, saturation = colorsys.rgb_to_hls(*(channel / 255 for channel in bytes.fromhex(color)))
-    inverted = colorsys.hls_to_rgb(hue, min(0.90, max(0.05, 1 - lightness)), saturation)
-    return int.from_bytes(bytes(round(channel * 255) for channel in inverted), "little")
+for source, replacement in substitutions.items():
+    add("darkSubstitutions", packed(source), packed(replacement))
 
 
 for key, table in [("language", "extensions"), ("filelanguage", "filenames")]:
@@ -43,6 +38,8 @@ for section, languages in config["lexers"].items():
     lexer = config.get(section, "LexerName", fallback="")
     if not lexer:
         continue
+    add("lexerSections", lexer, section)
+    add("lexerIds", section, config.get(section, "Lexer", fallback="0"))
     for language in languages.split(";"):
         add("lexers", language, lexer)
     for key, value in config[section].items():
@@ -54,15 +51,13 @@ for section, languages in config["lexers"].items():
             parts = expanded.split(";")
             foreground = parts[1] if len(parts) > 1 and re.fullmatch(r"[\da-fA-F]{6}", parts[1]) else "000000"
             background = parts[2] if len(parts) > 2 and re.fullmatch(r"[\da-fA-F]{6}", parts[2]) else "FFFFFF"
+            if len(parts) > 6 and re.fullmatch(r"[\da-fA-F]{6}", parts[6]):
+                background = parts[6]
             flags = int(parts[4]) if len(parts) > 4 and parts[4].isdigit() else 0
-            dark_fore = dark_color(foreground)
-            if background.upper() == "FFFFFF":
-                palette = {"0000FF": "E2AAFF" if flags & 1 else "9FC9FF", "0000B0": "69DCE5",
-                           "808080": "91E6BF", "FF8000": "FFCB77", "008000": "8DAB9E"}
-                if foreground.upper() in palette:
-                    dark_fore = packed(palette[foreground.upper()])
             add("styles", lexer, int(match[1]), packed(foreground), packed(background),
-                dark_fore, dark_color(background), flags)
+                flags, parts[0], parts[3] if len(parts) > 3 else "",
+                int(parts[5]) if len(parts) > 5 and parts[5].isdigit() else 0,
+                int(len(parts) > 7 and bool(parts[7])))
 
 for section in config.sections():
     if section.startswith("lang_"):
@@ -87,7 +82,7 @@ for section in snippets.sections():
         if key.startswith("snippet_") and value:
             add("snippets", section, key[8:], value)
 
-types = {"functions": "Mapping", "extensions": "Mapping", "filenames": "Mapping", "lexers": "Mapping",
+types = {"darkSubstitutions": "ColorPair", "lexerIds": "Mapping", "lexerSections": "Mapping", "functions": "Mapping", "extensions": "Mapping", "filenames": "Mapping", "lexers": "Mapping",
          "properties": "Property", "styles": "Style", "keywords": "IndexedValue", "commentStyles": "CommentEntry", "snippets": "Property"}
 with Path(sys.argv[4]).open("w", encoding="utf-8") as output:
     for name, rows in tables.items():
