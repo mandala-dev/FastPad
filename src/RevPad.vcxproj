@@ -583,7 +583,9 @@
     <ClCompile Include="CustomLexers\LexLog.cxx">
       <ForcedIncludeFiles>stdafx.h;%(ForcedIncludeFiles)</ForcedIncludeFiles>
     </ClCompile>
-    <ClCompile Include="CustomLexers\LexSimple.cxx" />
+    <ClCompile Include="CustomLexers\LexSimple.cxx">
+      <ForcedIncludeFiles>stdafx.h;%(ForcedIncludeFiles)</ForcedIncludeFiles>
+    </ClCompile>
     <ClCompile Include="CustomLexers\LexSnippets.cxx">
       <ForcedIncludeFiles>stdafx.h;%(ForcedIncludeFiles)</ForcedIncludeFiles>
     </ClCompile>

@@ -14,9 +14,6 @@
 //
 // See <http://www.gnu.org/licenses/> for a copy of the full license text
 //
-#ifdef _WIN32
-#include "stdafx.h"
-#endif
 #include <algorithm>
 #include <iterator>
 #include <map>
