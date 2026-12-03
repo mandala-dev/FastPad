@@ -1443,9 +1443,31 @@ gboolean closeWindow(GtkWidget* frame, GdkEvent*, gpointer)
     return FALSE;
 }
 
-void documentFormat(EditorTab& tab)
+constexpr Encoding encodingChoices[] = {Encoding::Utf8, Encoding::Utf8Bom, Encoding::Utf16LE, Encoding::Utf16BE,
+        Encoding::Utf32LE, Encoding::Utf32BE, Encoding::Latin1, Encoding::Windows1252, Encoding::Utf16LEPlain, Encoding::Utf16BEPlain};
+constexpr Scintilla::EndOfLine eolChoices[] = {Scintilla::EndOfLine::Lf, Scintilla::EndOfLine::CrLf, Scintilla::EndOfLine::Cr};
+
+Encoding defaultEncoding()
 {
-    auto* dialog = gtk_dialog_new_with_buttons("Document Format", GTK_WINDOW(tab.frame), GTK_DIALOG_MODAL,
+    auto stored = Preferences::get().number("new-encoding", static_cast<int>(Encoding::Utf8));
+    for (auto encoding : encodingChoices)
+        if (static_cast<int>(encoding) == stored)
+            return encoding;
+    return Encoding::Utf8;
+}
+
+Scintilla::EndOfLine defaultEol()
+{
+    auto stored = Preferences::get().number("new-eol", static_cast<int>(Scintilla::EndOfLine::Lf));
+    for (auto mode : eolChoices)
+        if (static_cast<int>(mode) == stored)
+            return mode;
+    return Scintilla::EndOfLine::Lf;
+}
+
+void documentFormat(EditorTab& tab, bool defaults)
+{
+    auto* dialog = gtk_dialog_new_with_buttons(defaults ? "New Document Defaults" : "Document Format", GTK_WINDOW(tab.frame), GTK_DIALOG_MODAL,
         "_Cancel", GTK_RESPONSE_CANCEL, "_Apply", GTK_RESPONSE_ACCEPT, nullptr);
     auto* grid = gtk_grid_new();
     gtk_container_set_border_width(GTK_CONTAINER(grid), 12);
@@ -1463,26 +1485,36 @@ void documentFormat(EditorTab& tab)
     };
 
     auto* encodings = addChoice("_Encoding", 0);
-    constexpr Encoding choices[] = {Encoding::Utf8, Encoding::Utf8Bom, Encoding::Utf16LE, Encoding::Utf16BE,
-        Encoding::Utf32LE, Encoding::Utf32BE, Encoding::Latin1, Encoding::Windows1252, Encoding::Utf16LEPlain, Encoding::Utf16BEPlain};
-    bool allowAutomatic = !tab.file;
+    bool allowAutomatic = !defaults && !tab.file;
+    auto encoding = defaults ? defaultEncoding() : tab.encoding;
     if (allowAutomatic)
-        gtk_combo_box_text_append_text(encodings, "Automatic (EditorConfig or UTF-8)");
-    for (size_t i = 0; i < std::size(choices); ++i)
+        gtk_combo_box_text_append_text(encodings, "Automatic (EditorConfig or new document default)");
+    for (size_t i = 0; i < std::size(encodingChoices); ++i)
     {
-        gtk_combo_box_text_append_text(encodings, encodingName(choices[i]));
-        if (choices[i] == tab.encoding)
+        gtk_combo_box_text_append_text(encodings, encodingName(encodingChoices[i]));
+        if (encodingChoices[i] == encoding)
             gtk_combo_box_set_active(GTK_COMBO_BOX(encodings), i + allowAutomatic);
     }
     if (allowAutomatic && !tab.encodingExplicit)
         gtk_combo_box_set_active(GTK_COMBO_BOX(encodings), 0);
     auto* endings = addChoice("_Line endings", 1);
-    constexpr Scintilla::EndOfLine modes[] = {Scintilla::EndOfLine::Lf, Scintilla::EndOfLine::CrLf, Scintilla::EndOfLine::Cr};
     for (auto label : {"LF (Unix)", "CRLF (Windows)", "CR (classic Mac)"})
         gtk_combo_box_text_append_text(endings, label);
     for (int i = 0; i < 3; ++i)
-        if (modes[i] == tab.editor.EOLMode())
+        if (eolChoices[i] == (defaults ? defaultEol() : tab.editor.EOLMode()))
             gtk_combo_box_set_active(GTK_COMBO_BOX(endings), i);
+    if (defaults)
+    {
+        gtk_widget_show_all(dialog);
+        if (gtk_dialog_run(GTK_DIALOG(dialog)) == GTK_RESPONSE_ACCEPT)
+        {
+            auto& prefs = Preferences::get();
+            prefs.setNumber("new-encoding", static_cast<int>(encodingChoices[gtk_combo_box_get_active(GTK_COMBO_BOX(encodings))]));
+            prefs.setNumber("new-eol", static_cast<int>(eolChoices[gtk_combo_box_get_active(GTK_COMBO_BOX(endings))]));
+        }
+        gtk_widget_destroy(dialog);
+        return;
+    }
     auto addWidth = [&](const char* title, int row, int current, int minimum) {
         auto* label = gtk_label_new_with_mnemonic(title);
         auto* spin = gtk_spin_button_new_with_range(minimum, std::max(32, current), 1);
@@ -1501,10 +1533,10 @@ void documentFormat(EditorTab& tab)
     gtk_widget_show_all(dialog);
     if (gtk_dialog_run(GTK_DIALOG(dialog)) == GTK_RESPONSE_ACCEPT)
     {
-        auto mode = modes[gtk_combo_box_get_active(GTK_COMBO_BOX(endings))];
+        auto mode = eolChoices[gtk_combo_box_get_active(GTK_COMBO_BOX(endings))];
         int choice = gtk_combo_box_get_active(GTK_COMBO_BOX(encodings)) - allowAutomatic;
         tab.encodingExplicit = choice >= 0;
-        tab.encoding = tab.encodingExplicit ? choices[choice] : Encoding::Utf8;
+        tab.encoding = tab.encodingExplicit ? encodingChoices[choice] : defaultEncoding();
         gtk_spin_button_update(width);
         gtk_spin_button_update(indent);
         tab.indentExplicit |= tab.editor.TabWidth() != gtk_spin_button_get_value_as_int(width) ||
@@ -1621,8 +1653,8 @@ void editAction(GSimpleAction* action, GVariant*, gpointer data)
         updatePosition(tab);
         syncHistory(tab);
     }
-    else if (name == "document-format")
-        documentFormat(tab);
+    else if (name == "document-format" || name == "new-defaults")
+        documentFormat(tab, name == "new-defaults");
     else if (name == "auto-braces")
         prefs.setFlag("auto-braces", !prefs.flag("auto-braces", true));
     else if (name == "automatic-completion")
@@ -1791,7 +1823,7 @@ GtkWidget* createWindow(GtkApplication* app)
         {"fold-level-9", editAction},
         {"bookmark", editAction}, {"clear-bookmarks", editAction}, {"previous-bookmark", editAction}, {"next-bookmark", editAction},
         {"toggle-overtype", editAction}, {"select-zoom", selectZoom, "i"}, {"zoom-in", editAction}, {"zoom-out", editAction}, {"zoom-reset", editAction},
-        {"follow-file", editAction, nullptr, "false"}, {"read-only", editAction, nullptr, "false"}, {"syntax-language", editAction}, {"functions", editAction}, {"document-format", editAction}, {"auto-braces", editAction, nullptr, "true"}, {"automatic-completion", editAction, nullptr, "true"}, {"completion", editAction}, {"snippet", editAction}, {"multi-edit", editAction}, {"font", editAction}, {"right-margin", editAction}, {"indentation-guides", editAction, nullptr, "true"}, {"line-numbers", editAction, nullptr, "true"}, {"theme", editAction, nullptr, "true"}, {"system-theme", editAction, nullptr, "false"}, {"wrap-indent", editAction, nullptr, "false"}, {"wrap", editAction, nullptr, "false"}, {"whitespace", editAction, nullptr, "false"}, {"eol", editAction, nullptr, "false"}, {"brace", editAction}, {"select-braces", editAction},
+        {"follow-file", editAction, nullptr, "false"}, {"read-only", editAction, nullptr, "false"}, {"syntax-language", editAction}, {"functions", editAction}, {"document-format", editAction}, {"new-defaults", editAction}, {"auto-braces", editAction, nullptr, "true"}, {"automatic-completion", editAction, nullptr, "true"}, {"completion", editAction}, {"snippet", editAction}, {"multi-edit", editAction}, {"font", editAction}, {"right-margin", editAction}, {"indentation-guides", editAction, nullptr, "true"}, {"line-numbers", editAction, nullptr, "true"}, {"theme", editAction, nullptr, "true"}, {"system-theme", editAction, nullptr, "false"}, {"wrap-indent", editAction, nullptr, "false"}, {"wrap", editAction, nullptr, "false"}, {"whitespace", editAction, nullptr, "false"}, {"eol", editAction, nullptr, "false"}, {"brace", editAction}, {"select-braces", editAction},
         {"peek", lookupSymbol}, {"back", historyJump}, {"forward", historyJump}, {"dependencies", dependencies}, {"review", codeReview}, {"corresponding", lookupSymbol}, {"definition", lookupSymbol}, {"references", lookupSymbol}, {"find-folder", searchFolder}, {"reveal-file", workspaceAction}, {"workspace", workspaceAction}, {"open-folder", workspaceAction}, {"select-tab", tabCommand, "i"}, {"tab-list", tabCommand}, {"close-all", tabCommand}, {"close-others", tabCommand}, {"close", tabCommand}, {"next-tab", tabCommand}, {"previous-tab", tabCommand},
                                     {"show-git-changes", editAction, nullptr, "true"}, {"next-change", navigateChange}, {"previous-change", navigateChange}, {"new", newDocument}, {"new-copy", newDocument}, {"goto", goToLine}, {"open", chooseFile}, {"save", save}, {"save-as", save}, {"undo", history}, {"redo", history},
                                     {"replace", findAction}, {"replace-one", findAction}, {"replace-all", findAction}, {"find", findAction}, {"find-selected-next", findAction}, {"find-selected-previous", findAction}, {"find-next", findAction}, {"find-previous", findAction}};
@@ -1912,7 +1944,7 @@ void openDocument(GtkApplication* app, GFile* file, const Draft* draft)
     GError* error = nullptr;
     gchar* etag = nullptr;
     std::string text;
-    Encoding encoding = Encoding::Utf8;
+    Encoding encoding = file || draft ? Encoding::Utf8 : defaultEncoding();
     std::string digest;
     if (file)
         loadText(file, text, encoding, &etag, &error, &digest);
@@ -2003,7 +2035,7 @@ void openDocument(GtkApplication* app, GFile* file, const Draft* draft)
         return tab.completion->key(key->keyval, static_cast<GdkModifierType>(key->state));
     }), window);
     window->editor.SetCodePage(SC_CP_UTF8);
-    window->editor.SetEOLMode(detectEndOfLine(draft ? draft->text : text));
+    window->editor.SetEOLMode(file || draft ? detectEndOfLine(draft ? draft->text : text) : defaultEol());
     applyIndentSettings(window->editor, fileRules(window->file));
     if (!text.empty())
     {

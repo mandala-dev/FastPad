@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- On Linux, File → New Document Defaults sets the encoding and line endings for new tabs. EditorConfig settings at the destination still apply on first save.
+
 - Linux now uses the Windows automatic-braces behavior in code files. Type a curly brace to insert a pair, or select text and type an opening bracket to surround it. Toggle Automatic Braces on the Other tab.
 
 - On Windows and Linux, Main starts with Open Recent, Open, and Save, followed by Code Review, File Dependencies, and Git change navigation. Save As and Save All are in the Save dropdown.

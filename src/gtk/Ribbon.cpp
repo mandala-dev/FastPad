@@ -25,6 +25,7 @@ constexpr Command commands[] = {
     {"open", "Open", "<Primary>o", "Main", "File", "OpenL.png"},
     {"save", "Save", "<Primary>s", "Main", "File", "SaveL.png"},
     {"new", "New", "<Primary>n|<Primary>t", "Main", "File"},
+    {"new-defaults", "New Document Defaults", "", "Main", "File"},
     {"reopen", "Reopen Closed Tab", "<Primary><Shift>t", "Main", "File"},
     {"reload", "Reload", "F5", "Main", "File"},
     {"recent-folders", "Recent Folders", "", "Main", "File"},

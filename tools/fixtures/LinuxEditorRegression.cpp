@@ -119,7 +119,29 @@ void run(const fs::path& home)
     auto action = [&](const char* command) { g_action_group_activate_action(G_ACTION_GROUP(frame), command, nullptr); };
     check(sci.EOLMode() == Scintilla::EndOfLine::CrLf && sci.TabWidth() == 3 && sci.Indent() == 3, "Formatting was not detected");
     check(sci.StyleAt(0) == 5 && sci.MarginWidthN(0) > 0, "C++ syntax or line numbers missing");
+    g_idle_add([](gpointer frame) -> gboolean {
+        auto* windows = gtk_window_list_toplevels();
+        for (auto* item = windows; item; item = item->next)
+        {
+            if (!GTK_IS_DIALOG(item->data) || gtk_window_get_transient_for(GTK_WINDOW(item->data)) != frame)
+                continue;
+            auto* dialog = GTK_DIALOG(item->data);
+            auto* grid = GTK_GRID(childOfType(gtk_dialog_get_content_area(dialog), GTK_TYPE_GRID));
+            gtk_combo_box_set_active(GTK_COMBO_BOX(gtk_grid_get_child_at(grid, 1, 0)), 1); // UTF-8 BOM
+            gtk_combo_box_set_active(GTK_COMBO_BOX(gtk_grid_get_child_at(grid, 1, 1)), 2); // CR
+            gtk_dialog_response(dialog, GTK_RESPONSE_ACCEPT);
+        }
+        g_list_free(windows);
+        return G_SOURCE_REMOVE;
+    }, frame);
+    action("new-defaults");
+    check(sci.EOLMode() == Scintilla::EndOfLine::CrLf, "New document defaults changed an existing document");
     action("new");
+    check(editor(book).EOLMode() == Scintilla::EndOfLine::Cr &&
+          Preferences::get().number("new-encoding", -1) == static_cast<int>(Encoding::Utf8Bom),
+          "New document format defaults were not applied");
+    Preferences::get().setNumber("new-eol", static_cast<int>(Scintilla::EndOfLine::Lf));
+    Preferences::get().setNumber("new-encoding", static_cast<int>(Encoding::Utf8));
     std::string firstUntitled = gtk_window_get_title(frame);
     action("new");
     check(firstUntitled.starts_with("Untitled ") && firstUntitled != gtk_window_get_title(frame),
