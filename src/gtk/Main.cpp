@@ -21,6 +21,8 @@ int main(int argc, char** argv)
             arg = "--line=" + arg.substr(6);
         else if (options && g_ascii_strncasecmp(arg.c_str(), "/path:", 6) == 0)
             arg = "--path=" + arg.substr(6);
+        else if (options && g_ascii_strcasecmp(arg.c_str(), "/multiple") == 0)
+            arg = "--multiple";
         arguments.push_back(std::move(arg));
     }
     std::vector<char*> normalized;

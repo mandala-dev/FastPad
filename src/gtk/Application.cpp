@@ -2781,9 +2781,14 @@ GtkApplication* createRevPadApplication()
         "Open a file or directory", "PATH");
     g_application_add_main_option(G_APPLICATION(app), "line", 0, G_OPTION_FLAG_NONE, G_OPTION_ARG_STRING,
         "Go to a one-based line in each opened file", "NUMBER");
+    g_application_add_main_option(G_APPLICATION(app), "multiple", 0, G_OPTION_FLAG_NONE, G_OPTION_ARG_NONE,
+        "Open a separate RevPad instance", nullptr);
     g_application_add_main_option(G_APPLICATION(app), "version", 0, G_OPTION_FLAG_NONE, G_OPTION_ARG_NONE,
         "Print the RevPad version", nullptr);
-    g_signal_connect(app, "handle-local-options", G_CALLBACK(+[](GApplication*, GVariantDict* options, gpointer) -> gint {
+    g_signal_connect(app, "handle-local-options", G_CALLBACK(+[](GApplication* application, GVariantDict* options, gpointer) -> gint {
+        if (g_variant_dict_contains(options, "multiple"))
+            g_application_set_flags(application, static_cast<GApplicationFlags>(
+                g_application_get_flags(application) | G_APPLICATION_NON_UNIQUE));
         if (!g_variant_dict_contains(options, "version"))
             return -1;
         g_print("RevPad %s (Linux)\n", REVPAD_VERSION);

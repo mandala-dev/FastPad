@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The Linux launcher accepts `--multiple` and the Windows spelling `/multiple` to open an independent editor instance.
+
 - In XML and HTML files, typing `</` in the Linux editor offers the enclosing tag name. The editor also completes local filenames in absolute paths and paths starting with `~/`.
 
 - In the Linux editor, type an arithmetic expression followed by `=` to insert its result in decimal, hexadecimal, or octal.
