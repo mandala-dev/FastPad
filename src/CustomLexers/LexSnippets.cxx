@@ -14,23 +14,22 @@
 //
 // See <http://www.gnu.org/licenses/> for a copy of the full license text
 //
-#include "stdafx.h"
-#include <stdlib.h>
-#include <stdarg.h>
+#include <algorithm>
 #include <cassert>
-#include <ctype.h>
-
-#include "StringUtils.h"
+#include <cctype>
+#include <cstring>
+#include <string>
+#include <string_view>
 
 #include "ILexer.h"
 #include "Scintilla.h"
 #include "SciLexer.h"
 
-#include "../lexilla/lexlib/LexAccessor.h"
-#include "../lexilla/lexlib/StyleContext.h"
-#include "../lexilla/lexlib/CharacterSet.h"
-#include "../lexilla/lexlib/LexerModule.h"
-#include "../lexilla/lexlib/DefaultLexer.h"
+#include "../../ext/lexilla/lexlib/LexAccessor.h"
+#include "../../ext/lexilla/lexlib/StyleContext.h"
+#include "../../ext/lexilla/lexlib/CharacterSet.h"
+#include "../../ext/lexilla/lexlib/LexerModule.h"
+#include "../../ext/lexilla/lexlib/DefaultLexer.h"
 
 using namespace Scintilla;
 using namespace Lexilla;
@@ -174,4 +173,4 @@ void SCI_METHOD LexerSnippets::Fold(Sci_PositionU /*startPos*/, Sci_Position /*l
     // no folding
 }
 
-LexerModule lmSnippets(SCLEX_AUTOMATIC + 102, LexerSnippets::LexerFactorySimple, "bp_Snippets", nullptr);
+LexerModule lmSnippets(SCLEX_AUTOMATIC + 102, LexerSnippets::LexerFactorySimple, "bp_snippets", nullptr);

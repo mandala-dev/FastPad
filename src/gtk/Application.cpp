@@ -727,6 +727,15 @@ void navigateChange(GSimpleAction* action, GVariant*, gpointer data)
 void printTab(GSimpleAction* action, GVariant*, gpointer data)
 {
     auto& tab = *currentTab(data);
+    if (g_str_equal(g_action_get_name(G_ACTION(action)), "page-setup"))
+    {
+        auto* current = Preferences::get().pageSetup();
+        auto* setup = gtk_print_run_page_setup_dialog(GTK_WINDOW(tab.frame), current, nullptr);
+        Preferences::get().setPageSetup(setup);
+        g_object_unref(setup);
+        g_object_unref(current);
+        return;
+    }
     auto* name = tab.file ? g_file_get_parse_name(tab.file) : g_strdup(tab.recoveredName.c_str());
     GError* error = nullptr;
     printDocument(GTK_WINDOW(tab.frame), tab.editor, name, nullptr, &error, g_str_equal(g_action_get_name(G_ACTION(action)), "print-now"));
@@ -1860,7 +1869,7 @@ GtkWidget* createWindow(GtkApplication* app)
         [](gpointer data) { delete static_cast<NavigationTrail*>(data); });
     g_object_set_data_full(G_OBJECT(frame), "clang-client", new ClangLookup,
         [](gpointer data) { delete static_cast<ClangLookup*>(data); });
-    const GActionEntry entries[] = {{"quit", +[](GSimpleAction*, GVariant*, gpointer window) { gtk_window_close(GTK_WINDOW(window)); }}, {"print-now", printTab}, {"print", printTab}, {"reload", reload}, {"reload-as", reload}, {"save-all", saveAll}, {"restore-session", sessionCommand}, {"restore-on-start", sessionCommand, nullptr, "false"}, {"reopen", reopen}, {"recent-files", recent}, {"recent-folders", recent},{"palette", palette},
+    const GActionEntry entries[] = {{"quit", +[](GSimpleAction*, GVariant*, gpointer window) { gtk_window_close(GTK_WINDOW(window)); }}, {"page-setup", printTab}, {"print-now", printTab}, {"print", printTab}, {"reload", reload}, {"reload-as", reload}, {"save-all", saveAll}, {"restore-session", sessionCommand}, {"restore-on-start", sessionCommand, nullptr, "false"}, {"reopen", reopen}, {"recent-files", recent}, {"recent-folders", recent},{"palette", palette},
         {"launch-manager", launchAction}, {"launch-terminal", launchAction}, {"configure-launch", launchAction},
         {"launch-0", launchAction}, {"launch-1", launchAction}, {"launch-2", launchAction}, {"launch-3", launchAction}, {"launch-4", launchAction}, {"launch-5", launchAction}, {"launch-6", launchAction}, {"launch-7", launchAction}, {"launch-8", launchAction}, {"launch-9", launchAction},
         {"open-path", openPathAtCaret}, {"copy-path", fileAction}, {"copy-dir", fileAction}, {"copy-name", fileAction}, {"file-properties", fileAction},
@@ -2303,6 +2312,7 @@ void openFiles(GtkApplication* app, GFile** files, gint count, const gchar*, gpo
 
 GtkApplication* createRevPadApplication()
 {
+    registerCustomLexers();
     auto* app = gtk_application_new("org.revpad.Editor", G_APPLICATION_HANDLES_OPEN);
     g_signal_connect(app, "activate", G_CALLBACK(activate), nullptr);
     g_signal_connect(app, "open", G_CALLBACK(openFiles), nullptr);

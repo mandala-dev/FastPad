@@ -1,6 +1,6 @@
 #pragma once
 
-#include <gio/gio.h>
+#include <gtk/gtk.h>
 #include <array>
 #include <string>
 #include <vector>
@@ -26,6 +26,8 @@ public:
     static Preferences& get();
     LaunchCommands launchCommands() const;
     void setLaunchCommands(const LaunchCommands& commands);
+    GtkPageSetup* pageSetup() const;
+    void setPageSetup(GtkPageSetup* setup);
     EditorSession session() const;
     void setSession(const EditorSession& session);
     std::string font() const;

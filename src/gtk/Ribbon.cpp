@@ -97,6 +97,7 @@ constexpr Command commands[] = {
     {"palette", "Commands", "<Primary><Shift>p", "Other", "Workspace"},
     {"font", "Editor Font", "", "Other", "Font", "StyleConfigL.png"},
     {"print", "Print", "<Primary>p", "Other", "Print", "PrintL.png"},
+    {"page-setup", "Page Setup", "", "Other", "Print", "PageSetupL.png"},
     {"print-now", "Print to Default Printer", "", "Other", "Print"},
     {"workspace", "File Tree", "F9|<Primary><Shift>d", "Other", "View", "FileTreeL.png"},
     {"line-numbers", "Line Numbers", "", "Other", "View", "LineNumbersL.png"},

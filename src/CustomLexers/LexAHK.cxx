@@ -17,24 +17,25 @@
 
 // lexer based on the AHK lexer from Notepad3 (https://github.com/rizonesoft/Notepad3)
 
-#include "stdafx.h"
+#include <algorithm>
+#include <cassert>
+#include <cctype>
+#include <cstring>
 #include <string>
-#include <assert.h>
+#include <string_view>
 #include <map>
-//
-#include "StringUtils.h"
 
 #include "ILexer.h"
 #include "Scintilla.h"
 #include "SciLexer.h"
 
-#include "../lexilla/lexlib/LexAccessor.h"
-#include "../lexilla/lexlib/StyleContext.h"
-#include "../lexilla/lexlib/CharacterSet.h"
-#include "../lexilla/lexlib/LexerModule.h"
-#include "../lexilla/lexlib/OptionSet.h"
-#include "../lexilla/lexlib/DefaultLexer.h"
-#include "../lexilla/lexlib/WordList.h"
+#include "../../ext/lexilla/lexlib/LexAccessor.h"
+#include "../../ext/lexilla/lexlib/StyleContext.h"
+#include "../../ext/lexilla/lexlib/CharacterSet.h"
+#include "../../ext/lexilla/lexlib/LexerModule.h"
+#include "../../ext/lexilla/lexlib/OptionSet.h"
+#include "../../ext/lexilla/lexlib/DefaultLexer.h"
+#include "../../ext/lexilla/lexlib/WordList.h"
 
 using namespace Lexilla;
 using namespace Scintilla;

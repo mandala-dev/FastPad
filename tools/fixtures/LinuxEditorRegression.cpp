@@ -164,14 +164,33 @@ void run(const fs::path& home)
     auto* app = createRevPadApplication();
     g_application_set_flags(G_APPLICATION(app), static_cast<GApplicationFlags>(G_APPLICATION_HANDLES_OPEN | G_APPLICATION_NON_UNIQUE));
     check(g_application_register(G_APPLICATION(app), nullptr, nullptr), "Could not register GTK application");
+    auto severityLog = root / "messages.log";
+    std::ofstream(severityLog) << "ERROR unable to open file\nINFO finished\n";
+    open(app, severityLog);
+    auto* initialFrame = gtk_application_get_active_window(app);
+    auto* initialBook = GTK_NOTEBOOK(childOfType(GTK_WIDGET(initialFrame), GTK_TYPE_NOTEBOOK));
+    auto logEditor = editor(initialBook);
+    logEditor.Colourise(0, -1);
+    check(logEditor.StyleAt(0) == 15 && logEditor.StyleAt(logEditor.PositionFromLine(1)) == 5,
+          "The Windows log lexer did not distinguish error and information lines");
     open(app, source);
     auto* frame = gtk_application_get_active_window(app);
     auto* book = GTK_NOTEBOOK(childOfType(GTK_WIDGET(frame), GTK_TYPE_NOTEBOOK));
+    gtk_notebook_set_current_page(book, 0);
+    g_action_group_activate_action(G_ACTION_GROUP(frame), "close", nullptr);
     check(book && gtk_notebook_get_n_pages(book) == 1, "Opening file did not create one tab");
     auto sci = editor(book);
     auto action = [&](const char* command) { g_action_group_activate_action(G_ACTION_GROUP(frame), command, nullptr); };
     check(sci.EOLMode() == Scintilla::EndOfLine::CrLf && sci.TabWidth() == 3 && sci.Indent() == 3, "Formatting was not detected");
     check(sci.StyleAt(0) == 5 && sci.MarginWidthN(0) > 0, "C++ syntax or line numbers missing");
+    sci.GotoPos(1);
+    action("uppercase");
+    check(sci.StringOfRange({sci.SelectionStart(), sci.SelectionEnd()}).starts_with("INT"), "Uppercase with a caret did not convert the current line");
+    action("lowercase");
+    check(sci.StringOfRange({sci.SelectionStart(), sci.SelectionEnd()}).starts_with("int"), "Lowercase did not convert the selected line");
+    sci.Undo();
+    sci.Undo();
+    sci.GotoPos(0);
     g_idle_add([](gpointer frame) -> gboolean {
         auto* windows = gtk_window_list_toplevels();
         for (auto* item = windows; item; item = item->next)
@@ -1176,6 +1195,15 @@ void run(const fs::path& home)
     note.Undo();
     action("close");
 
+    auto* setup = Preferences::get().pageSetup();
+    gtk_page_setup_set_orientation(setup, GTK_PAGE_ORIENTATION_LANDSCAPE);
+    gtk_page_setup_set_left_margin(setup, 23.0, GTK_UNIT_MM);
+    Preferences::get().setPageSetup(setup);
+    g_object_unref(setup);
+    setup = Preferences::get().pageSetup();
+    check(gtk_page_setup_get_orientation(setup) == GTK_PAGE_ORIENTATION_LANDSCAPE &&
+          gtk_page_setup_get_left_margin(setup, GTK_UNIT_MM) == 23.0, "Page setup did not retain orientation and margin");
+    g_object_unref(setup);
     auto pdf = home / "source.pdf";
     check(printDocument(frame, sci, "sample", pdf.c_str(), nullptr) == GTK_PRINT_OPERATION_RESULT_APPLY &&
           fs::file_size(pdf) > 500, "Scintilla PDF output failed");

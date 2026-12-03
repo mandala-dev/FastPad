@@ -1,4 +1,5 @@
 #include "Print.h"
+#include "Preferences.h"
 #include "Scintilla.h"
 #include "ScintillaWidget.h"
 #include <array>
@@ -105,6 +106,9 @@ GtkPrintOperationResult printDocument(GtkWindow* parent, Scintilla::ScintillaCal
     const char* exportPath, GError** error, bool quickPrint)
 {
     auto* operation = gtk_print_operation_new();
+    auto* setup = Preferences::get().pageSetup();
+    gtk_print_operation_set_default_page_setup(operation, setup);
+    g_object_unref(setup);
     gtk_print_operation_set_job_name(operation, title);
     gtk_print_operation_set_unit(operation, GTK_UNIT_POINTS);
     gtk_print_operation_set_support_selection(operation, TRUE);

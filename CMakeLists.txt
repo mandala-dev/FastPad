@@ -30,7 +30,10 @@ if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${lex}/src/Lexilla.cxx")
     message(FATAL_ERROR "Initialize Lexilla with git submodule update --init ext/lexilla")
 endif()
 file(GLOB lex_sources CONFIGURE_DEPENDS ${lex}/lexers/*.cxx ${lex}/lexlib/*.cxx)
-add_library(lexilla STATIC ${lex_sources} ${lex}/src/Lexilla.cxx)
+add_library(lexilla STATIC ${lex_sources} ${lex}/src/Lexilla.cxx
+    src/CustomLexers/LexAHK.cxx
+    src/CustomLexers/LexLog.cxx
+    src/CustomLexers/LexSnippets.cxx)
 target_compile_features(lexilla PUBLIC cxx_std_17)
 target_include_directories(lexilla PUBLIC ${lex}/include PRIVATE ${lex}/lexlib ${sci}/include)
 

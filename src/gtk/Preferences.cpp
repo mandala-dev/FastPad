@@ -45,6 +45,18 @@ void Preferences::flush() const
     g_free(text);
 }
 
+GtkPageSetup* Preferences::pageSetup() const
+{
+    auto* setup = gtk_page_setup_new_from_key_file(config, "Page Setup", nullptr);
+    return setup ? setup : gtk_page_setup_new();
+}
+
+void Preferences::setPageSetup(GtkPageSetup* setup)
+{
+    gtk_page_setup_to_key_file(setup, config, "Page Setup");
+    flush();
+}
+
 EditorSession Preferences::session() const
 {
     EditorSession result;

@@ -162,7 +162,7 @@ void editCommand(Scintilla::ScintillaCall& editor, std::string_view command, con
     static constexpr Simple simple[] = {
         {"cut", &Editor::CutAllowLine}, {"copy", &Editor::CopyAllowLine}, {"paste", &Editor::Paste}, {"select-all", &Editor::SelectAll},
         {"duplicate", &Editor::SelectionDuplicate}, {"move-up", &Editor::MoveSelectedLinesUp},
-        {"move-down", &Editor::MoveSelectedLinesDown}, {"uppercase", &Editor::UpperCase}, {"lowercase", &Editor::LowerCase},
+        {"move-down", &Editor::MoveSelectedLinesDown},
         {"zoom-in", &Editor::ZoomIn}, {"zoom-out", &Editor::ZoomOut},
     };
     for (auto [name, execute] : simple)
@@ -172,7 +172,19 @@ void editCommand(Scintilla::ScintillaCall& editor, std::string_view command, con
             return;
         }
 
-    if (command.starts_with("fold-"))
+    if (command == "uppercase" || command == "lowercase")
+    {
+        if (editor.Selections() == 1 && editor.SelectionEmpty())
+        {
+            const auto line = editor.LineFromPosition(editor.CurrentPos());
+            editor.SetSel(editor.PositionFromLine(line), editor.LineEndPosition(line));
+        }
+        if (command == "uppercase")
+            editor.UpperCase();
+        else
+            editor.LowerCase();
+    }
+    else if (command.starts_with("fold-"))
         fold(editor, command);
     else if (command == "join-lines" || command == "split-lines")
     {

@@ -13,6 +13,7 @@ CommentStyle configureLanguage(Scintilla::ScintillaCall& editor, std::string_vie
 
 struct Snippet { std::string_view name, text; };
 std::string_view languageForFile(std::string_view filename);
+void registerCustomLexers();
 std::vector<std::string_view> availableLanguages();
 std::vector<std::string> languageWords(std::string_view language);
 std::vector<Snippet> languageSnippets(std::string_view language);

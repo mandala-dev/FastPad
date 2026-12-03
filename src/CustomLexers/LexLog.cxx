@@ -14,27 +14,27 @@
 //
 // See <http://www.gnu.org/licenses/> for a copy of the full license text
 //
-#include "stdafx.h"
-#include <stdlib.h>
-#include <string.h>
-#include <stdarg.h>
+#include <algorithm>
 #include <cassert>
-#include <ctype.h>
+#include <cctype>
+#include <cstring>
 #include <string>
+#include <string_view>
+#include <map>
+#include <memory>
+#include <sstream>
 #include <vector>
-
-#include "StringUtils.h"
 
 #include "ILexer.h"
 #include "Scintilla.h"
 #include "SciLexer.h"
 
-#include "../lexilla/lexlib/LexAccessor.h"
-#include "../lexilla/lexlib/StyleContext.h"
-#include "../lexilla/lexlib/CharacterSet.h"
-#include "../lexilla/lexlib/LexerModule.h"
-#include "../lexilla/lexlib/OptionSet.h"
-#include "../lexilla/lexlib/DefaultLexer.h"
+#include "../../ext/lexilla/lexlib/LexAccessor.h"
+#include "../../ext/lexilla/lexlib/StyleContext.h"
+#include "../../ext/lexilla/lexlib/CharacterSet.h"
+#include "../../ext/lexilla/lexlib/LexerModule.h"
+#include "../../ext/lexilla/lexlib/OptionSet.h"
+#include "../../ext/lexilla/lexlib/DefaultLexer.h"
 
 using namespace Scintilla;
 using namespace Lexilla;
@@ -112,8 +112,8 @@ bool hasTokenAsWord(const std::string& token, const std::string_view& sLine)
 {
     if (auto pos = sLine.find(token); pos != std::string::npos)
     {
-        auto boundaryBefore = pos == 0 || !isalpha(sLine[pos - 1]);
-        auto boundaryAfter  = pos == (sLine.size() - token.size()) || !isalpha(sLine[pos + token.size()]);
+        auto boundaryBefore = pos == 0 || !isalpha(static_cast<unsigned char>(sLine[pos - 1]));
+        auto boundaryAfter  = pos == (sLine.size() - token.size()) || !isalpha(static_cast<unsigned char>(sLine[pos + token.size()]));
         if (boundaryBefore && boundaryAfter)
             return true;
     }
@@ -330,27 +330,19 @@ Sci_Position SCI_METHOD LexerLog::PropertySet(const char* key, const char* val)
 {
     if (osSimple.PropertySet(&options, key, val))
     {
-        if (strcmp(key, "debugstrings") == 0)
-        {
-            std::transform(options.debugstrings.begin(), options.debugstrings.end(), options.debugstrings.begin(), [](char c) { return static_cast<char>(::tolower(c)); });
-            stringtok(options.debugTokens, options.debugstrings, true, " \t\n", false);
-        }
-        if (strcmp(key, "infostrings") == 0)
-        {
-            std::transform(options.infostrings.begin(), options.infostrings.end(), options.infostrings.begin(), [](char c) { return static_cast<char>(::tolower(c)); });
-            stringtok(options.infoTokens, options.infostrings, true, " \t\n", false);
-        }
-        if (strcmp(key, "warnstrings") == 0)
-        {
-            std::transform(options.warnstrings.begin(), options.warnstrings.end(), options.warnstrings.begin(), [](char c) { return static_cast<char>(::tolower(c)); });
-            stringtok(options.warnTokens, options.warnstrings, true, " \t\n", false);
-        }
-        if (strcmp(key, "errorstrings") == 0)
-        {
-            std::transform(options.errorstrings.begin(), options.errorstrings.end(), options.errorstrings.begin(), [](char c) { return static_cast<char>(::tolower(c)); });
-            stringtok(options.errorTokens, options.errorstrings, true, " \t\n", false);
-        }
-
+        auto splitTokens = [](const std::string& value, std::vector<std::string>& tokens) {
+            tokens.clear();
+            std::istringstream input(value);
+            for (std::string word; input >> word;)
+            {
+                std::transform(word.begin(), word.end(), word.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+                tokens.push_back(std::move(word));
+            }
+        };
+        if (strcmp(key, "debugstrings") == 0) splitTokens(options.debugstrings, options.debugTokens);
+        if (strcmp(key, "infostrings") == 0) splitTokens(options.infostrings, options.infoTokens);
+        if (strcmp(key, "warnstrings") == 0) splitTokens(options.warnstrings, options.warnTokens);
+        if (strcmp(key, "errorstrings") == 0) splitTokens(options.errorstrings, options.errorTokens);
         return 0;
     }
     return -1;
@@ -359,8 +351,7 @@ Sci_Position SCI_METHOD LexerLog::PropertySet(const char* key, const char* val)
 void SCI_METHOD LexerLog::Lex(Sci_PositionU startPos, Sci_Position length, int initStyle, IDocument* pAccess)
 {
     bool         numberIsHex = false;
-    size_t       lineSize    = 1000;
-    auto         line        = std::make_unique<char[]>(lineSize);
+    std::string  line;
 
     LexAccessor  styler(pAccess);
     StyleContext sc(startPos, length, initStyle, styler);
@@ -373,16 +364,10 @@ void SCI_METHOD LexerLog::Lex(Sci_PositionU startPos, Sci_Position length, int i
         {
             logState     = LogStates::None;
             auto lineEnd = pAccess->LineEnd(sc.currentLine);
-            auto lineLen = lineEnd - sc.currentPos + 2;
-            if (lineSize < lineLen)
-            {
-                lineSize = lineLen + 200;
-                line     = std::make_unique<char[]>(lineSize);
-            }
-            pAccess->GetCharRange(line.get(), sc.currentPos, lineEnd - sc.currentPos);
-            for (size_t i = 0; i < lineLen; ++i)
-                line[i] = ::tolower(line[i]);
-            std::string_view sLine(line.get(), lineEnd - sc.currentPos + 2);
+            line.resize(lineEnd > static_cast<Sci_Position>(sc.currentPos) ? lineEnd - sc.currentPos : 0);
+            pAccess->GetCharRange(line.data(), sc.currentPos, line.size());
+            std::transform(line.begin(), line.end(), line.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+            const std::string_view sLine(line);
             for (const auto& token : options.debugTokens)
             {
                 if (hasTokenAsWord(token, sLine))

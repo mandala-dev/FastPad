@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- On Linux, Other → Print → Page Setup saves paper size, orientation, and margins for subsequent print jobs.
+
+- Linux now uses the Windows syntax highlighters for AutoHotkey, log files, and snippets. Uppercase and Lowercase convert the current line when the selection is empty.
+
 - Linux Code Review previews both source locations for duplicate findings, shows visible and total counts, and displays all findings outside Git. Linux CI now packages the editor with the same engine as Windows. Thanks to the Cppcheck team for [Cppcheck 2.22.0](https://github.com/cppcheck-opensource/cppcheck/tree/a436ca35ed1887bee789765122b65ed2d7a7e045). [Linux bundle build script](tools/BuildLinuxBundle.sh)
 
 - The Linux Run menu opens the file manager or terminal and supports ten named custom commands with document, selection, and cursor substitutions. Ctrl+R followed by Ctrl+E, Ctrl+C, or Ctrl+0–9 runs the corresponding entry.

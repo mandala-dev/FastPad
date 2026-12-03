@@ -10,6 +10,8 @@
 #include <set>
 #include <glib.h>
 
+extern Lexilla::LexerModule lmAhk, lmLog, lmSnippets;
+
 namespace
 {
 struct CommentEntry { std::string_view language; CommentStyle style; };
@@ -29,6 +31,16 @@ const char* lookup(const Mapping (&table)[N], std::string_view key)
 }
 
 
+}
+
+void registerCustomLexers()
+{
+    static const bool registered = [] {
+        for (auto* lexer : {&lmAhk, &lmLog, &lmSnippets})
+            AddStaticLexerModule(lexer);
+        return true;
+    }();
+    (void)registered;
 }
 
 std::string_view languageForFile(std::string_view filename)
