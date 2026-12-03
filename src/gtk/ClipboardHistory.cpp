@@ -3,6 +3,10 @@
 #include <algorithm>
 #include <vector>
 
+#ifdef __APPLE__
+long macClipboardChangeCount();
+#endif
+
 struct ClipboardHistory::Entries
 {
     std::vector<std::string> values;
@@ -12,15 +16,33 @@ struct ClipboardHistory::Entries
 ClipboardHistory::ClipboardHistory(GtkClipboard* clipboard)
     : entries(std::make_shared<Entries>()), clipboard(clipboard)
 {
+#ifdef __APPLE__
+    changeCount = macClipboardChangeCount();
+    listener = g_timeout_add(100, +[](gpointer data) -> gboolean {
+        auto* self = static_cast<ClipboardHistory*>(data);
+        auto count = macClipboardChangeCount();
+        if (count != self->changeCount)
+        {
+            self->changeCount = count;
+            self->read();
+        }
+        return G_SOURCE_CONTINUE;
+    }, this);
+#else
     listener = g_signal_connect_swapped(clipboard, "owner-change", G_CALLBACK(+[](ClipboardHistory* self) {
         self->read();
     }), this);
+#endif
     read();
 }
 
 ClipboardHistory::~ClipboardHistory()
 {
+#ifdef __APPLE__
+    g_source_remove(listener);
+#else
     g_signal_handler_disconnect(clipboard, listener);
+#endif
 }
 
 void ClipboardHistory::read()

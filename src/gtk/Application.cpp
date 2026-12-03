@@ -2502,7 +2502,12 @@ void openDocument(GtkApplication* app, GFile* file, const Draft* draft, MissingF
     window->completion = std::make_unique<Completion>(window->editor);
     g_signal_connect(window->widget, "key-press-event", G_CALLBACK(+[](GtkWidget*, GdkEventKey* key, gpointer data) -> gboolean {
         auto& tab = *static_cast<EditorTab*>(data);
-        if ((key->state & gtk_accelerator_get_default_mod_mask()) == GDK_CONTROL_MASK)
+#ifdef __APPLE__
+        constexpr auto primary = GDK_META_MASK;
+#else
+        constexpr auto primary = GDK_CONTROL_MASK;
+#endif
+        if ((key->state & gtk_accelerator_get_default_mod_mask()) == primary)
         {
             if (key->keyval == GDK_KEY_c || key->keyval == GDK_KEY_Insert)
             {
@@ -2516,7 +2521,7 @@ void openDocument(GtkApplication* app, GFile* file, const Draft* draft, MissingF
                 return TRUE;
             }
         }
-        if (!(key->state & (GDK_CONTROL_MASK | GDK_MOD1_MASK | GDK_SUPER_MASK)) &&
+        if (!(key->state & (GDK_CONTROL_MASK | GDK_MOD1_MASK | GDK_SUPER_MASK | primary)) &&
             (key->keyval == '(' || key->keyval == '[' || key->keyval == '{') &&
             Preferences::get().flag("auto-braces", true) && InsertAutoBrace(tab.editor, static_cast<char>(key->keyval)))
             return TRUE;
@@ -2712,6 +2717,48 @@ void restoreDrafts(GtkApplication* app)
     }
 }
 
+#ifdef __APPLE__
+void installMacMenu(GtkApplication* app)
+{
+    const GActionEntry entries[] = {
+        {"about", +[](GSimpleAction*, GVariant*, gpointer data) {
+            gtk_show_about_dialog(gtk_application_get_active_window(GTK_APPLICATION(data)),
+                "program-name", "RevPad", "version", REVPAD_VERSION, nullptr);
+        }},
+        {"quit", +[](GSimpleAction*, GVariant*, gpointer data) {
+            if (auto* window = gtk_application_get_active_window(GTK_APPLICATION(data)))
+                gtk_window_close(window);
+        }},
+    };
+    g_action_map_add_action_entries(G_ACTION_MAP(app), entries, G_N_ELEMENTS(entries), app);
+
+    auto* menu = g_menu_new();
+    auto* file = g_menu_new();
+    g_menu_append(file, "New", "win.new");
+    g_menu_append(file, "Open…", "win.open");
+    g_menu_append(file, "Close Tab", "win.close");
+    g_menu_append(file, "Save", "win.save");
+    g_menu_append(file, "Save As…", "win.save-as");
+    g_menu_append(file, "Print…", "win.print");
+    g_menu_append_submenu(menu, "File", G_MENU_MODEL(file));
+    g_object_unref(file);
+
+    auto* edit = g_menu_new();
+    g_menu_append(edit, "Undo", "win.undo");
+    g_menu_append(edit, "Redo", "win.redo");
+    g_menu_append(edit, "Cut", "win.cut");
+    g_menu_append(edit, "Copy", "win.copy");
+    g_menu_append(edit, "Paste", "win.paste");
+    g_menu_append(edit, "Select All", "win.select-all");
+    g_menu_append(edit, "Find…", "win.find");
+    g_menu_append(edit, "Replace…", "win.replace");
+    g_menu_append_submenu(menu, "Edit", G_MENU_MODEL(edit));
+    g_object_unref(edit);
+    gtk_application_set_menubar(app, G_MENU_MODEL(menu));
+    g_object_unref(menu);
+}
+#endif
+
 void onStartup(GtkApplication* app, gpointer)
 {
     monitorTheme(app, refreshAppearance);
@@ -2728,6 +2775,9 @@ void onStartup(GtkApplication* app, gpointer)
     auto spelling = Preferences::get().spellLanguage();
     if (!spelling.empty()) setSpellingLanguage(spelling);
     registerShortcuts(app);
+#ifdef __APPLE__
+    installMacMenu(app);
+#endif
 }
 
 void restoreAtStartup(GtkApplication* app)
@@ -2822,6 +2872,9 @@ GtkApplication* createRevPadApplication()
 {
     registerCustomLexers();
     auto* app = gtk_application_new("org.revpad.Editor", static_cast<GApplicationFlags>(G_APPLICATION_HANDLES_OPEN | G_APPLICATION_HANDLES_COMMAND_LINE));
+#ifdef __APPLE__
+    g_object_set(app, "register-session", TRUE, nullptr);
+#endif
     g_signal_connect(app, "command-line", G_CALLBACK(commandLine), nullptr);
     g_signal_connect(app, "activate", G_CALLBACK(activate), nullptr);
     g_signal_connect(app, "open", G_CALLBACK(openFiles), nullptr);
@@ -2846,7 +2899,11 @@ GtkApplication* createRevPadApplication()
                 g_application_get_flags(application) | G_APPLICATION_NON_UNIQUE));
         if (!g_variant_dict_contains(options, "version"))
             return -1;
+#ifdef __APPLE__
+        g_print("RevPad %s (macOS)\n", REVPAD_VERSION);
+#else
         g_print("RevPad %s (Linux)\n", REVPAD_VERSION);
+#endif
         return 0;
     }), nullptr);
     return app;

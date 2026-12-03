@@ -1,5 +1,8 @@
 #include "Application.h"
 #include "LauncherWait.h"
+#ifdef __APPLE__
+#include "ExecutablePath.h"
+#endif
 #include <cstdio>
 #include <sys/wait.h>
 #include <string>
@@ -7,6 +10,31 @@
 
 int main(int argc, char** argv)
 {
+#ifdef __APPLE__
+    // Finder launches with the system PATH, so make Homebrew command-line tools discoverable.
+    const char* path = g_getenv("PATH");
+    auto searchPath = std::string(path && *path ? path : "/usr/bin:/bin:/usr/sbin:/sbin") +
+        ":/opt/homebrew/bin:/usr/local/bin";
+    g_setenv("PATH", searchPath.c_str(), TRUE);
+
+    std::error_code executableError;
+    auto executable = executablePath(executableError);
+    if (!executableError)
+    {
+        auto resources = executable.parent_path().parent_path() / "Resources";
+        auto cache = resources / "loaders.cache";
+        if (g_file_test(cache.c_str(), G_FILE_TEST_IS_REGULAR))
+        {
+            g_setenv("GDK_PIXBUF_MODULE_FILE", cache.c_str(), FALSE);
+            auto dataDirs = (resources / "share").string();
+            if (const char* existing = g_getenv("XDG_DATA_DIRS"); existing && *existing)
+                dataDirs += ":" + std::string(existing);
+            else
+                dataDirs += ":/usr/local/share:/usr/share";
+            g_setenv("XDG_DATA_DIRS", dataDirs.c_str(), TRUE);
+        }
+    }
+#endif
     std::vector<std::string> arguments;
     bool wait = false;
     bool options = true, optionValue = false;
@@ -40,7 +68,15 @@ int main(int argc, char** argv)
     int sockets[2] = {-1, -1};
     if (wait)
     {
+#ifdef __APPLE__
+        const int noSigpipe = 1;
+        if (socketpair(AF_UNIX, SOCK_STREAM, 0, sockets) < 0 ||
+            fcntl(sockets[0], F_SETFD, FD_CLOEXEC) < 0 ||
+            fcntl(sockets[1], F_SETFD, FD_CLOEXEC) < 0 ||
+            setsockopt(sockets[1], SOL_SOCKET, SO_NOSIGPIPE, &noSigpipe, sizeof(noSigpipe)) < 0)
+#else
         if (socketpair(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0, sockets) < 0)
+#endif
         {
             perror("RevPad --wait");
             return 1;
@@ -52,7 +88,7 @@ int main(int argc, char** argv)
             close(sockets[1]);
             int status = 1;
             ssize_t count;
-            do { count = recv(sockets[0], &status, sizeof(status), 0); } while (count < 0 && errno == EINTR);
+            do { count = recv(sockets[0], &status, sizeof(status), MSG_WAITALL); } while (count < 0 && errno == EINTR);
             close(sockets[0]);
             if (count == sizeof(status)) return status;
             int childStatus = 0;

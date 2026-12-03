@@ -94,3 +94,34 @@ jobs:
           name: RevPad-Linux-x64
           path: build/linux/RevPad-Linux.tar.gz
           if-no-files-found: error
+
+  macos:
+    name: macOS Release (Apple Silicon)
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch GTK build submodules
+        run: git submodule update --init ext/lexilla ext/compact_enc_det ext/tinyexpr
+      - name: Install build and test dependencies
+        run: brew install cmake ninja pkgconf gtk+3 hunspell json-c tinyxml2 librsvg shared-mime-info ripgrep
+      - name: Configure and build
+        run: |
+          cmake -S . -B build/macos -G Ninja -DCMAKE_BUILD_TYPE=Release -DREVPAD_BUILD_TESTS=ON
+          cmake --build build/macos --parallel 4
+      - name: Run GTK tests
+        run: |
+          export XDG_DATA_DIRS="$(brew --prefix)/share:/usr/local/share:/usr/share"
+          ctest --test-dir build/macos --output-on-failure --no-tests=error
+      - name: Package and verify the app
+        run: |
+          cmake --install build/macos --prefix "$PWD/build/macos/package"
+          app=build/macos/package/RevPad.app
+          plutil -lint "$app/Contents/Info.plist"
+          codesign --verify --deep --strict "$app"
+          "$app/Contents/MacOS/RevPad" --version
+          ditto -c -k --keepParent "$app" build/macos/RevPad-macOS-arm64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RevPad-macOS-arm64
+          path: build/macos/RevPad-macOS-arm64.zip
+          if-no-files-found: error

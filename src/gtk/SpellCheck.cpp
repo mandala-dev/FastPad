@@ -28,6 +28,10 @@ const Dictionaries& dictionaries()
             g_strfreev(paths);
         }
         directories.emplace_back(std::filesystem::path(g_get_user_data_dir()) / "hunspell");
+#ifdef __APPLE__
+        directories.emplace_back(std::filesystem::path(g_get_home_dir()) / "Library/Spelling");
+        directories.emplace_back("/Library/Spelling");
+#endif
         for (auto path = g_get_system_data_dirs(); *path; ++path)
             for (auto name : {"hunspell", "myspell/dicts"})
                 directories.emplace_back(std::filesystem::path(*path) / name);

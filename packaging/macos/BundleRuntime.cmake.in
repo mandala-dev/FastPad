@@ -1,0 +1,33 @@
+include(BundleUtilities)
+
+set(app "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/RevPad.app")
+set(resources "${app}/Contents/Resources")
+set(frameworks "${app}/Contents/Frameworks")
+set(svg_loader "@svg_loader@")
+set(mime_root "@REVPAD_MIME_ROOT@")
+if(NOT EXISTS "${svg_loader}" OR NOT EXISTS "${mime_root}/mime.cache")
+    message(FATAL_ERROR "Install librsvg and shared-mime-info before packaging RevPad.app.")
+endif()
+
+get_filename_component(svg_binary "${svg_loader}" REALPATH)
+file(COPY "${svg_binary}" DESTINATION "${frameworks}")
+get_filename_component(loader_name "${svg_binary}" NAME)
+set(loader "${frameworks}/${loader_name}")
+execute_process(COMMAND "@pixbuf_query@" "${svg_loader}"
+    OUTPUT_VARIABLE cache RESULT_VARIABLE result)
+if(NOT result STREQUAL "0")
+    message(FATAL_ERROR "Could not generate the bundled SVG loader cache.")
+endif()
+# dyld resolves this path against the running executable after the app is moved.
+string(REPLACE "${svg_loader}" "@executable_path/../Frameworks/${loader_name}" cache "${cache}")
+file(WRITE "${resources}/loaders.cache" "${cache}")
+file(COPY "${mime_root}/mime.cache" DESTINATION "${resources}/share/mime")
+
+set(BU_CHMOD_BUNDLE_ITEMS ON)
+fixup_bundle("${app}" "${loader}" "@svg_libdir@;@pixbuf_prefix@/lib")
+
+execute_process(COMMAND /usr/bin/codesign --force --deep --sign - "${app}"
+    RESULT_VARIABLE result)
+if(NOT result STREQUAL "0")
+    message(FATAL_ERROR "Could not ad hoc sign the macOS app bundle.")
+endif()

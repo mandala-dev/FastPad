@@ -52,3 +52,9 @@
 
 # Linux CMake build products
 /build/linux/
+
+# macOS CMake build products
+/build/macos/
+
+# Finder metadata
+.DS_Store

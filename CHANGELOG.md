@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The Apple Silicon macOS preview shares the GTK 3 editor with Linux. It opens text and source files from Finder, provides a macOS menu bar and Command-key shortcuts, and supports syntax-highlighted clipboard content.
+
 - The Linux ribbon wraps multiword button and group captions onto two lines and aligns large icons across groups. Compact commands use two rows. As the window narrows, secondary commands move into their group menus to keep the review controls visible.
 
 - Linux regex replacements accept the same numeric byte escapes as Windows alongside captured groups. Capture Regex uses the Windows highlight colors and outline widths in both themes.

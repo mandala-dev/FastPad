@@ -5,6 +5,10 @@
 #include "ScintillaTypes.h"
 #include "ScintillaCall.h"
 
+#ifdef __APPLE__
+bool copyToMacClipboard(std::string_view plain, std::string_view html);
+#endif
+
 namespace
 {
 struct Contents
@@ -70,6 +74,12 @@ void copyFormatted(GtkWidget* widget, Scintilla::ScintillaCall& editor, bool cut
         return;
     }
     result->html += "</pre>";
+#ifdef __APPLE__
+    const bool success = copyToMacClipboard(result->plain, result->html);
+    delete result;
+    if (!success)
+        return;
+#else
     auto* list = gtk_target_list_new(nullptr, 0);
     gtk_target_list_add_text_targets(list, 0);
     gtk_target_list_add(list, gdk_atom_intern_static_string("text/html"), 0, 1);
@@ -93,6 +103,7 @@ void copyFormatted(GtkWidget* widget, Scintilla::ScintillaCall& editor, bool cut
         return;
     }
     gtk_clipboard_set_can_store(clipboard, nullptr, 0);
+#endif
     if (cut)
     {
         if (wholeLine)

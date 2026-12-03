@@ -61,6 +61,32 @@ To build the relocatable archive with the same Cppcheck revision as Windows, run
 
 To install the executable, desktop entry, and application icons for your account, run `cmake --install build/linux --prefix "$HOME/.local"`.
 
+### macOS preview
+
+RevPad shares the Linux GTK 3 editor and runs through GTK’s Quartz backend. The Apple Silicon build produces a Finder-launchable `RevPad.app` with a system menu bar and Open With support. Use ⌘ for standard shortcuts such as Open, Save, and Find. Replace uses ⌘⇧H. RevPad’s two-key editor shortcuts still use Control.
+
+Install the Xcode Command Line Tools and Homebrew, then build and package the app:
+
+```sh
+brew install cmake pkgconf gtk+3 hunspell json-c tinyxml2 librsvg shared-mime-info
+git submodule update --init ext/lexilla ext/compact_enc_det ext/tinyexpr
+cmake -S . -B build/macos -DCMAKE_BUILD_TYPE=Release -DREVPAD_BUILD_TESTS=ON
+cmake --build build/macos
+cmake --install build/macos --prefix "$PWD/build/macos/package"
+open build/macos/package/RevPad.app
+```
+
+The packaged app includes the GTK runtime and is ad hoc signed for local testing. The preview targets Apple Silicon on macOS 26. Install optional tools such as ripgrep and Cppcheck for folder search and Code Review. Hunspell reads `.aff` and `.dic` pairs from `~/Library/Spelling`, `/Library/Spelling`, or `DICPATH`.
+
+To open a file in the running app, use Finder’s **Open With** or `open -a /path/to/RevPad.app /path/to/file`. To pass a line number or wait for a newly launched editor’s tabs to close, invoke `RevPad.app/Contents/MacOS/RevPad` with `--line NUMBER` or `--wait`. Command-line invocations use a separate process when no GLib session bus is available.
+
+Run the shared GTK regression tests from a logged-in macOS desktop with Git and ripgrep installed:
+
+```sh
+XDG_DATA_DIRS="$(brew --prefix)/share:/usr/local/share:/usr/share" \
+  ctest --test-dir build/macos --output-on-failure
+```
+
 ## Project
 
 RevPad is independently maintained by mandala-dev and developed using OpenAI Codex. It is a fork of BowPad 2.9.6 by Stefan Küng and contributors and retains BowPad's GPLv3 license. [BowPad](https://github.com/stefankueng/BowPad/tree/2.9.6) · [Release history](CHANGELOG.md) · [License](LICENSE)

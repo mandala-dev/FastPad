@@ -48,7 +48,11 @@ constexpr Command commands[] = {
     {"find-previous", "Previous Match", "<Shift>F3", "Main", "Find", "FindPrevL.png"},
     {"find-selected-next", "Next Selected Text", "<Primary>F3", "Main", "Find", "FindNextSelL.png", "Next Selected"},
     {"regex-capture", "Capture Regex", "", "Main", "Find"},
+#ifdef __APPLE__
+    {"replace", "Replace", "<Primary><Shift>h", "Main", "Find"},
+#else
     {"replace", "Replace", "<Primary>h", "Main", "Find"},
+#endif
     {"find-file", "Find File by Name", "", "Main", "Find"},
     {"find-folder", "Find in Folder", "<Primary><Shift>f", "Main", "Find"},
     {"definition", "Definition", "F12|F2", "Main", "Find"},
@@ -137,7 +141,11 @@ constexpr Command commands[] = {
     {"save-all", "Save All", "<Primary><Shift>s"},
     {"auto-save", "Auto Save", ""},
     {"save-as", "Save As", ""},
+#ifdef __APPLE__
+    {"quit", "Quit", ""},
+#else
     {"quit", "Exit", "<Primary>q"},
+#endif
     {"new-copy", "New Copy of Tab", ""},
     {"copy-formatted", "Copy with Syntax Highlighting", "<Primary><Shift>c"},
     {"cut-formatted", "Cut with Syntax Highlighting", "<Primary><Shift>x"},

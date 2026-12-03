@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 project(RevPad LANGUAGES C CXX)
 
-if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
+if(NOT CMAKE_SYSTEM_NAME MATCHES "^(Linux|Darwin)$")
     message(FATAL_ERROR "Use RevPad.sln for the Windows build")
 endif()
 
@@ -182,20 +182,63 @@ target_include_directories(revpad_app PRIVATE ${HUNSPELL_INCLUDE_DIR})
 target_link_libraries(revpad_app PRIVATE ${HUNSPELL_LIBRARY})
 target_link_libraries(revpad_app PUBLIC scintilla_gtk PRIVATE lexilla revpad_encoding_detection editorconfig PkgConfig::JSONC PkgConfig::TINYXML)
 
-add_executable(revpad src/gtk/Main.cpp)
+if(APPLE)
+    enable_language(OBJCXX)
+    target_sources(revpad_app PRIVATE src/gtk/MacClipboard.mm)
+    find_program(ICONUTIL iconutil REQUIRED)
+    set(mac_icon ${CMAKE_CURRENT_BINARY_DIR}/RevPad.icns)
+    set(iconset ${CMAKE_CURRENT_BINARY_DIR}/RevPad.iconset)
+    add_custom_command(OUTPUT ${mac_icon}
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${iconset}
+        COMMAND ${CMAKE_COMMAND} -E copy ${icon_dir}/16.png ${iconset}/icon_16x16.png
+        COMMAND ${CMAKE_COMMAND} -E copy ${icon_dir}/32.png ${iconset}/icon_16x16@2x.png
+        COMMAND ${CMAKE_COMMAND} -E copy ${icon_dir}/32.png ${iconset}/icon_32x32.png
+        COMMAND ${CMAKE_COMMAND} -E copy ${icon_dir}/64.png ${iconset}/icon_32x32@2x.png
+        COMMAND ${CMAKE_COMMAND} -E copy ${icon_dir}/128.png ${iconset}/icon_128x128.png
+        COMMAND ${CMAKE_COMMAND} -E copy ${icon_dir}/256.png ${iconset}/icon_128x128@2x.png
+        COMMAND ${CMAKE_COMMAND} -E copy ${icon_dir}/256.png ${iconset}/icon_256x256.png
+        COMMAND ${ICONUTIL} -c icns -o ${mac_icon} ${iconset}
+        DEPENDS ${icon_outputs}
+        VERBATIM)
+    set_source_files_properties(${mac_icon} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+    add_executable(revpad MACOSX_BUNDLE src/gtk/Main.cpp ${mac_icon})
+    set_target_properties(revpad PROPERTIES
+        OUTPUT_NAME RevPad
+        MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_SOURCE_DIR}/packaging/macos/Info.plist.in
+        MACOSX_BUNDLE_GUI_IDENTIFIER org.revpad.Editor
+        MACOSX_BUNDLE_BUNDLE_NAME RevPad
+        MACOSX_BUNDLE_SHORT_VERSION_STRING "${revpad_version}"
+        MACOSX_BUNDLE_BUNDLE_VERSION "${revpad_version}")
+    install(TARGETS revpad BUNDLE DESTINATION .)
+    pkg_get_variable(pixbuf_query gdk-pixbuf-2.0 gdk_pixbuf_query_loaders)
+    pkg_get_variable(pixbuf_abi gdk-pixbuf-2.0 gdk_pixbuf_binary_version)
+    pkg_get_variable(svg_libdir librsvg-2.0 libdir)
+    pkg_get_variable(mime_prefix shared-mime-info prefix)
+    find_path(REVPAD_MIME_ROOT mime.cache HINTS "${mime_prefix}" /opt/homebrew /usr/local
+        PATH_SUFFIXES share/mime)
+    set(svg_loader "${svg_libdir}/gdk-pixbuf-2.0/${pixbuf_abi}/loaders/libpixbufloader_svg.so")
+    get_filename_component(pixbuf_bin_dir "${pixbuf_query}" DIRECTORY)
+    get_filename_component(pixbuf_prefix "${pixbuf_bin_dir}" DIRECTORY)
+    configure_file(packaging/macos/BundleRuntime.cmake.in BundleRuntime.cmake @ONLY)
+    install(FILES LICENSE DESTINATION RevPad.app/Contents/Resources/licenses)
+    install(FILES ext/tinyexpr/LICENSE DESTINATION RevPad.app/Contents/Resources/licenses RENAME tinyexpr-LICENSE)
+    install(FILES ${ced}/LICENSE DESTINATION RevPad.app/Contents/Resources/licenses RENAME compact-encoding-detector-LICENSE)
+    install(SCRIPT "${CMAKE_CURRENT_BINARY_DIR}/BundleRuntime.cmake")
+else()
+    add_executable(revpad src/gtk/Main.cpp)
+    include(GNUInstallDirs)
+    install(FILES ext/tinyexpr/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/revpad RENAME tinyexpr-LICENSE)
+    install(FILES ${ced}/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/revpad RENAME compact-encoding-detector-LICENSE)
+    install(TARGETS revpad RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+    install(FILES packaging/linux/org.revpad.Editor.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+    foreach(size 16 32 48 64 128 256)
+        install(FILES ${icon_dir}/${size}.png DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/${size}x${size}/apps
+            RENAME org.revpad.Editor.png)
+    endforeach()
+endif()
 target_link_libraries(revpad PRIVATE revpad_app)
 
-include(GNUInstallDirs)
-install(FILES ext/tinyexpr/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/revpad RENAME tinyexpr-LICENSE)
-install(FILES ${ced}/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/revpad RENAME compact-encoding-detector-LICENSE)
-install(TARGETS revpad RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-install(FILES packaging/linux/org.revpad.Editor.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
-foreach(size 16 32 48 64 128 256)
-    install(FILES ${icon_dir}/${size}.png DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/${size}x${size}/apps
-        RENAME org.revpad.Editor.png)
-endforeach()
-
-option(REVPAD_BUILD_TESTS "Build Linux editor regression tests" OFF)
+option(REVPAD_BUILD_TESTS "Build GTK editor regression tests" OFF)
 if(REVPAD_BUILD_TESTS)
     enable_testing()
     add_executable(revpad_review_regression tools/fixtures/ReviewRegression.cpp)
@@ -203,12 +246,19 @@ if(REVPAD_BUILD_TESTS)
     target_link_libraries(revpad_review_regression PRIVATE revpad_app)
     add_executable(revpad_gtk_regression tools/fixtures/LinuxEditorRegression.cpp)
     target_link_libraries(revpad_gtk_regression PRIVATE revpad_app)
-    add_test(NAME linux_editor COMMAND revpad_gtk_regression)
-    add_test(NAME linux_session COMMAND revpad_gtk_regression --session)
-    find_program(DBUS_RUN_SESSION dbus-run-session)
-    if(DBUS_RUN_SESSION)
-        add_test(NAME linux_command_line COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:revpad_gtk_regression> --command-line)
-        set_tests_properties(linux_command_line PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30)
+    if(APPLE)
+        add_test(NAME macos_editor COMMAND revpad_gtk_regression)
+        add_test(NAME macos_session COMMAND revpad_gtk_regression --session)
+        add_test(NAME macos_version COMMAND revpad --version)
+        set_tests_properties(macos_editor macos_session PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 45)
+    else()
+        add_test(NAME linux_editor COMMAND revpad_gtk_regression)
+        add_test(NAME linux_session COMMAND revpad_gtk_regression --session)
+        find_program(DBUS_RUN_SESSION dbus-run-session)
+        if(DBUS_RUN_SESSION)
+            add_test(NAME linux_command_line COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:revpad_gtk_regression> --command-line)
+            set_tests_properties(linux_command_line PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30)
+        endif()
+        set_tests_properties(linux_editor linux_session PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 45)
     endif()
-    set_tests_properties(linux_editor linux_session PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 45)
 endif()

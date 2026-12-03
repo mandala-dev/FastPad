@@ -1,4 +1,5 @@
 #include "CodeReview.h"
+#include "ExecutablePath.h"
 #include "../Review/Scanner.h"
 
 #include <fstream>
@@ -193,8 +194,12 @@ void showCodeReview(GtkWindow* parent, GFile* folder, OpenReviewLocation open)
     }
     auto* path = g_file_get_path(folder);
     std::error_code ec;
-    auto executable = std::filesystem::read_symlink("/proc/self/exe", ec);
+    auto executable = executablePath(ec);
+#ifdef __APPLE__
+    auto bundled = executable.parent_path().parent_path() / "Resources/cppcheck/cppcheck";
+#else
     auto bundled = executable.parent_path().parent_path() / "libexec/revpad/cppcheck/cppcheck";
+#endif
     auto* engine = !ec && g_file_test(bundled.c_str(), G_FILE_TEST_IS_EXECUTABLE) ?
         g_strdup(bundled.c_str()) : g_find_program_in_path("cppcheck");
     if (!engine || !path)

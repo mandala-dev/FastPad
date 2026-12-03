@@ -16,6 +16,11 @@ private:
     struct Entries;
     std::shared_ptr<Entries> entries;
     GtkClipboard* clipboard;
+#ifdef __APPLE__
+    guint listener;
+    long changeCount;
+#else
     gulong listener;
+#endif
     void read();
 };

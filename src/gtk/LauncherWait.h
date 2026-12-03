@@ -26,7 +26,12 @@ public:
     void finish(int status)
     {
         if (descriptor < 0) return;
-        while (send(descriptor, &status, sizeof(status), MSG_NOSIGNAL) < 0 && errno == EINTR) {}
+#ifdef __APPLE__
+        constexpr int sendFlags = 0; // SO_NOSIGPIPE is set when the launcher creates the socket.
+#else
+        constexpr int sendFlags = MSG_NOSIGNAL;
+#endif
+        while (send(descriptor, &status, sizeof(status), sendFlags) < 0 && errno == EINTR) {}
         close(descriptor);
         descriptor = -1;
     }

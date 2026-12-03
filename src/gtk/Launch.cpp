@@ -79,6 +79,9 @@ void launchTool(GtkWindow* parent, const std::string& action, const std::string&
         std::vector<std::string> arguments;
         if (action == "launch-terminal")
         {
+#ifdef __APPLE__
+            arguments = {"/usr/bin/open", "-a", "Terminal", directory.string()};
+#else
             for (auto program : {"xdg-terminal-exec", "x-terminal-emulator", "gnome-terminal", "konsole", "xfce4-terminal", "xterm"})
             {
                 auto* executable = g_find_program_in_path(program);
@@ -91,6 +94,7 @@ void launchTool(GtkWindow* parent, const std::string& action, const std::string&
             }
             if (arguments.empty())
                 g_set_error_literal(&error, G_IO_ERROR, G_IO_ERROR_NOT_FOUND, "Could not find a terminal emulator.");
+#endif
         }
         else
         {

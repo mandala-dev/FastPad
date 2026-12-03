@@ -1,4 +1,5 @@
 #include "../../src/gtk/Application.h"
+#include "../../src/gtk/ExecutablePath.h"
 #include "../../src/gtk/Language.h"
 #include "../../src/gtk/SpellCheck.h"
 #include "../../src/gtk/Drafts.h"
@@ -438,7 +439,12 @@ void run(const fs::path& home)
     guint key;
     GdkModifierType modifiers;
     gtk_accelerator_parse(saveAllKeys[0], &key, &modifiers);
-    check(key == GDK_KEY_s && modifiers == (GDK_CONTROL_MASK | GDK_SHIFT_MASK), "Ctrl+Shift+S was not assigned to Save All");
+#ifdef __APPLE__
+    constexpr auto primary = GDK_META_MASK;
+#else
+    constexpr auto primary = GDK_CONTROL_MASK;
+#endif
+    check(key == GDK_KEY_s && modifiers == (primary | GDK_SHIFT_MASK), "Primary+Shift+S was not assigned to Save All");
     g_strfreev(saveAllKeys);
     action("save-all");
     std::string firstSaved, secondSaved;
@@ -552,7 +558,12 @@ void run(const fs::path& home)
     auto* plain = gtk_clipboard_wait_for_text(systemClipboard);
     check(plain && std::string_view(plain) == "int\n<x", "Formatted cut lost a selection in plain text");
     g_free(plain);
-    auto* rich = gtk_clipboard_wait_for_contents(systemClipboard, gdk_atom_intern_static_string("text/html"));
+#ifdef __APPLE__
+    const auto htmlTarget = gdk_atom_intern_static_string("public.html");
+#else
+    const auto htmlTarget = gdk_atom_intern_static_string("text/html");
+#endif
+    auto* rich = gtk_clipboard_wait_for_contents(systemClipboard, htmlTarget);
     check(rich && gtk_selection_data_get_length(rich) > 0, "Formatted cut did not offer HTML");
     std::string html(reinterpret_cast<const char*>(gtk_selection_data_get_data(rich)), gtk_selection_data_get_length(rich));
     gtk_selection_data_free(rich);
@@ -798,7 +809,7 @@ void run(const fs::path& home)
     for (auto text : {"older 🌙\nentry", "latest entry"})
     {
         gtk_clipboard_set_text(clipboard, text, -1);
-        // Give X11 time to deliver the ownership change and GTK time to fetch the text.
+        // Give the display backend time to report the clipboard change.
         auto deadline = g_get_monotonic_time() + 150 * G_TIME_SPAN_MILLISECOND;
         waitFor([&] { return g_get_monotonic_time() >= deadline; }, "Clipboard notification loop stalled");
     }
@@ -1744,7 +1755,9 @@ void run(const fs::path& home)
     gtk_widget_destroy(GTK_WIDGET(frame));
     g_object_unref(app);
     std::ofstream(source) << "externally changed\n";
-    auto exe = fs::read_symlink("/proc/self/exe").string();
+    std::error_code executableError;
+    auto exe = executablePath(executableError).string();
+    check(!executableError, "Could not locate the regression executable");
     gchar* args[] = {exe.data(), const_cast<gchar*>("--recover"), nullptr};
     int status;
     check(g_spawn_sync(nullptr, args, nullptr, G_SPAWN_DEFAULT, nullptr, nullptr, nullptr, nullptr, &status, nullptr) &&
@@ -1854,7 +1867,9 @@ void checkSession(bool restart)
         gtk_window_close(frame);
         waitFor([&] { return gtk_application_get_active_window(app) == nullptr; }, "Session window did not close");
         std::ofstream(external) << "edited outside";
-        std::string exe = fs::read_symlink("/proc/self/exe").string();
+        std::error_code executableError;
+        auto exe = executablePath(executableError).string();
+        check(!executableError, "Could not locate the regression executable");
         gchar* args[] = {exe.data(), const_cast<gchar*>("--session-restart"), nullptr};
         int status = 0;
         check(g_spawn_sync(nullptr, args, nullptr, G_SPAWN_DEFAULT, nullptr, nullptr, nullptr, nullptr, &status, nullptr) &&
@@ -1868,7 +1883,9 @@ void checkCommandLine(const fs::path& home)
     auto* app = createRevPadApplication();
     check(g_application_register(G_APPLICATION(app), nullptr, nullptr) && !g_application_get_is_remote(G_APPLICATION(app)),
           "Could not register the test editor on the private session bus");
-    auto exe = fs::read_symlink("/proc/self/exe").parent_path() / "revpad";
+    std::error_code executableError;
+    auto exe = executablePath(executableError).parent_path() / "revpad";
+    check(!executableError, "Could not locate the regression executable");
     auto* launcher = g_subprocess_launcher_new(G_SUBPROCESS_FLAGS_NONE);
     g_subprocess_launcher_set_cwd(launcher, home.c_str());
     std::ofstream(home / "with spaces.cpp") << "first\nsecond\nthird";
@@ -2017,7 +2034,7 @@ int main(int argc, char** argv)
             checkSession(false);
         else
             run(fixture.home);
-        std::cout << "Linux editor regression checks passed\n";
+        std::cout << "GTK editor regression checks passed\n";
         return 0;
     }
     catch (const std::exception& e)
