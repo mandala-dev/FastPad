@@ -94,6 +94,7 @@ constexpr Command commands[] = {
     {"open-folder", "Open Folder", "", "Other", "Workspace", "OpenL.png"},
     {"restore-session", "Load Last Session", "", "Other", "Workspace", "SessionLoadL.png"},
     {"restore-on-start", "Load Session on Start", "", "Other", "Workspace", "SessionAutoL.png"},
+    {"save-session-drafts", "Auto-save on Close", "", "Other", "Workspace"},
     {"reveal-file", "Show in File Tree", "", "Other", "Workspace"},
     {"palette", "Commands", "<Primary><Shift>p", "Other", "Workspace"},
     {"font", "Editor Font", "", "Other", "Font", "StyleConfigL.png"},

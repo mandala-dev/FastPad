@@ -63,18 +63,39 @@ EditorSession Preferences::session() const
     auto* serialized = g_key_file_get_string(config, "session", "documents", nullptr);
     if (!serialized)
         return result;
-    auto* record = g_variant_parse(G_VARIANT_TYPE("(ssa(sxxx))"), serialized, nullptr, nullptr, nullptr);
+    auto* record = g_variant_parse(G_VARIANT_TYPE("(ssa(sxxxiiiaxs))"), serialized, nullptr, nullptr, nullptr);
+    bool legacy = record == nullptr;
+    if (legacy)
+        record = g_variant_parse(G_VARIANT_TYPE("(ssa(sxxx))"), serialized, nullptr, nullptr, nullptr);
     g_free(serialized);
     if (!record)
         return result;
     const char *active, *folder, *uri;
     GVariantIter* entries;
-    g_variant_get(record, "(&s&sa(sxxx))", &active, &folder, &entries);
+    g_variant_get(record, legacy ? "(&s&sa(sxxx))" : "(&s&sa(sxxxiiiaxs))", &active, &folder, &entries);
     result.active = active;
     result.folder = folder;
     gint64 anchor, caret, firstVisible;
-    while (g_variant_iter_next(entries, "(&sxxx)", &uri, &anchor, &caret, &firstVisible))
-        result.files.push_back({uri, anchor, caret, firstVisible});
+    if (legacy)
+    {
+        while (g_variant_iter_next(entries, "(&sxxx)", &uri, &anchor, &caret, &firstVisible))
+            result.files.push_back({uri, anchor, caret, firstVisible});
+    }
+    else
+    {
+        int mode, width, offset;
+        const char* draftPath;
+        GVariantIter* folds;
+        while (g_variant_iter_next(entries, "(&sxxxiiiax&s)", &uri, &anchor, &caret, &firstVisible, &mode, &width, &offset, &folds, &draftPath))
+        {
+            SessionFile file{uri, anchor, caret, firstVisible, mode, width, offset};
+            file.draftPath = draftPath;
+            gint64 line;
+            while (g_variant_iter_next(folds, "x", &line)) file.folds.push_back(line);
+            g_variant_iter_free(folds);
+            result.files.push_back(std::move(file));
+        }
+    }
     g_variant_iter_free(entries);
     g_variant_unref(record);
     return result;
@@ -83,10 +104,16 @@ EditorSession Preferences::session() const
 void Preferences::setSession(const EditorSession& session)
 {
     GVariantBuilder entries;
-    g_variant_builder_init(&entries, G_VARIANT_TYPE("a(sxxx)"));
+    g_variant_builder_init(&entries, G_VARIANT_TYPE("a(sxxxiiiaxs)"));
     for (const auto& file : session.files)
-        g_variant_builder_add(&entries, "(sxxx)", file.uri.c_str(), file.anchor, file.caret, file.firstVisible);
-    auto* record = g_variant_ref_sink(g_variant_new("(ssa(sxxx))", session.active.c_str(), session.folder.c_str(), &entries));
+    {
+        GVariantBuilder folds;
+        g_variant_builder_init(&folds, G_VARIANT_TYPE("ax"));
+        for (auto line : file.folds) g_variant_builder_add(&folds, "x", line);
+        g_variant_builder_add(&entries, "(sxxxiiiaxs)", file.uri.c_str(), file.anchor, file.caret, file.firstVisible,
+                              file.selectionMode, file.scrollWidth, file.xOffset, &folds, file.draftPath.c_str());
+    }
+    auto* record = g_variant_ref_sink(g_variant_new("(ssa(sxxxiiiaxs))", session.active.c_str(), session.folder.c_str(), &entries));
     auto* serialized = g_variant_print(record, FALSE);
     g_key_file_set_string(config, "session", "documents", serialized);
     g_free(serialized);

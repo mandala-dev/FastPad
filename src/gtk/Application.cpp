@@ -1460,6 +1460,13 @@ void tabCommand(GSimpleAction* action, GVariant* parameter, gpointer data)
     }
 }
 
+std::string sessionId(EditorTab& tab)
+{
+    if (!tab.draftPath.empty() && (tab.keepDraft || tab.modified()))
+        return "revpad-draft:" + tab.draftPath;
+    return location(tab).uri;
+}
+
 void saveSession(GtkWidget* frame, EditorTab* selected)
 {
     EditorSession session;
@@ -1473,14 +1480,41 @@ void saveSession(GtkWidget* frame, EditorTab* selected)
     for (int i = 0; i < gtk_notebook_get_n_pages(book); ++i)
     {
         auto& tab = *tabAt(book, i);
-        if (!tab.file)
-            continue;
         auto uri = location(tab).uri;
+        if (uri.empty() && !tab.keepDraft) continue;
         if (&tab == selected)
-            session.active = uri;
-        session.files.push_back({std::move(uri), tab.editor.Anchor(), tab.editor.CurrentPos(), tab.editor.FirstVisibleLine()});
+            session.active = tab.keepDraft ? sessionId(tab) : uri;
+        auto& editor = tab.editor;
+        SessionFile file{std::move(uri), editor.Anchor(), editor.CurrentPos(), editor.FirstVisibleLine(),
+                         static_cast<int>(editor.SelectionMode()), editor.ScrollWidth(), editor.XOffset()};
+        if (tab.keepDraft) file.draftPath = tab.draftPath;
+        for (auto line = editor.ContractedFoldNext(0); line >= 0; line = editor.ContractedFoldNext(line + 1))
+            file.folds.push_back(line);
+        session.files.push_back(std::move(file));
     }
     Preferences::get().setSession(session);
+}
+
+void restoreSessionView(Scintilla::ScintillaCall& editor, const SessionFile& entry)
+{
+    if (!entry.folds.empty())
+    {
+        editor.Colourise(0, -1);
+        for (auto line : entry.folds)
+            if (line >= 0 && line < editor.LineCount() &&
+                (editor.FoldLevel(line) & Scintilla::FoldLevel::HeaderFlag) != Scintilla::FoldLevel::None)
+                editor.FoldLine(line, Scintilla::FoldAction::Contract);
+    }
+    editor.SetSelectionMode(static_cast<Scintilla::SelectionMode>(std::clamp(entry.selectionMode, 0, 3)));
+    editor.SetAnchor(std::clamp<Scintilla::Position>(entry.anchor, 0, editor.Length()));
+    editor.SetCurrentPos(std::clamp<Scintilla::Position>(entry.caret, 0, editor.Length()));
+    editor.Cancel();
+    if (entry.scrollWidth > 0 && editor.WrapMode() == Scintilla::Wrap::None)
+    {
+        editor.SetScrollWidth(entry.scrollWidth);
+        editor.SetXOffset(std::max(0, entry.xOffset));
+    }
+    editor.SetFirstVisibleLine(std::max<gint64>(entry.firstVisible, 0));
 }
 
 void loadSession(GtkApplication* app)
@@ -1496,20 +1530,41 @@ void loadSession(GtkApplication* app)
             placeholder = tab->page;
     }
     // Opening the files first avoids an extra blank tab when a workspace is restored.
+    std::vector<GtkWidget*> documents;
+    GtkWidget* activePage = nullptr;
     for (const auto& entry : session.files)
     {
+        bool recovered = false;
+        if (!entry.draftPath.empty())
+        {
+            if (auto* frame = gtk_application_get_active_window(app))
+            {
+                auto* book = notebook(GTK_WIDGET(frame));
+                for (int i = 0; i < gtk_notebook_get_n_pages(book); ++i)
+                {
+                    auto* tab = tabAt(book, i);
+                    if (tab->draftPath != entry.draftPath) continue;
+                    recovered = true;
+                    if (session.active == sessionId(*tab)) activePage = tab->page;
+                    documents.push_back(tab->page);
+                    restoreSessionView(tab->editor, entry);
+                    break;
+                }
+            }
+        }
+        if (recovered || entry.uri.empty()) continue;
         auto* file = g_file_new_for_uri(entry.uri.c_str());
         if (g_file_query_file_type(file, G_FILE_QUERY_INFO_NONE, nullptr) == G_FILE_TYPE_REGULAR)
         {
             showWindow(app, file);
             auto* frame = gtk_application_get_active_window(app);
             auto* tab = frame ? currentTab(frame) : nullptr;
-            if (tab && tab->file && g_file_equal(file, tab->file) && !tab->modified())
+            if (tab && tab->file && g_file_equal(file, tab->file))
             {
-                auto length = tab->editor.Length();
-                tab->editor.SetSel(std::clamp<Scintilla::Position>(entry.anchor, 0, length),
-                                   std::clamp<Scintilla::Position>(entry.caret, 0, length));
-                tab->editor.SetFirstVisibleLine(std::max<gint64>(entry.firstVisible, 0));
+                documents.push_back(tab->page);
+                if (session.active == entry.uri || (!entry.draftPath.empty() && session.active == "revpad-draft:" + entry.draftPath))
+                    activePage = tab->page;
+                if (!tab->modified()) restoreSessionView(tab->editor, entry);
             }
         }
         g_object_unref(file);
@@ -1526,9 +1581,11 @@ void loadSession(GtkApplication* app)
         auto* book = notebook(GTK_WIDGET(frame));
         if (placeholder && gtk_notebook_get_n_pages(book) > 1)
             gtk_widget_destroy(placeholder);
-        for (int i = 0; i < gtk_notebook_get_n_pages(book); ++i)
-            if (!session.active.empty() && location(*tabAt(book, i)).uri == session.active)
-                gtk_notebook_set_current_page(book, i);
+        if (documents.size() == static_cast<size_t>(gtk_notebook_get_n_pages(book)))
+            for (size_t i = 0; i < documents.size(); ++i)
+                gtk_notebook_reorder_child(book, documents[i], i);
+        if (activePage)
+            gtk_notebook_set_current_page(book, gtk_notebook_page_num(book, activePage));
     }
 }
 
@@ -1539,8 +1596,9 @@ void sessionCommand(GSimpleAction* action, GVariant*, gpointer data)
         loadSession(gtk_window_get_application(GTK_WINDOW(frame)));
     else
     {
-        bool enabled = !Preferences::get().flag("restore-on-start", false);
-        Preferences::get().setFlag("restore-on-start", enabled);
+        const auto* key = g_action_get_name(G_ACTION(action));
+        bool enabled = !Preferences::get().flag(key, g_str_equal(key, "save-session-drafts"));
+        Preferences::get().setFlag(key, enabled);
         g_simple_action_set_state(action, g_variant_new_boolean(enabled));
     }
 }
@@ -1554,6 +1612,13 @@ gboolean closeWindow(GtkWidget* frame, GdkEvent*, gpointer)
         auto* tab = tabAt(book, i);
         if (tab->modified())
         {
+            autoSave(*tab);
+            if (!tab->modified()) continue;
+            if ((!tab->file || Preferences::get().flag("save-session-drafts", true)) && snapshot(*tab))
+            {
+                tab->keepDraft = true;
+                continue;
+            }
             gtk_notebook_set_current_page(book, i);
             if (cancelClose(*tab))
                 return TRUE;
@@ -1947,7 +2012,7 @@ GtkWidget* createWindow(GtkApplication* app)
         [](gpointer data) { delete static_cast<NavigationTrail*>(data); });
     g_object_set_data_full(G_OBJECT(frame), "clang-client", new ClangLookup,
         [](gpointer data) { delete static_cast<ClangLookup*>(data); });
-    const GActionEntry entries[] = {{"quit", +[](GSimpleAction*, GVariant*, gpointer window) { gtk_window_close(GTK_WINDOW(window)); }}, {"page-setup", printTab}, {"print-now", printTab}, {"print", printTab}, {"reload", reload}, {"reload-as", reload}, {"save-all", saveAll}, {"restore-session", sessionCommand}, {"restore-on-start", sessionCommand, nullptr, "false"}, {"reopen", reopen}, {"recent-files", recent}, {"recent-folders", recent},{"palette", palette},
+    const GActionEntry entries[] = {{"quit", +[](GSimpleAction*, GVariant*, gpointer window) { gtk_window_close(GTK_WINDOW(window)); }}, {"page-setup", printTab}, {"print-now", printTab}, {"print", printTab}, {"reload", reload}, {"reload-as", reload}, {"save-all", saveAll}, {"restore-session", sessionCommand}, {"save-session-drafts", sessionCommand, nullptr, "true"}, {"restore-on-start", sessionCommand, nullptr, "false"}, {"reopen", reopen}, {"recent-files", recent}, {"recent-folders", recent},{"palette", palette},
         {"launch-manager", launchAction}, {"launch-terminal", launchAction}, {"configure-launch", launchAction},
         {"launch-0", launchAction}, {"launch-1", launchAction}, {"launch-2", launchAction}, {"launch-3", launchAction}, {"launch-4", launchAction}, {"launch-5", launchAction}, {"launch-6", launchAction}, {"launch-7", launchAction}, {"launch-8", launchAction}, {"launch-9", launchAction},
         {"open-path", openPathAtCaret}, {"copy-path", fileAction}, {"copy-dir", fileAction}, {"copy-name", fileAction}, {"file-properties", fileAction}, {"delete-file", deleteFile},
@@ -1976,6 +2041,8 @@ GtkWidget* createWindow(GtkApplication* app)
     g_action_map_add_action_entries(G_ACTION_MAP(frame), entries, G_N_ELEMENTS(entries), frame);
     syncReopen(frame);
     syncLaunchActions(frame);
+    auto* drafts = g_action_map_lookup_action(G_ACTION_MAP(frame), "save-session-drafts");
+    g_simple_action_set_state(G_SIMPLE_ACTION(drafts), g_variant_new_boolean(Preferences::get().flag("save-session-drafts", true)));
     auto* restore = g_action_map_lookup_action(G_ACTION_MAP(frame), "restore-on-start");
     g_simple_action_set_state(G_SIMPLE_ACTION(restore), g_variant_new_boolean(Preferences::get().flag("restore-on-start", false)));
     g_signal_connect(frame, "delete-event", G_CALLBACK(closeWindow), nullptr);
@@ -2343,9 +2410,6 @@ void showWindow(GtkApplication* app, GFile* file)
 
 void restoreDrafts(GtkApplication* app)
 {
-    if (g_object_get_data(G_OBJECT(app), "drafts-restored"))
-        return;
-    g_object_set_data(G_OBJECT(app), "drafts-restored", GINT_TO_POINTER(1));
     for (const auto& draft : readDrafts())
     {
         auto* file = draft.uri.empty() ? nullptr : g_file_new_for_uri(draft.uri.c_str());
@@ -2370,12 +2434,18 @@ void onStartup(GtkApplication* app, gpointer)
     registerShortcuts(app);
 }
 
+void restoreAtStartup(GtkApplication* app)
+{
+    if (g_object_get_data(G_OBJECT(app), "startup-restored")) return;
+    g_object_set_data(G_OBJECT(app), "startup-restored", GINT_TO_POINTER(1));
+    restoreDrafts(app);
+    if (Preferences::get().flag("restore-on-start", false))
+        loadSession(app);
+}
+
 void activate(GtkApplication* app, gpointer)
 {
-    bool first = !gtk_application_get_active_window(app);
-    restoreDrafts(app);
-    if (first && Preferences::get().flag("restore-on-start", false))
-        loadSession(app);
+    restoreAtStartup(app);
     if (auto* active = gtk_application_get_active_window(app))
         gtk_window_present(active);
     else
@@ -2384,7 +2454,7 @@ void activate(GtkApplication* app, gpointer)
 
 void openFiles(GtkApplication* app, GFile** files, gint count, const gchar*, gpointer)
 {
-    restoreDrafts(app);
+    restoreAtStartup(app);
     for (gint i = 0; i < count; ++i)
         showWindow(app, files[i]);
 }

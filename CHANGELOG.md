@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Closing the Linux window now preserves unsaved edits as recovery drafts by default. Other → Workspace → Auto-save on Close controls this for named files. Untitled drafts are always retained on exit. Session restoration also runs when opening files from the command line, and preserves tab order, selections, folded sections and horizontal scrolling.
+
 - On Linux, the Find dropdown now includes Capture Regex. Extract matches into a selectable result pane with numbered groups, ignore-case and multiline options, saved search and format histories, and capture highlights in the source.
 
 - Auto Save in the Linux Save dropdown writes modified named files when the editor loses focus, switches tabs, or closes. Conflicts leave the buffer dirty and report the save error in the status bar.

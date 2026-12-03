@@ -1359,8 +1359,18 @@ void checkSession(bool restart)
         check(folder && g_file_equal(folder, expected) && gtk_widget_get_visible(workspace),
               "Session lost the workspace folder");
         g_object_unref(expected);
+        check(!editor(book).FoldExpanded(0) && editor(book).ScrollWidth() == 6200, "Session lost fold state or horizontal scroll width");
         check(editor(book).Anchor() == 6 && editor(book).CurrentPos() == 2, "Session lost the selected range");
         auto action = [&](const char* command) { g_action_group_activate_action(G_ACTION_GROUP(frame), command, nullptr); };
+        gtk_notebook_set_current_page(book, 1);
+        auto restored = editor(book);
+        check(restored.Modify() && restored.StringOfRange({0, restored.Length()}) == "second edited document\n",
+              "Session did not restore the modified buffer");
+        std::string diskText;
+        std::getline(std::ifstream(fs::path(g_get_user_config_dir()).parent_path() / "two.txt"), diskText);
+        check(diskText == "second document", "Exit draft overwrote the source file");
+        action("save");
+        gtk_notebook_set_current_page(book, 0);
         action("close-all");
         check(gtk_application_get_active_window(app) == frame && gtk_notebook_get_n_pages(book) == 1 &&
               editor(book).Length() == 0, "Close All did not leave an empty editor");
@@ -1375,16 +1385,22 @@ void checkSession(bool restart)
     else
     {
         fs::path root = fs::path(g_get_user_config_dir()).parent_path();
-        auto first = root / "one.txt", second = root / "two.txt";
-        std::ofstream(first) << "first document\n";
+        auto first = root / "one.cpp", second = root / "two.txt";
+        std::ofstream(first) << "void first() {\n    int value;\n}\n";
         std::ofstream(second) << "second document\n";
         open(app, first);
         open(app, second);
+        auto* openFrame = gtk_application_get_active_window(app);
+        editor(GTK_NOTEBOOK(childOfType(GTK_WIDGET(openFrame), GTK_TYPE_NOTEBOOK))).InsertText(6, " edited");
         open(app, root);
         open(app, first);
         auto* frame = gtk_application_get_active_window(app);
         auto* book = GTK_NOTEBOOK(childOfType(GTK_WIDGET(frame), GTK_TYPE_NOTEBOOK));
-        editor(book).SetSel(6, 2);
+        auto view = editor(book);
+        view.Colourise(0, -1);
+        view.FoldLine(0, Scintilla::FoldAction::Contract);
+        view.SetScrollWidth(6200);
+        view.SetSel(6, 2);
         g_action_group_activate_action(G_ACTION_GROUP(frame), "restore-on-start", nullptr);
         auto* workspace = GTK_WIDGET(g_object_get_data(G_OBJECT(frame), "workspace-pane"));
         gtk_paned_set_position(GTK_PANED(gtk_widget_get_parent(workspace)), 280);

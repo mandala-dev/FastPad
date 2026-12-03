@@ -9,6 +9,9 @@ struct SessionFile
 {
     std::string uri;
     gint64 anchor, caret, firstVisible;
+    int selectionMode = 0, scrollWidth = 0, xOffset = 0;
+    std::vector<gint64> folds;
+    std::string draftPath;
 };
 
 struct EditorSession
