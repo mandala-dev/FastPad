@@ -30,10 +30,10 @@ struct Fixture
     fs::path home;
     Fixture()
     {
-        auto* directory = g_dir_make_tmp("revpad-test-XXXXXX", nullptr);
-        check(directory, "Could not create fixture");
+        // GIO requires the trash and source to share the home filesystem.
+        auto directory = (fs::path(g_get_home_dir()) / ".revpad-test-XXXXXX").string();
+        check(g_mkdtemp(directory.data()), "Could not create fixture");
         home = directory;
-        g_free(directory);
         g_setenv("XDG_CONFIG_HOME", (home / "config").c_str(), TRUE);
         g_setenv("XDG_DATA_HOME", (home / "data").c_str(), TRUE);
         g_setenv("GSETTINGS_BACKEND", "memory", TRUE);
@@ -799,6 +799,46 @@ void run(const fs::path& home)
     action("follow-file");
     check(!log.ReadOnly() && !log.Modify(), "Stopping Follow File did not restore editability");
     action("close");
+    auto trashFile = root / "trash-me.txt";
+    std::ofstream(trashFile) << "trash fixture";
+    open(app, trashFile);
+    auto trashEditor = editor(book);
+    action("auto-save");
+    trashEditor.InsertText(0, "saved ");
+    auto autoSavePage = gtk_notebook_get_current_page(book);
+    gtk_notebook_set_current_page(book, 0);
+    std::string firstWord;
+    std::ifstream(trashFile) >> firstWord;
+    check(!trashEditor.Modify() && firstWord == "saved", "Auto Save did not save the outgoing tab");
+    gtk_notebook_set_current_page(book, autoSavePage);
+    trashEditor.InsertText(0, "buffer ");
+    std::ofstream(trashFile) << "external replacement";
+    gtk_notebook_set_current_page(book, 0);
+    std::ifstream(trashFile) >> firstWord;
+    check(trashEditor.Modify() && firstWord == "external", "Auto Save overwrote an external change or cleared the edit");
+    gtk_notebook_set_current_page(book, autoSavePage);
+    action("auto-save");
+    trashEditor.Undo();
+    auto trashTab = gtk_notebook_get_current_page(book);
+    auto replyToTrash = [](int response) {
+        g_idle_add(+[](gpointer data) -> gboolean {
+            auto* windows = gtk_window_list_toplevels();
+            for (auto* item = windows; item; item = item->next)
+                if (GTK_IS_MESSAGE_DIALOG(item->data) && gtk_widget_get_visible(GTK_WIDGET(item->data)))
+                    gtk_dialog_response(GTK_DIALOG(item->data), GPOINTER_TO_INT(data));
+            g_list_free(windows);
+            return G_SOURCE_REMOVE;
+        }, GINT_TO_POINTER(response));
+    };
+    replyToTrash(GTK_RESPONSE_CANCEL);
+    action("delete-file");
+    check(fs::exists(trashFile) && gtk_notebook_get_current_page(book) == trashTab,
+          "Cancelling Move File to Trash changed the tab or file");
+    auto pagesBeforeTrash = gtk_notebook_get_n_pages(book);
+    replyToTrash(GTK_RESPONSE_ACCEPT);
+    action("delete-file");
+    check(!fs::exists(trashFile) && gtk_notebook_get_n_pages(book) == pagesBeforeTrash - 1,
+          "Moving a file to Trash did not close its tab and remove its directory entry");
     auto closed = root / "closed.txt";
     std::ofstream(closed) << "one two three\n";
     open(app, closed);

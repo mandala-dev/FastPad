@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Auto Save in the Linux Save dropdown writes modified named files when the editor loses focus, switches tabs, or closes. Conflicts leave the buffer dirty and report the save error in the status bar.
+
+- Linux tabs now offer Move File to Trash from their context menu and the command palette. Modified tabs offer Save, Keep Draft, Discard, and Cancel before the file moves.
+
 - Linux completion offers snippets alongside keywords. Accepting one selects its first placeholder. The snippet picker and manual completion read Windows-format overrides from `$XDG_CONFIG_HOME/revpad/autocomplete.ini` (normally `~/.config/revpad/autocomplete.ini`).
 
 - On Linux, Other → Print → Page Setup saves paper size, orientation, and margins for subsequent print jobs.

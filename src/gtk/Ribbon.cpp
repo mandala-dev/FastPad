@@ -118,6 +118,7 @@ constexpr Command commands[] = {
     {"zoom-out", "Zoom Out", "<Primary>minus|<Primary>KP_Subtract", "Other", "Zoom", "zoom-out"},
     {"zoom-reset", "Actual Size", "<Primary>0|<Primary>KP_0", "Other", "Zoom", "zoom-original"},
     {"save-all", "Save All", "<Primary><Shift>s"},
+    {"auto-save", "Auto Save", ""},
     {"save-as", "Save As", ""},
     {"quit", "Exit", "<Primary>q"},
     {"new-copy", "New Copy of Tab", ""},
@@ -132,6 +133,7 @@ constexpr Command commands[] = {
     {"copy-path", "Copy Path", ""},
     {"copy-name", "Copy Name", ""},
     {"copy-dir", "Copy Directory", ""},
+    {"delete-file", "Move File to Trash", ""},
     {"file-properties", "File Properties", ""},
     {"fold-level-0", "Toggle Fold Level 0", "<Primary><Shift>0"},
     {"fold-level-1", "Toggle Fold Level 1", "<Primary><Shift>1"},
@@ -262,6 +264,7 @@ GtkWidget* ribbonButton(const Command& command, bool primary)
         auto* menu = g_menu_new();
         g_menu_append(menu, "Save As", "win.save-as");
         g_menu_append(menu, "Save All", "win.save-all");
+        g_menu_append(menu, "Auto Save", "win.auto-save");
         gtk_menu_button_set_menu_model(GTK_MENU_BUTTON(choices), G_MENU_MODEL(menu));
         g_object_unref(menu);
         gtk_button_set_relief(GTK_BUTTON(choices), GTK_RELIEF_NONE);

@@ -66,7 +66,8 @@ struct EditorTab
     std::unique_ptr<GitChanges> git;
     std::string draftPath, recoveredName, draftError;
     guint draftTimer = 0;
-    bool keepDraft = false;
+    bool keepDraft = false, saving = false, closing = false;
+    std::string autoSaveError;
     bool following = false, protectedBeforeFollow = false;
     CommentStyle comment;
     std::string_view language;
@@ -160,6 +161,7 @@ void syncViewActions(EditorTab& tab)
     auto* blockComment = g_action_map_lookup_action(G_ACTION_MAP(tab.frame), "block-comment");
     g_simple_action_set_enabled(G_SIMPLE_ACTION(blockComment), !locked && *tab.comment.begin && *tab.comment.end);
     set("theme", editorUsesDarkTheme());
+    set("auto-save", Preferences::get().flag("auto-save", false));
     set("auto-braces", Preferences::get().flag("auto-braces", true));
     set("automatic-completion", Preferences::get().flag("automatic-completion", true));
     set("system-theme", Preferences::get().flag("system-theme", false));
@@ -236,7 +238,7 @@ void updateTitle(EditorTab& window)
     gtk_widget_set_tooltip_text(window.tabLabel, name);
     if (currentTab(window.frame) == &window)
     {
-        for (auto key : {"copy-name", "copy-dir", "copy-path", "file-properties", "reload-as", "reveal-file"})
+        for (auto key : {"copy-name", "copy-dir", "copy-path", "file-properties", "delete-file", "reload-as", "reveal-file"})
         {
             auto* action = g_action_map_lookup_action(G_ACTION_MAP(window.frame), key);
             g_simple_action_set_enabled(G_SIMPLE_ACTION(action), window.file != nullptr);
@@ -292,6 +294,9 @@ void updatePosition(EditorTab& window)
         text += "     Following file";
     else if (window.editor.ReadOnly())
         text += "     Read-only";
+    if (!window.modified()) window.autoSaveError.clear();
+    if (!window.autoSaveError.empty())
+        text += "     Auto Save: " + window.autoSaveError;
     if (!window.draftError.empty())
         text += "     Draft recovery: " + window.draftError;
     gtk_label_set_text(GTK_LABEL(window.positionLabel), text.c_str());
@@ -364,6 +369,8 @@ void markSelection(GSimpleAction* action, GVariant*, gpointer data)
     tab->marks.paint(tab->editor, patterns);
 }
 
+void autoSave(EditorTab& tab);
+
 void notify(ScintillaObject*, gint, SCNotification* event, gpointer data)
 {
     auto& window = *static_cast<EditorTab*>(data);
@@ -373,6 +380,8 @@ void notify(ScintillaObject*, gint, SCNotification* event, gpointer data)
         scheduleDraft(window);
         window.completion->modified(event->position, event->length, (event->modificationType & SC_MOD_INSERTTEXT) != 0);
     }
+    if (event->nmhdr.code == SCN_FOCUSOUT)
+        autoSave(window);
     if (event->nmhdr.code == SCN_PAINTED)
         window.marks.paint(window.editor, markPatterns(window.frame));
     if (event->nmhdr.code == SCN_URIDROPPED && event->text)
@@ -847,8 +856,11 @@ void chooseFile(GSimpleAction*, GVariant*, gpointer data)
     gtk_widget_destroy(dialog);
 }
 
-bool saveDocument(EditorTab& window, bool saveAs)
+bool saveDocument(EditorTab& window, bool saveAs, bool automatic = false)
 {
+    if (window.saving) return false;
+    window.saving = true;
+    struct Reset { bool& saving; ~Reset() { saving = false; } } reset{window.saving};
     GFile* destination = nullptr;
     if (saveAs || !window.file)
     {
@@ -908,10 +920,18 @@ bool saveDocument(EditorTab& window, bool saveAs)
         !g_file_replace_contents(destination, contents.data(), contents.size(), expected, FALSE,
                                  G_FILE_CREATE_NONE, &newEtag, nullptr, &error))
     {
-        auto* dialog = gtk_message_dialog_new(GTK_WINDOW(window.frame), GTK_DIALOG_MODAL,
-            GTK_MESSAGE_ERROR, GTK_BUTTONS_CLOSE, "Could not save the file: %s", error->message);
-        gtk_dialog_run(GTK_DIALOG(dialog));
-        gtk_widget_destroy(dialog);
+        if (automatic)
+        {
+            window.autoSaveError = error->message;
+            updatePosition(window);
+        }
+        else
+        {
+            auto* dialog = gtk_message_dialog_new(GTK_WINDOW(window.frame), GTK_DIALOG_MODAL,
+                GTK_MESSAGE_ERROR, GTK_BUTTONS_CLOSE, "Could not save the file: %s", error->message);
+            gtk_dialog_run(GTK_DIALOG(dialog));
+            gtk_widget_destroy(dialog);
+        }
         g_error_free(error);
         g_object_unref(destination);
         return false;
@@ -925,6 +945,7 @@ bool saveDocument(EditorTab& window, bool saveAs)
     window.editor.SetReadOnly(false);
     edits.apply(window.editor);
     window.editor.SetReadOnly(protectedTab);
+    window.autoSaveError.clear();
     window.unsavedCopy = false;
     window.encoding = window.savedEncoding = outputEncoding;
     if (window.encodingExplicit || window.reloadEncoding)
@@ -949,6 +970,13 @@ bool saveDocument(EditorTab& window, bool saveAs)
     snapshot(window);
     updateTitle(window);
     return true;
+}
+
+void autoSave(EditorTab& tab)
+{
+    if (tab.file && !tab.closing && !tab.saving && tab.modified() &&
+        Preferences::get().flag("auto-save", false) && !gtk_widget_in_destruction(tab.frame))
+        saveDocument(tab, false, true);
 }
 
 void save(GSimpleAction* action, GVariant*, gpointer data)
@@ -1213,6 +1241,7 @@ void recent(GSimpleAction* action, GVariant*, gpointer data)
 bool cancelClose(EditorTab& window)
 {
     window.keepDraft = false;
+    autoSave(window);
     if (!window.modified())
         return FALSE;
     auto* dialog = gtk_message_dialog_new(GTK_WINDOW(window.frame), GTK_DIALOG_MODAL,
@@ -1295,14 +1324,13 @@ void reopen(GSimpleAction*, GVariant*, gpointer data)
     g_clear_object(&file);
 }
 
-bool closeTab(EditorTab& tab)
+void removeTab(EditorTab& tab, bool remember)
 {
-    if (cancelClose(tab) || !finishClose(tab))
-        return false;
+    tab.closing = true;
     auto* book = notebook(tab.frame);
     if (gtk_notebook_get_n_pages(book) == 1)
         showWindow(gtk_window_get_application(GTK_WINDOW(tab.frame)), nullptr);
-    if (tab.file || tab.keepDraft)
+    if (remember || tab.keepDraft)
     {
         auto& closed = closedTabs(tab.frame);
         closed.push_back({location(tab).uri, tab.keepDraft ? tab.draftPath : "", tab.editor.Anchor(),
@@ -1310,7 +1338,49 @@ bool closeTab(EditorTab& tab)
         syncReopen(tab.frame);
     }
     gtk_widget_destroy(tab.page);
+}
+
+bool closeTab(EditorTab& tab)
+{
+    if (cancelClose(tab) || !finishClose(tab))
+        return false;
+    removeTab(tab, tab.file != nullptr);
     return true;
+}
+
+void deleteFile(GSimpleAction*, GVariant*, gpointer data)
+{
+    auto& tab = *currentTab(data);
+    if (!tab.file) return;
+    auto* parent = GTK_WINDOW(tab.frame);
+    auto* name = g_file_get_parse_name(tab.file);
+    auto* dialog = gtk_message_dialog_new(parent, GTK_DIALOG_MODAL, GTK_MESSAGE_QUESTION,
+        GTK_BUTTONS_NONE, "Move %s to the Trash?", name);
+    g_free(name);
+    gtk_dialog_add_buttons(GTK_DIALOG(dialog), "_Cancel", GTK_RESPONSE_CANCEL, "_Move to Trash", GTK_RESPONSE_ACCEPT, nullptr);
+    gtk_dialog_set_default_response(GTK_DIALOG(dialog), GTK_RESPONSE_CANCEL);
+    auto response = gtk_dialog_run(GTK_DIALOG(dialog));
+    gtk_widget_destroy(dialog);
+    if (response != GTK_RESPONSE_ACCEPT || cancelClose(tab))
+        return;
+    GError* error = nullptr;
+    if (!g_file_trash(tab.file, nullptr, &error))
+    {
+        tab.keepDraft = false;
+        dialog = gtk_message_dialog_new(parent, GTK_DIALOG_MODAL, GTK_MESSAGE_ERROR, GTK_BUTTONS_CLOSE,
+            "%s", error->message);
+        g_error_free(error);
+        gtk_dialog_run(GTK_DIALOG(dialog));
+        gtk_widget_destroy(dialog);
+        return;
+    }
+    auto uri = location(tab).uri;
+    Preferences::get().forgetRecent("files", uri);
+    auto& closed = closedTabs(tab.frame);
+    std::erase_if(closed, [&](const ClosedTab& entry) { return entry.uri == uri && entry.draftPath.empty(); });
+    syncReopen(tab.frame);
+    if (finishClose(tab))
+        removeTab(tab, false);
 }
 
 void closeOtherTabs(EditorTab& keep)
@@ -1712,6 +1782,8 @@ void editAction(GSimpleAction* action, GVariant*, gpointer data)
     }
     else if (name == "document-format" || name == "new-defaults")
         documentFormat(tab, name == "new-defaults");
+    else if (name == "auto-save")
+        prefs.setFlag("auto-save", !prefs.flag("auto-save", false));
     else if (name == "auto-braces")
         prefs.setFlag("auto-braces", !prefs.flag("auto-braces", true));
     else if (name == "automatic-completion")
@@ -1874,7 +1946,7 @@ GtkWidget* createWindow(GtkApplication* app)
     const GActionEntry entries[] = {{"quit", +[](GSimpleAction*, GVariant*, gpointer window) { gtk_window_close(GTK_WINDOW(window)); }}, {"page-setup", printTab}, {"print-now", printTab}, {"print", printTab}, {"reload", reload}, {"reload-as", reload}, {"save-all", saveAll}, {"restore-session", sessionCommand}, {"restore-on-start", sessionCommand, nullptr, "false"}, {"reopen", reopen}, {"recent-files", recent}, {"recent-folders", recent},{"palette", palette},
         {"launch-manager", launchAction}, {"launch-terminal", launchAction}, {"configure-launch", launchAction},
         {"launch-0", launchAction}, {"launch-1", launchAction}, {"launch-2", launchAction}, {"launch-3", launchAction}, {"launch-4", launchAction}, {"launch-5", launchAction}, {"launch-6", launchAction}, {"launch-7", launchAction}, {"launch-8", launchAction}, {"launch-9", launchAction},
-        {"open-path", openPathAtCaret}, {"copy-path", fileAction}, {"copy-dir", fileAction}, {"copy-name", fileAction}, {"file-properties", fileAction},
+        {"open-path", openPathAtCaret}, {"copy-path", fileAction}, {"copy-dir", fileAction}, {"copy-name", fileAction}, {"file-properties", fileAction}, {"delete-file", deleteFile},
         {"mark-1", markSelection}, {"mark-2", markSelection}, {"mark-3", markSelection}, {"mark-4", markSelection}, {"clear-marks", markSelection},
         {"delete-selection", editAction}, {"cut-formatted", editAction}, {"copy-formatted", editAction}, {"cut", editAction}, {"copy", editAction}, {"paste", editAction}, {"paste-history", editAction}, {"select-all", editAction},
         {"duplicate", editAction}, {"line-ends", editAction}, {"remove-empty", editAction}, {"move-up", editAction}, {"move-down", editAction},
@@ -1893,7 +1965,7 @@ GtkWidget* createWindow(GtkApplication* app)
         {"fold-level-9", editAction},
         {"bookmark", editAction}, {"clear-bookmarks", editAction}, {"previous-bookmark", editAction}, {"next-bookmark", editAction},
         {"toggle-overtype", editAction}, {"select-zoom", selectZoom, "i"}, {"zoom-in", editAction}, {"zoom-out", editAction}, {"zoom-reset", editAction},
-        {"follow-file", editAction, nullptr, "false"}, {"read-only", editAction, nullptr, "false"}, {"syntax-language", editAction}, {"functions", editAction}, {"document-format", editAction}, {"new-defaults", editAction}, {"auto-braces", editAction, nullptr, "true"}, {"automatic-completion", editAction, nullptr, "true"}, {"completion", editAction}, {"snippet", editAction}, {"multi-edit", editAction}, {"font", editAction}, {"right-margin", editAction}, {"indentation-guides", editAction, nullptr, "true"}, {"line-numbers", editAction, nullptr, "true"}, {"theme", editAction, nullptr, "true"}, {"system-theme", editAction, nullptr, "false"}, {"wrap-indent", editAction, nullptr, "false"}, {"wrap", editAction, nullptr, "false"}, {"whitespace", editAction, nullptr, "false"}, {"eol", editAction, nullptr, "false"}, {"brace", editAction}, {"select-braces", editAction},
+        {"follow-file", editAction, nullptr, "false"}, {"read-only", editAction, nullptr, "false"}, {"syntax-language", editAction}, {"functions", editAction}, {"document-format", editAction}, {"new-defaults", editAction}, {"auto-save", editAction, nullptr, "false"}, {"auto-braces", editAction, nullptr, "true"}, {"automatic-completion", editAction, nullptr, "true"}, {"completion", editAction}, {"snippet", editAction}, {"multi-edit", editAction}, {"font", editAction}, {"right-margin", editAction}, {"indentation-guides", editAction, nullptr, "true"}, {"line-numbers", editAction, nullptr, "true"}, {"theme", editAction, nullptr, "true"}, {"system-theme", editAction, nullptr, "false"}, {"wrap-indent", editAction, nullptr, "false"}, {"wrap", editAction, nullptr, "false"}, {"whitespace", editAction, nullptr, "false"}, {"eol", editAction, nullptr, "false"}, {"brace", editAction}, {"select-braces", editAction},
         {"peek", lookupSymbol}, {"back", historyJump}, {"forward", historyJump}, {"dependencies", dependencies}, {"review", codeReview}, {"corresponding", lookupSymbol}, {"definition", lookupSymbol}, {"references", lookupSymbol}, {"find-folder", searchFolder}, {"reveal-file", workspaceAction}, {"workspace", workspaceAction}, {"open-folder", workspaceAction}, {"select-tab", tabCommand, "i"}, {"tab-list", tabCommand}, {"close-all", tabCommand}, {"close-others", tabCommand}, {"close", tabCommand}, {"next-tab", tabCommand}, {"previous-tab", tabCommand},
                                     {"show-git-changes", editAction, nullptr, "true"}, {"next-change", navigateChange}, {"previous-change", navigateChange}, {"new", newDocument}, {"new-copy", newDocument}, {"goto", goToLine}, {"open", chooseFile}, {"save", save}, {"save-as", save}, {"undo", history}, {"redo", history},
                                     {"replace", findAction}, {"replace-one", findAction}, {"replace-all", findAction}, {"find", findAction}, {"find-selected-next", findAction}, {"find-selected-previous", findAction}, {"find-next", findAction}, {"find-previous", findAction}};
@@ -1963,6 +2035,7 @@ GtkWidget* createWindow(GtkApplication* app)
     g_signal_connect(book, "switch-page", G_CALLBACK(+[](GtkNotebook* book, GtkWidget* page, guint, gpointer data) {
         auto* from = tabAt(book, gtk_notebook_get_current_page(book));
         auto* to = static_cast<EditorTab*>(g_object_get_data(G_OBJECT(page), "document"));
+        if (from && from != to) autoSave(*from);
         if (from && to)
             trail(GTK_WIDGET(data)).record(location(*from), location(*to));
     }), frame);
@@ -2238,6 +2311,7 @@ void openDocument(GtkApplication* app, GFile* file, const Draft* draft)
         g_menu_append(model, "Copy Name", "win.copy-name");
         g_menu_append(model, "Copy Directory", "win.copy-dir");
         g_menu_append(model, "File Properties", "win.file-properties");
+        g_menu_append(model, "Move File to Trash", "win.delete-file");
         g_menu_append(model, "Close Tab", "win.close");
         g_menu_append(model, "Close Other Tabs", "win.close-others");
         g_menu_append(model, "Close All Tabs", "win.close-all");
