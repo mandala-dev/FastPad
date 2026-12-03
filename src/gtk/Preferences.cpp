@@ -145,6 +145,21 @@ void Preferences::setSession(const EditorSession& session)
     flush();
 }
 
+std::string Preferences::excludedSearchFolders() const
+{
+    auto* value = g_key_file_get_string(config, "searchreplace", "excludedfolders", nullptr);
+    std::string result = value ? value : ".git;.svn";
+    g_free(value);
+    return result;
+}
+
+void Preferences::setExcludedSearchFolders(const std::string& folders)
+{
+    if (folders == excludedSearchFolders()) return;
+    g_key_file_set_string(config, "searchreplace", "excludedfolders", folders.c_str());
+    flush();
+}
+
 std::string Preferences::spellLanguage() const
 {
     auto* value = g_key_file_get_string(config, "editor", "spell-language", nullptr);
@@ -227,19 +242,19 @@ void writeList(GKeyFile* config, const char* group, const char* key, const std::
 }
 }
 
-std::vector<std::string> Preferences::captureHistory(const char* key) const
+std::vector<std::string> Preferences::history(const char* group, const char* key) const
 {
-    return readList(config, "regex-capture", key);
+    return readList(config, group, key);
 }
 
-void Preferences::rememberCapture(const char* key, const std::string& value)
+void Preferences::rememberHistory(const char* group, const char* key, const std::string& value)
 {
-    auto values = captureHistory(key);
+    auto values = history(group, key);
     if (!values.empty() && values.front() == value) return;
     std::erase(values, value);
     values.insert(values.begin(), value);
     if (values.size() > 20) values.resize(20);
-    writeList(config, "regex-capture", key, values);
+    writeList(config, group, key, values);
     flush();
 }
 

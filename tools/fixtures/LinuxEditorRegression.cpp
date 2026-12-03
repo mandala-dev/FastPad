@@ -297,7 +297,7 @@ void run(const fs::path& home)
     char captured[64]{};
     scintilla_object_send_message(captureOutput, SCI_GETTEXT, sizeof(captured), reinterpret_cast<sptr_t>(captured));
     check(g_str_equal(captured, "answer=int $") && sci.IndicatorValueAt(20, 4) &&
-          Preferences::get().captureHistory("patterns").front() == "(int) (answer)", "Capture formatting, highlighting or history failed");
+          Preferences::get().history("regex-capture", "patterns").front() == "(int) (answer)", "Capture formatting, highlighting or history failed");
     gtk_entry_set_text(captureQuery, "(?:)");
     gtk_dialog_response(GTK_DIALOG(captureDialog), GTK_RESPONSE_APPLY);
     check(scintilla_object_send_message(captureOutput, SCI_GETLENGTH, 0, 0) == 0,
@@ -1082,6 +1082,11 @@ void run(const fs::path& home)
     auto needle = root / "search.txt";
     std::ofstream(needle) << "🌙 café test42\n";
     std::ofstream(root / "skip.md") << "🌙 café test42\n";
+    auto nested = root / "nested-search";
+    fs::create_directories(nested / "Omit");
+    std::ofstream(nested / ".hidden.REVSEARCH") << "test73";
+    std::ofstream(nested / "Omit" / "excluded.revsearch") << "test84";
+    std::ofstream(root / "root.revsearch") << "test95";
     bool searched = false;
     g_idle_add([](gpointer data) -> gboolean {
         auto* windows = gtk_window_list_toplevels();
@@ -1097,18 +1102,36 @@ void run(const fs::path& home)
         auto* regex = GTK_TOGGLE_BUTTON(childOfType(dialog, GTK_TYPE_CHECK_BUTTON));
         auto* tree = GTK_TREE_VIEW(childOfType(dialog, GTK_TYPE_TREE_VIEW));
         gtk_entry_set_text(query, "test[0-9]+");
-        gtk_entry_set_text(glob, "*.txt");
+        gtk_entry_set_text(glob, "*.revsearch;*.txt");
         gtk_toggle_button_set_active(regex, TRUE);
-        g_signal_emit_by_name(query, "activate");
+        auto* recursive = GTK_TOGGLE_BUTTON(childOfType(dialog, GTK_TYPE_CHECK_BUTTON, "search-subfolders"));
+        auto* filenames = GTK_TOGGLE_BUTTON(childOfType(dialog, GTK_TYPE_CHECK_BUTTON, "filenames-only"));
+        auto* exclusions = GTK_ENTRY(childOfType(dialog, GTK_TYPE_ENTRY, "excluded-folders"));
+        gtk_entry_set_text(exclusions, ".git;.svn;omit");
         auto* model = gtk_tree_view_get_model(tree);
-        auto deadline = g_get_monotonic_time() + 5 * G_TIME_SPAN_SECOND;
-        while (!gtk_tree_model_iter_n_children(model, nullptr) && g_get_monotonic_time() < deadline)
-        {
-            while (g_main_context_iteration(nullptr, FALSE)) {}
-            g_usleep(5000);
-        }
+        auto searchCount = [&](int expected) {
+            g_signal_emit_by_name(glob, "activate");
+            auto deadline = g_get_monotonic_time() + 5 * G_TIME_SPAN_SECOND;
+            while (!gtk_tree_model_iter_n_children(model, nullptr) && g_get_monotonic_time() < deadline)
+            {
+                while (g_main_context_iteration(nullptr, FALSE)) {}
+                g_usleep(5000);
+            }
+            return gtk_tree_model_iter_n_children(model, nullptr) == expected;
+        };
+        bool scopes = searchCount(3);
+        gtk_toggle_button_set_active(recursive, FALSE);
+        scopes &= searchCount(2);
+        gtk_toggle_button_set_active(filenames, TRUE);
+        gtk_entry_set_text(glob, "*.revsearch");
+        gtk_entry_set_text(query, "");
+        scopes &= searchCount(1);
+        gtk_toggle_button_set_active(filenames, FALSE);
+        gtk_entry_set_text(query, "test[0-9]+");
+        gtk_entry_set_text(glob, "*.txt");
+        scopes &= searchCount(1);
         GtkTreeIter iter;
-        bool found = gtk_tree_model_iter_n_children(model, nullptr) == 1 && gtk_tree_model_get_iter_first(model, &iter);
+        bool found = scopes && gtk_tree_model_get_iter_first(model, &iter);
         if (found)
             gtk_tree_selection_select_iter(gtk_tree_view_get_selection(tree), &iter);
         *static_cast<bool*>(data) = found;
@@ -1118,6 +1141,9 @@ void run(const fs::path& home)
     action("find-folder");
     check(searched && editor(book).CurrentPos() == std::string("🌙 café ").size(),
           "Folder regex, file filtering, or UTF-8 result navigation failed");
+    auto filters = Preferences::get().history("folder-search", "patterns");
+    check(filters.size() == 3 && filters.front() == "*.txt" && Preferences::get().excludedSearchFolders() == ".git;.svn;omit",
+          "Search did not remember distinct file patterns and excluded folders");
     action("close");
 
     auto header = root / "src" / "lib.h";

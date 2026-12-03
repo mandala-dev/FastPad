@@ -592,7 +592,7 @@ void openPathAtCaret(GSimpleAction*, GVariant*, gpointer data)
     g_object_unref(file);
 }
 
-void searchFolder(GSimpleAction*, GVariant*, gpointer data)
+void searchFolder(GSimpleAction* action, GVariant*, gpointer data)
 {
     auto* frame = GTK_WIDGET(data);
     auto* root = workspaceFolder(workspacePane(frame));
@@ -600,7 +600,10 @@ void searchFolder(GSimpleAction*, GVariant*, gpointer data)
     GFile* folder = root ? G_FILE(g_object_ref(root)) : (tab->file ? g_file_get_parent(tab->file) : nullptr);
     if (!folder)
         folder = g_file_new_for_path(".");
-    findInFolder(GTK_WINDOW(frame), folder, [](GtkApplication* app, GFile* file, int line, int column) {
+    auto selection = tab->editor.StringOfRange({tab->editor.SelectionStart(), tab->editor.SelectionEnd()});
+    if (selection.find_first_of("\r\n") != selection.npos) selection.clear();
+    bool namesOnly = g_str_equal(g_action_get_name(G_ACTION(action)), "find-file");
+    findInFolder(GTK_WINDOW(frame), folder, namesOnly, selection, [](GtkApplication* app, GFile* file, int line, int column) {
         showWindow(app, file);
         auto* tab = currentTab(gtk_application_get_active_window(app));
         if (tab && tab->file && g_file_equal(file, tab->file))
@@ -2241,7 +2244,7 @@ GtkWidget* createWindow(GtkApplication* app)
         {"bookmark", editAction}, {"clear-bookmarks", editAction}, {"previous-bookmark", editAction}, {"next-bookmark", editAction},
         {"toggle-overtype", editAction}, {"select-zoom", selectZoom, "i"}, {"zoom-in", editAction}, {"zoom-out", editAction}, {"zoom-reset", editAction},
         {"follow-file", editAction, nullptr, "false"}, {"read-only", editAction, nullptr, "false"}, {"configure-shortcuts", configureShortcuts}, {"syntax-language", editAction}, {"functions", editAction}, {"document-format", editAction}, {"new-defaults", editAction}, {"auto-save", editAction, nullptr, "false"}, {"spell-check", editAction, nullptr, "false"}, {"spell-language", editAction}, {"spell-correct", editAction}, {"spell-comments", editAction, nullptr, "false"}, {"spell-uppercase", editAction, nullptr, "true"}, {"auto-braces", editAction, nullptr, "true"}, {"automatic-completion", editAction, nullptr, "true"}, {"completion", editAction}, {"snippet", editAction}, {"configure-snippets", editAction}, {"multi-edit", editAction}, {"font", editAction}, {"font-smoothing", editAction, nullptr, "false"}, {"right-margin", editAction}, {"indentation-guides", editAction, nullptr, "true"}, {"line-numbers", editAction, nullptr, "true"}, {"theme", editAction, nullptr, "true"}, {"system-theme", editAction, nullptr, "false"}, {"wrap-indent", editAction, nullptr, "false"}, {"wrap", editAction, nullptr, "false"}, {"whitespace", editAction, nullptr, "false"}, {"eol", editAction, nullptr, "false"}, {"brace", editAction}, {"select-braces", editAction},
-        {"peek", lookupSymbol}, {"back", historyJump}, {"forward", historyJump}, {"dependencies", dependencies}, {"review", codeReview}, {"corresponding", lookupSymbol}, {"definition", lookupSymbol}, {"references", lookupSymbol}, {"find-folder", searchFolder}, {"reveal-file", workspaceAction}, {"workspace", workspaceAction}, {"open-folder", workspaceAction}, {"select-tab", tabCommand, "i"}, {"tab-list", tabCommand}, {"close-all", tabCommand}, {"close-others", tabCommand}, {"close", tabCommand}, {"next-tab", tabCommand}, {"previous-tab", tabCommand},
+        {"peek", lookupSymbol}, {"back", historyJump}, {"forward", historyJump}, {"dependencies", dependencies}, {"review", codeReview}, {"corresponding", lookupSymbol}, {"definition", lookupSymbol}, {"references", lookupSymbol}, {"find-folder", searchFolder}, {"find-file", searchFolder}, {"reveal-file", workspaceAction}, {"workspace", workspaceAction}, {"open-folder", workspaceAction}, {"select-tab", tabCommand, "i"}, {"tab-list", tabCommand}, {"close-all", tabCommand}, {"close-others", tabCommand}, {"close", tabCommand}, {"next-tab", tabCommand}, {"previous-tab", tabCommand},
                                     {"show-git-changes", editAction, nullptr, "true"}, {"next-change", navigateChange}, {"previous-change", navigateChange}, {"new", newDocument}, {"new-copy", newDocument}, {"goto", goToLine}, {"open", chooseFile}, {"save", save}, {"save-as", save}, {"undo", history}, {"redo", history},
                                     {"regex-capture", findAction}, {"replace", findAction}, {"replace-one", findAction}, {"replace-all", findAction}, {"find", findAction}, {"find-selected-next", findAction}, {"find-selected-previous", findAction}, {"find-next", findAction}, {"find-previous", findAction}};
     g_action_map_add_action_entries(G_ACTION_MAP(frame), entries, G_N_ELEMENTS(entries), frame);

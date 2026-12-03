@@ -1,4 +1,5 @@
 #include "FolderSearch.h"
+#include "Preferences.h"
 
 #include <charconv>
 #include <memory>
@@ -11,8 +12,8 @@ namespace
 struct Match { std::string path, text; int line, column; };
 struct Query
 {
-    std::string folder, text, glob;
-    bool regex, matchCase, wholeWord;
+    std::string folder, text, glob, exclusions;
+    bool regex, matchCase, wholeWord, recursive, filenames;
     std::vector<Match> matches;
     bool truncated = false;
 };
@@ -24,7 +25,7 @@ struct Search
     GtkWidget* folder;
     GtkWidget* status;
     GtkListStore* results;
-    GtkWidget *regex, *matchCase, *wholeWord, *glob;
+    GtkWidget *regex, *matchCase, *wholeWord, *glob, *exclusions, *recursive, *filenames;
     GCancellable* cancel{};
 
     void stop()
@@ -51,6 +52,16 @@ bool readNumber(std::string_view& line, int& number)
     return true;
 }
 
+std::vector<std::string> splitPatterns(const std::string& list)
+{
+    std::vector<std::string> result;
+    auto** terms = g_strsplit(list.c_str(), ";", -1);
+    for (auto** term = terms; *term; ++term)
+        if (*g_strstrip(*term)) result.emplace_back(*term);
+    g_strfreev(terms);
+    return result;
+}
+
 void run(GTask* task, gpointer, gpointer data, GCancellable* cancel)
 {
     auto& query = *static_cast<Query*>(data);
@@ -58,16 +69,37 @@ void run(GTask* task, gpointer, gpointer data, GCancellable* cancel)
         G_SUBPROCESS_FLAGS_STDOUT_PIPE | G_SUBPROCESS_FLAGS_STDERR_SILENCE));
     g_subprocess_launcher_set_cwd(launcher, query.folder.c_str());
     GError* error = nullptr;
-    std::vector<const gchar*> args{"rg", "--no-config", "--no-heading", "--with-filename", "--null",
-        "--line-number", "--column", "--color", "never", "--max-columns", "300", "--max-columns-preview"};
-    args.push_back(query.matchCase ? "--case-sensitive" : "--ignore-case");
-    if (!query.regex)
-        args.push_back("--fixed-strings");
-    if (query.wholeWord)
-        args.push_back("--word-regexp");
-    if (!query.glob.empty())
-        args.insert(args.end(), {"--glob", query.glob.c_str()});
-    args.insert(args.end(), {"-e", query.text.c_str(), "--", ".", nullptr});
+    std::vector<const gchar*> args{"rg", "--no-config", "--hidden", "--no-ignore"};
+    if (!query.recursive) args.insert(args.end(), {"--max-depth", "1"});
+    auto globs = splitPatterns(query.glob);
+    if (globs.empty())
+        globs.emplace_back("!*.{exe,dll,obj,lib,ilk,iobj,ipdb,idb,pch,ipch,sdf,pdb,res,db,iso,tlog,svn-base,bmp,png,jpg,ico,cur}");
+    for (auto& glob : globs)
+        if (glob == "*.*") glob = "*";
+    for (const auto& folder : splitPatterns(query.exclusions))
+    {
+        std::string pattern = "!**/";
+        for (char c : folder)
+        {
+            if (std::string_view("*?[]{}\\").find(c) != std::string_view::npos) pattern += '\\';
+            pattern += c;
+        }
+        globs.push_back(pattern + "/**");
+    }
+    for (const auto& glob : globs)
+        args.insert(args.end(), {"--iglob", glob.c_str()});
+    if (query.filenames)
+        args.insert(args.end(), {"--files", "--null"});
+    else
+    {
+        args.insert(args.end(), {"--no-heading", "--with-filename", "--null", "--line-number", "--column",
+                                 "--color", "never", "--max-columns", "300", "--max-columns-preview"});
+        args.push_back(query.matchCase ? "--case-sensitive" : "--ignore-case");
+        if (!query.regex) args.push_back("--fixed-strings");
+        if (query.wholeWord) args.push_back("--word-regexp");
+        args.insert(args.end(), {"-e", query.text.c_str()});
+    }
+    args.insert(args.end(), {"--", ".", nullptr});
     auto* process = g_subprocess_launcher_spawnv(launcher, args.data(), &error);
     g_object_unref(launcher);
     if (!process)
@@ -84,7 +116,9 @@ void run(GTask* task, gpointer, gpointer data, GCancellable* cancel)
             break;
         // read_upto leaves the NUL separator buffered.
         g_data_input_stream_read_byte(stream, cancel, &error);
-        auto* line = error ? nullptr : g_data_input_stream_read_line(stream, nullptr, cancel, &error);
+        if (!error && query.filenames)
+            query.matches.push_back({std::string(path, pathLength), "", 1, 1});
+        auto* line = error || query.filenames ? nullptr : g_data_input_stream_read_line(stream, nullptr, cancel, &error);
         if (line)
         {
             std::string_view fields(line);
@@ -135,9 +169,9 @@ void finished(GObject* object, GAsyncResult* result, gpointer)
         g_free(display);
         g_free(path);
     }
-    std::string status = std::to_string(query.matches.size()) + " matching lines";
+    std::string status = std::to_string(query.matches.size()) + (query.filenames ? " matching files" : " matching lines");
     if (query.truncated)
-        status = "Showing the first 2000 matching lines";
+        status = query.filenames ? "Showing the first 2000 matching files" : "Showing the first 2000 matching lines";
     if (error)
     {
         status += std::string(" — ") + error->message;
@@ -147,13 +181,27 @@ void finished(GObject* object, GAsyncResult* result, gpointer)
     g_clear_object(&search->cancel);
 }
 
+void refreshHistory(GtkWidget* entry, const char* key)
+{
+    auto* history = gtk_list_store_new(1, G_TYPE_STRING);
+    for (const auto& item : Preferences::get().history("folder-search", key))
+        gtk_list_store_insert_with_values(history, nullptr, -1, 0, item.c_str(), -1);
+    auto* completion = gtk_entry_completion_new();
+    gtk_entry_completion_set_model(completion, GTK_TREE_MODEL(history));
+    gtk_entry_completion_set_text_column(completion, 0);
+    gtk_entry_set_completion(GTK_ENTRY(entry), completion);
+    g_object_unref(completion);
+    g_object_unref(history);
+}
+
 void start(GtkWidget*, gpointer data)
 {
     auto& search = *static_cast<Search*>(data);
     search.stop();
     gtk_list_store_clear(search.results);
     const char* text = gtk_entry_get_text(GTK_ENTRY(search.entry));
-    if (!*text)
+    bool filenames = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(search.filenames));
+    if (!*text && !filenames)
     {
         gtk_label_set_text(GTK_LABEL(search.status), "");
         gtk_widget_grab_focus(search.entry);
@@ -167,7 +215,15 @@ void start(GtkWidget*, gpointer data)
     }
     auto active = [](GtkWidget* toggle) { return gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(toggle)) != FALSE; };
     auto* query = new Query{directory, text, gtk_entry_get_text(GTK_ENTRY(search.glob)),
-        active(search.regex), active(search.matchCase), active(search.wholeWord), {}};
+        gtk_entry_get_text(GTK_ENTRY(search.exclusions)), active(search.regex), active(search.matchCase),
+        active(search.wholeWord), active(search.recursive), filenames, {}};
+    Preferences::get().setExcludedSearchFolders(query->exclusions);
+    auto& prefs = Preferences::get();
+    if (!filenames && !query->text.empty()) prefs.rememberHistory("folder-search", "queries", query->text);
+    if (!query->glob.empty()) prefs.rememberHistory("folder-search", "patterns", query->glob);
+    prefs.rememberHistory("folder-search", "folders", query->folder);
+    refreshHistory(search.entry, "queries");
+    refreshHistory(search.glob, "patterns");
     g_free(directory);
     gtk_label_set_text(GTK_LABEL(search.status), "Searching…");
     search.cancel = g_cancellable_new();
@@ -178,7 +234,7 @@ void start(GtkWidget*, gpointer data)
 }
 }
 
-void findInFolder(GtkWindow* parent, GFile* folder, OpenSearchMatch open)
+void findInFolder(GtkWindow* parent, GFile* folder, bool namesOnly, const std::string& selection, OpenSearchMatch open)
 {
     auto* dialog = gtk_dialog_new_with_buttons("Find in Folder", parent, GTK_DIALOG_MODAL,
         "_Close", GTK_RESPONSE_CLOSE, "_Open Match", GTK_RESPONSE_ACCEPT, nullptr);
@@ -190,7 +246,12 @@ void findInFolder(GtkWindow* parent, GFile* folder, OpenSearchMatch open)
     gtk_entry_set_placeholder_text(GTK_ENTRY(entry), "Find in files");
     gtk_box_pack_start(GTK_BOX(controls), entry, TRUE, TRUE, 0);
     auto* chooser = gtk_file_chooser_button_new("Search folder", GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER);
+    for (const auto& recent : Preferences::get().history("folder-search", "folders"))
+        if (g_file_test(recent.c_str(), G_FILE_TEST_IS_DIR))
+            gtk_file_chooser_add_shortcut_folder(GTK_FILE_CHOOSER(chooser), recent.c_str(), nullptr);
     gtk_file_chooser_set_file(GTK_FILE_CHOOSER(chooser), folder, nullptr);
+    gtk_entry_set_text(GTK_ENTRY(entry), selection.c_str());
+    refreshHistory(entry, "queries");
     gtk_container_add(GTK_CONTAINER(controls), chooser);
     auto* go = gtk_button_new_with_label("Search");
     gtk_container_add(GTK_CONTAINER(controls), go);
@@ -202,11 +263,30 @@ void findInFolder(GtkWindow* parent, GFile* folder, OpenSearchMatch open)
     for (auto* toggle : {regex, matchCase, wholeWord})
         gtk_container_add(GTK_CONTAINER(options), toggle);
     auto* glob = gtk_entry_new();
-    gtk_entry_set_placeholder_text(GTK_ENTRY(glob), "File pattern (e.g. *.cpp)");
+    gtk_entry_set_placeholder_text(GTK_ENTRY(glob), "File patterns (e.g. *.cpp;*.h)");
     gtk_widget_set_tooltip_text(glob, "Include files matching this glob, or prefix it with ! to exclude matches.");
     gtk_widget_set_name(glob, "file-pattern");
+    refreshHistory(glob, "patterns");
     gtk_box_pack_start(GTK_BOX(options), glob, TRUE, TRUE, 0);
     gtk_container_add(GTK_CONTAINER(layout), options);
+    auto* scope = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+    auto* recursive = gtk_check_button_new_with_label("Search subfolders");
+    gtk_widget_set_name(recursive, "search-subfolders");
+    gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(recursive), TRUE);
+    auto* filenames = gtk_check_button_new_with_label("Find files by name");
+    gtk_widget_set_name(filenames, "filenames-only");
+    gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(filenames), namesOnly);
+    for (auto* toggle : {recursive, filenames}) gtk_container_add(GTK_CONTAINER(scope), toggle);
+    auto* exclusions = gtk_entry_new();
+    gtk_entry_set_placeholder_text(GTK_ENTRY(exclusions), "Excluded folders");
+    gtk_widget_set_tooltip_text(exclusions, "Folder names separated by semicolons");
+    gtk_widget_set_name(exclusions, "excluded-folders");
+    gtk_entry_set_text(GTK_ENTRY(exclusions), Preferences::get().excludedSearchFolders().c_str());
+    gtk_box_pack_start(GTK_BOX(scope), exclusions, TRUE, TRUE, 0);
+    gtk_container_add(GTK_CONTAINER(layout), scope);
+    for (auto* widget : {entry, regex, matchCase, wholeWord})
+        g_object_bind_property(filenames, "active", widget, "sensitive",
+                               static_cast<GBindingFlags>(G_BINDING_SYNC_CREATE | G_BINDING_INVERT_BOOLEAN));
     auto* status = gtk_label_new("");
     gtk_widget_set_halign(status, GTK_ALIGN_START);
     gtk_container_add(GTK_CONTAINER(layout), status);
@@ -220,16 +300,17 @@ void findInFolder(GtkWindow* parent, GFile* folder, OpenSearchMatch open)
     auto* scroll = gtk_scrolled_window_new(nullptr, nullptr);
     gtk_container_add(GTK_CONTAINER(scroll), list);
     gtk_box_pack_start(GTK_BOX(layout), scroll, TRUE, TRUE, 0);
-    Search search{dialog, entry, chooser, status, results, regex, matchCase, wholeWord, glob};
+    Search search{dialog, entry, chooser, status, results, regex, matchCase, wholeWord, glob, exclusions, recursive, filenames};
     g_object_set_data(G_OBJECT(dialog), "folder-search", &search);
     g_signal_connect(go, "clicked", G_CALLBACK(start), &search);
+    g_signal_connect(exclusions, "activate", G_CALLBACK(start), &search);
     g_signal_connect(glob, "activate", G_CALLBACK(start), &search);
     g_signal_connect(entry, "activate", G_CALLBACK(start), &search);
     g_signal_connect(list, "row-activated", G_CALLBACK(+[](GtkTreeView*, GtkTreePath*, GtkTreeViewColumn*, gpointer dialog) {
         gtk_dialog_response(GTK_DIALOG(dialog), GTK_RESPONSE_ACCEPT);
     }), dialog);
     gtk_widget_show_all(dialog);
-    gtk_widget_grab_focus(entry);
+    gtk_widget_grab_focus(namesOnly ? glob : entry);
     GFile* file = nullptr;
     int line = 0, column = 0;
     if (gtk_dialog_run(GTK_DIALOG(dialog)) == GTK_RESPONSE_ACCEPT)

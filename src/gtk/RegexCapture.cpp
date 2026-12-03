@@ -87,14 +87,14 @@ struct Capture
             return;
         }
         auto& prefs = Preferences::get();
-        prefs.rememberCapture("patterns", pattern);
-        if (!replacement.empty()) prefs.rememberCapture("formats", replacement);
+        prefs.rememberHistory("regex-capture", "patterns", pattern);
+        if (!replacement.empty()) prefs.rememberHistory("regex-capture", "formats", replacement);
         else replacement = "$&";
         for (auto [combo, key] : {std::pair{query, "patterns"}, std::pair{format, "formats"}})
         {
             std::string value = entry(combo);
             gtk_combo_box_text_remove_all(GTK_COMBO_BOX_TEXT(combo));
-            for (const auto& item : prefs.captureHistory(key))
+            for (const auto& item : prefs.history("regex-capture", key))
                 gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo), item.c_str());
             gtk_entry_set_text(GTK_ENTRY(gtk_bin_get_child(GTK_BIN(combo))), value.c_str());
         }
@@ -195,7 +195,7 @@ void showRegexCapture(GtkWidget* widget, Scintilla::ScintillaCall& editor)
         auto* row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
         gtk_container_add(GTK_CONTAINER(row), gtk_label_new(title));
         auto* combo = gtk_combo_box_text_new_with_entry();
-        for (const auto& item : Preferences::get().captureHistory(key))
+        for (const auto& item : Preferences::get().history("regex-capture", key))
             gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo), item.c_str());
         gtk_combo_box_set_active(GTK_COMBO_BOX(combo), 0);
         gtk_widget_set_name(gtk_bin_get_child(GTK_BIN(combo)), key);

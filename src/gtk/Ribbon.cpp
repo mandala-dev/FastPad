@@ -49,6 +49,7 @@ constexpr Command commands[] = {
     {"find-selected-next", "Next Selected Text", "<Primary>F3", "Main", "Find", "FindNextSelL.png", "Next Selected"},
     {"regex-capture", "Capture Regex", "", "Main", "Find"},
     {"replace", "Replace", "<Primary>h", "Main", "Find"},
+    {"find-file", "Find File by Name", "", "Main", "Find"},
     {"find-folder", "Find in Folder", "<Primary><Shift>f", "Main", "Find"},
     {"definition", "Definition", "F12|F2", "Main", "Find"},
     {"references", "References", "<Shift>F12", "Main", "Find"},

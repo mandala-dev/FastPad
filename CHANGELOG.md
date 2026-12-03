@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Linux Find in Folder can list files by name, search only the selected directory, and match multiple filename patterns separated by semicolons. Searches include hidden and Git-ignored files and remember excluded folder names (initially .git and .svn).
+
 - Main → Code → Configure Code Snippets on Linux lets you create, edit, and delete language-specific snippets. Changes are saved in the Windows autocomplete.ini format and apply to open tabs.
 
 - Main → Spell Check on Linux underlines spelling errors using installed Hunspell dictionaries. Select a language, limit checks to comments and strings, include or skip uppercase words, and use the editor context menu to correct, ignore, or add a word to your personal dictionary.

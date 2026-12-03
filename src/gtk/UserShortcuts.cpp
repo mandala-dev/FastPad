@@ -87,6 +87,7 @@ std::string actionName(const std::string& name)
         {"cmdPrevGitChange", "previous-change"},
         {"cmdCommandPalette", "palette"},
         {"cmdFileTree", "workspace"},
+        {"cmdFindFile", "find-file"},
         {"cmdFindInFolder", "find-folder"},
         {"cmdExit", "quit"},
         {"cmdNew", "new"},

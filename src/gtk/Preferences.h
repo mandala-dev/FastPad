@@ -29,14 +29,16 @@ class Preferences
 {
 public:
     static Preferences& get();
-    std::vector<std::string> captureHistory(const char* key) const;
-    void rememberCapture(const char* key, const std::string& value);
+    std::vector<std::string> history(const char* group, const char* key) const;
+    void rememberHistory(const char* group, const char* key, const std::string& value);
     LaunchCommands launchCommands() const;
     void setLaunchCommands(const LaunchCommands& commands);
     GtkPageSetup* pageSetup() const;
     void setPageSetup(GtkPageSetup* setup);
     EditorSession session() const;
     void setSession(const EditorSession& session);
+    std::string excludedSearchFolders() const;
+    void setExcludedSearchFolders(const std::string& folders);
     std::string spellLanguage() const;
     void setSpellLanguage(const char* language);
     std::string font() const;
