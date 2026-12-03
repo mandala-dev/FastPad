@@ -1,4 +1,5 @@
 #include "Application.h"
+#include "LauncherWait.h"
 #include "../AutoBraces.h"
 #include "RevealPosition.h"
 #include "Appearance.h"
@@ -87,6 +88,7 @@ struct EditorTab
     bool spellingDirty = true;
     bool unsavedCopy = false;
     bool needsSaveAs = false;
+    std::vector<std::shared_ptr<GApplicationCommandLine>> waiters;
     bool modified() { return unsavedCopy || editor.Modify() || encoding != savedEncoding; }
 
     ~EditorTab()
@@ -2560,6 +2562,7 @@ void openDocument(GtkApplication* app, GFile* file, const Draft* draft, MissingF
     }
     g_signal_connect(layout, "destroy", G_CALLBACK(+[](GtkWidget*, gpointer data) {
         auto& tab = *static_cast<EditorTab*>(data);
+        tab.waiters.clear();
         tab.git.reset();
         tab.watch.reset();
         if (tab.draftTimer)
@@ -2763,11 +2766,28 @@ gint commandLine(GApplication* application, GApplicationCommandLine* command, gp
         return 2;
     }
     auto* app = GTK_APPLICATION(application);
+    bool wait = g_variant_dict_contains(options, "wait");
+    auto* localCaller = g_application_command_line_get_is_remote(command) ? nullptr :
+        static_cast<LauncherWait*>(g_object_get_data(G_OBJECT(app), "launcher-wait"));
+    std::shared_ptr<GApplicationCommandLine> request;
+    if (wait)
+    {
+        if (localCaller) localCaller->detachStreams();
+        request.reset(G_APPLICATION_COMMAND_LINE(g_object_ref(command)), [localCaller](auto* cmd) {
+            g_object_unref(cmd);
+            if (localCaller) localCaller->finish(0);
+        });
+    }
+    auto waitForTab = [&](EditorTab* tab) {
+        if (tab && request)
+            tab->waiters.push_back(request);
+    };
     auto openPath = [&](const char* path) {
         auto* file = g_application_command_line_create_file_for_arg(command, path);
-        openDocument(app, file, nullptr, g_variant_dict_contains(options, "newifmissing") ? MissingFile::NewTab : MissingFile::Ask);
+        openDocument(app, file, nullptr, wait || g_variant_dict_contains(options, "newifmissing") ? MissingFile::NewTab : MissingFile::Ask);
         auto* frame = gtk_application_get_active_window(app);
         auto* tab = frame ? currentTab(frame) : nullptr;
+        if (tab && tab->file && g_file_equal(file, tab->file)) waitForTab(tab);
         if (line && tab && tab->file && g_file_equal(file, tab->file))
         {
             auto row = std::min<Scintilla::Line>(line, tab->editor.LineCount()) - 1;
@@ -2780,7 +2800,11 @@ gint commandLine(GApplication* application, GApplicationCommandLine* command, gp
     gchar** files = nullptr;
     g_variant_dict_lookup(options, G_OPTION_REMAINING, "^aay", &files);
     if (!path && (!files || !files[0]))
+    {
         g_application_activate(application);
+        auto* frame = gtk_application_get_active_window(app);
+        if (frame) waitForTab(currentTab(frame));
+    }
     else
     {
         restoreAtStartup(app);
@@ -2809,6 +2833,8 @@ GtkApplication* createRevPadApplication()
         "Go to a one-based line in each opened file", "NUMBER");
     g_application_add_main_option(G_APPLICATION(app), "newifmissing", 0, G_OPTION_FLAG_NONE, G_OPTION_ARG_NONE,
         "Open a named unsaved tab for a missing file", nullptr);
+    g_application_add_main_option(G_APPLICATION(app), "wait", 0, G_OPTION_FLAG_NONE, G_OPTION_ARG_NONE,
+        "Wait until the opened documents close", nullptr);
     g_application_add_main_option(G_APPLICATION(app), "multiple", 0, G_OPTION_FLAG_NONE, G_OPTION_ARG_NONE,
         "Open a separate RevPad instance", nullptr);
     g_application_add_main_option(G_APPLICATION(app), "version", 0, G_OPTION_FLAG_NONE, G_OPTION_ARG_NONE,

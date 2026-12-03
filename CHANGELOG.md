@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Linux supports `--wait` and `/wait` for external-editor workflows. The caller resumes when all requested tabs close, including when RevPad was already open.
+
 - The Linux launcher supports `/newifmissing` and `--newifmissing`. A missing path opens as a named unsaved tab and prompts for its destination on first save.
 
 - The Linux launcher accepts `--multiple` and the Windows spelling `/multiple` to open an independent editor instance.

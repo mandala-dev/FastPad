@@ -1938,6 +1938,21 @@ void checkCommandLine(const fs::path& home)
     }, &offeredName);
     g_action_group_activate_action(G_ACTION_GROUP(frame), "save", nullptr);
     check(offeredName && !fs::exists(home / "pending.cpp"), "First save did not offer the pending filename");
+    std::ofstream(home / "wait-a.txt") << "first waiter";
+    std::ofstream(home / "wait-b.txt") << "second waiter";
+    auto* waiting = g_subprocess_launcher_spawn(launcher, nullptr, exe.c_str(), "/Wait", "wait-a.txt", "wait-b.txt", nullptr);
+    check(waiting, "Could not launch the waiting editor client");
+    bool released = false;
+    g_subprocess_wait_check_async(waiting, nullptr, +[](GObject* object, GAsyncResult* result, gpointer data) {
+        *static_cast<bool*>(data) = g_subprocess_wait_check_finish(G_SUBPROCESS(object), result, nullptr);
+    }, &released);
+    waitFor([&] { return gtk_notebook_get_n_pages(book) == 6; }, "Waiting invocation did not open both files");
+    g_action_group_activate_action(G_ACTION_GROUP(frame), "close", nullptr);
+    invoke("--line=1", "wait-a.txt", nullptr, 0);
+    check(!released, "Launcher returned before the last requested tab closed");
+    g_action_group_activate_action(G_ACTION_GROUP(frame), "close", nullptr);
+    waitFor([&] { return released; }, "Closing the last requested tab did not release its caller");
+    g_object_unref(waiting);
     invoke("--line=0", "with spaces.cpp", nullptr, 2);
     gtk_widget_destroy(GTK_WIDGET(frame));
     g_object_unref(launcher);
