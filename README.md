@@ -1,6 +1,6 @@
 # RevPad
 
-RevPad (formerly FastPad) is a lightweight Windows editor for reviewing and editing primarily C/C++ code in a local Git checkout. Its main purpose is to make quick reviews of coding agents’ work possible without opening VS Code. You can see which files changed, jump to a symbol’s definition, and make corrections before committing.
+RevPad is a lightweight Windows editor for reviewing and editing primarily C/C++ code in a local Git checkout. Its main purpose is to make quick reviews of coding agents’ work possible without opening VS Code. You can see which files changed, jump to a symbol’s definition, and make corrections before committing.
 
 ![RevPad editor on Windows](Screenshot.png)
 
