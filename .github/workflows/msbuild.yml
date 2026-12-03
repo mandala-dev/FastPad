@@ -81,3 +81,16 @@ jobs:
           cmake --build build/linux --parallel 4
       - name: Run editor and session tests
         run: xvfb-run -a ctest --test-dir build/linux --output-on-failure --no-tests=error
+      - name: Package Linux editor and pinned Cppcheck
+        run: tools/BuildLinuxBundle.sh build/linux
+      - name: Verify the packaged review engine
+        run: |
+          tar -xzf build/linux/RevPad-Linux.tar.gz -C "$RUNNER_TEMP"
+          build/linux/revpad_review_regression "$RUNNER_TEMP/RevPad/libexec/revpad/cppcheck/cppcheck"
+          cp build/linux/revpad_gtk_regression "$RUNNER_TEMP/RevPad/bin/"
+          xvfb-run -a "$RUNNER_TEMP/RevPad/bin/revpad_gtk_regression" --review
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RevPad-Linux-x64
+          path: build/linux/RevPad-Linux.tar.gz
+          if-no-files-found: error

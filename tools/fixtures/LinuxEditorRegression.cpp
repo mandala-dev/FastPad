@@ -97,6 +97,50 @@ void waitFor(Predicate predicate, const char* message, int seconds = 5)
     check(predicate(), message);
 }
 
+void checkReview(const fs::path& home)
+{
+    auto root = home / "review workspace";
+    fs::create_directory(root);
+    std::ofstream(root / "first.cpp") << "int area(int width,int height) {\n if(width>37) return width*height;\n return width+1;\n}\n";
+    std::ofstream(root / "second.cpp") << "int copy(int w,int h) {\n if(w>37) return w*h;\n return w+1;\n}\n";
+    auto* app = createRevPadApplication();
+    g_application_set_flags(G_APPLICATION(app), static_cast<GApplicationFlags>(G_APPLICATION_HANDLES_OPEN | G_APPLICATION_NON_UNIQUE));
+    check(g_application_register(G_APPLICATION(app), nullptr, nullptr), "Could not register review application");
+    open(app, root);
+    auto* frame = gtk_application_get_active_window(app);
+    g_action_group_activate_action(G_ACTION_GROUP(frame), "review", nullptr);
+    auto* dialog = GTK_WIDGET(g_object_get_data(G_OBJECT(frame), "code-review"));
+    check(dialog, "The review action did not open a review window");
+    auto* showAll = GTK_TOGGLE_BUTTON(childOfType(dialog, GTK_TYPE_CHECK_BUTTON));
+    auto* view = GTK_TREE_VIEW(childOfType(dialog, GTK_TYPE_TREE_VIEW));
+    waitFor([&] { return !gtk_widget_get_sensitive(GTK_WIDGET(showAll)); }, "Non-Git review did not finish", 25);
+    check(gtk_toggle_button_get_active(showAll), "Non-Git review did not show all findings");
+    auto* model = gtk_tree_view_get_model(view);
+    GtkTreeIter iter;
+    bool duplicate = false;
+    for (bool valid = gtk_tree_model_get_iter_first(model, &iter); valid; valid = gtk_tree_model_iter_next(model, &iter))
+    {
+        char* kind = nullptr;
+        gtk_tree_model_get(model, &iter, 0, &kind, -1);
+        duplicate = g_str_equal(kind, "Possible duplicate");
+        g_free(kind);
+        if (duplicate) break;
+    }
+    check(duplicate, "Code Review did not display the duplicate pair");
+    gtk_tree_selection_select_iter(gtk_tree_view_get_selection(view), &iter);
+    auto* buffer = gtk_text_view_get_buffer(GTK_TEXT_VIEW(childOfType(dialog, GTK_TYPE_TEXT_VIEW)));
+    GtkTextIter start, end;
+    gtk_text_buffer_get_bounds(buffer, &start, &end);
+    auto* text = gtk_text_buffer_get_text(buffer, &start, &end, FALSE);
+    bool both = g_strstr_len(text, -1, "first.cpp:1") && g_strstr_len(text, -1, "second.cpp:1") &&
+                g_strstr_len(text, -1, "int area") && g_strstr_len(text, -1, "int copy");
+    g_free(text);
+    check(both, "Review selection did not preview both source locations");
+    gtk_widget_destroy(dialog);
+    gtk_widget_destroy(GTK_WIDGET(frame));
+    g_object_unref(app);
+}
+
 void run(const fs::path& home)
 {
     auto root = home / "repo";
@@ -1275,7 +1319,9 @@ int main(int argc, char** argv)
             std::cerr << "A GTK display is required (Xvfb is supported).\n";
             return 77;
         }
-        if (argc == 2 && std::string_view(argv[1]) == "--session")
+        if (argc == 2 && std::string_view(argv[1]) == "--review")
+            checkReview(fixture.home);
+        else if (argc == 2 && std::string_view(argv[1]) == "--session")
             checkSession(false);
         else
             run(fixture.home);
