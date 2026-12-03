@@ -7,6 +7,8 @@
 
 #include <algorithm>
 #include <sstream>
+#include <fstream>
+#include <map>
 #include <set>
 #include <glib.h>
 
@@ -126,10 +128,42 @@ std::vector<std::string> languageWords(std::string_view language)
 
 std::vector<Snippet> languageSnippets(std::string_view language)
 {
-    std::vector<Snippet> result;
+    std::map<std::string, std::string> entries;
     for (const auto& entry : snippets)
         if (entry.lexer == language)
-            result.push_back({entry.key, entry.value});
+            entries[entry.key] = entry.value;
+
+    std::ifstream input(std::string(g_get_user_config_dir()) + "/revpad/autocomplete.ini");
+    bool active = false;
+    for (std::string line; std::getline(input, line);)
+    {
+        std::string_view row(line);
+        if (row.starts_with("\xef\xbb\xbf")) row.remove_prefix(3);
+        if (row.ends_with('\r')) row.remove_suffix(1);
+        auto first = row.find_first_not_of(" \t");
+        if (first == row.npos) continue;
+        row.remove_prefix(first);
+        if (row.starts_with('['))
+        {
+            auto end = row.find(']');
+            active = end != row.npos && row.substr(1, end - 1) == language;
+            continue;
+        }
+        if (!active || g_ascii_strncasecmp(row.data(), "snippet_", 8) != 0)
+            continue;
+        auto separator = row.find('=');
+        if (separator == row.npos) continue;
+        auto key = row.substr(8, separator - 8);
+        key = key.substr(0, key.find_last_not_of(" \t") + 1);
+        if (key.empty()) continue;
+        auto value = row.substr(separator + 1);
+        if (!g_utf8_validate(key.data(), key.size(), nullptr) || !g_utf8_validate(value.data(), value.size(), nullptr)) continue;
+        if (value.empty()) entries.erase(std::string(key));
+        else entries[std::string(key)] = value;
+    }
+    std::vector<Snippet> result;
+    for (const auto& [key, value] : entries)
+        result.push_back({key, value});
     return result;
 }
 

@@ -10,12 +10,49 @@ bool identifier(char c)
 {
     return g_ascii_isalnum(c) || c == '_' || static_cast<unsigned char>(c) >= 128;
 }
+std::string snippetPreview(const std::string& source)
+{
+    std::string preview;
+    const char* cursor = source.c_str();
+    while (*cursor && g_utf8_strlen(preview.c_str(), -1) < 40)
+    {
+        if (*cursor == '^')
+        {
+            ++cursor;
+            if (g_ascii_isdigit(*cursor)) ++cursor;
+        }
+        else if (*cursor == '\\' && cursor[1] && static_cast<unsigned char>(cursor[1]) < 128)
+        {
+            ++cursor;
+            if (*cursor == 'r' || *cursor == 'n' || *cursor == 't' || *cursor == 'b')
+                preview += ' ';
+            else
+                preview += *cursor;
+            ++cursor;
+        }
+        else
+        {
+            const char* next = g_utf8_next_char(cursor);
+            preview.append(cursor, next);
+            cursor = next;
+        }
+    }
+    if (*cursor) preview += "…";
+    return preview;
+}
+
 }
 
 void Completion::setLanguage(std::string_view name)
 {
     language = name;
     words = languageWords(name);
+    snippets = languageSnippets(name);
+    offeredSnippets.clear();
+    editor.AutoCSetSeparator('\n');
+    editor.AutoCSetTypeSeparator(0x1f);
+    editor.AutoCSetOrder(Scintilla::Ordering::PerformSort);
+    editor.AutoCSetIgnoreCase(true);
     fields.clear();
     editor.AutoCSetMaxWidth(60);
     editor.AutoCSetMaxHeight(12);
@@ -51,21 +88,42 @@ void Completion::suggest(bool manual)
             add(std::string_view(text).substr(begin, pos - begin));
         }
     }
+    if (manual) snippets = languageSnippets(language);
+    offeredSnippets.clear();
+    for (const auto& snippet : snippets)
+    {
+        if (snippet.name.size() < prefix.size() || g_ascii_strncasecmp(snippet.name.c_str(), prefix.c_str(), prefix.size()))
+            continue;
+        auto label = snippet.name + ": " + snippetPreview(snippet.text);
+        matches.erase(snippet.name);
+        matches.insert(label);
+        offeredSnippets.emplace(std::move(label), snippet.text);
+    }
     if (!matches.empty())
     {
         std::string list;
         for (const auto& word : matches)
         {
-            if (!list.empty()) list += ' ';
+            if (!list.empty()) list += '\n';
             list += word;
         }
         editor.AutoCShow(end - start, list.c_str());
     }
 }
 
+void Completion::accept(std::string_view item, Scintilla::Position start)
+{
+    auto found = offeredSnippets.find(item);
+    if (found == offeredSnippets.end()) return;
+    auto source = found->second;
+    editor.AutoCCancel();
+    editor.SetSel(start, editor.CurrentPos());
+    expand(source);
+}
+
 void Completion::insertSnippet(GtkWindow* parent)
 {
-    auto snippets = languageSnippets(language);
+    snippets = languageSnippets(language);
     if (snippets.empty())
         return;
     auto* dialog = gtk_dialog_new_with_buttons("Insert Snippet", parent, GTK_DIALOG_MODAL,
@@ -96,7 +154,31 @@ void Completion::expand(std::string_view source)
     for (size_t pos = 0; pos < source.size(); ++pos)
     {
         auto c = source[pos];
-        if (c == '\\' && pos + 1 < source.size() && source[pos + 1] == 'n')
+        if (source.substr(pos).starts_with("\\r\\n"))
+        {
+            text += newline;
+            text += indent;
+            pos += 3;
+        }
+        else if (c == '\\' && pos + 1 < source.size() && (source[pos + 1] == '^' || source[pos + 1] == '\\'))
+            text += source[++pos];
+        else if (source.substr(pos).starts_with("\\b"))
+        {
+            if (!text.empty())
+            {
+                auto* previous = g_utf8_find_prev_char(text.data(), text.data() + text.size());
+                text.resize(previous - text.data());
+                auto limit = start + static_cast<Scintilla::Position>(text.size());
+                for (auto& field : expanded)
+                {
+                    field.start = std::min(field.start, limit);
+                    field.end = std::min(field.end, limit);
+                }
+            }
+            else if (start > 0) start = editor.PositionBefore(start);
+            ++pos;
+        }
+        else if (c == '\\' && pos + 1 < source.size() && source[pos + 1] == 'n')
         {
             text += newline;
             text += indent;
@@ -111,9 +193,7 @@ void Completion::expand(std::string_view source)
         else if (c == '^' && pos + 1 < source.size() && g_ascii_isdigit(source[pos + 1]))
         {
             auto index = pos + 1;
-            int id = 0;
-            while (index < source.size() && g_ascii_isdigit(source[index]))
-                id = id * 10 + (source[index++] - '0');
+            int id = source[index++] - '0';
             auto close = source.find('^', index);
             if (close == source.npos) { text += c; continue; }
             auto first = start + static_cast<Scintilla::Position>(text.size());

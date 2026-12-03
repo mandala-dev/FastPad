@@ -11,7 +11,7 @@ CommentStyle configureLanguage(Scintilla::ScintillaCall& editor, std::string_vie
 #include <vector>
 #include <string>
 
-struct Snippet { std::string_view name, text; };
+struct Snippet { std::string name, text; };
 std::string_view languageForFile(std::string_view filename);
 void registerCustomLexers();
 std::vector<std::string_view> availableLanguages();

@@ -1,4 +1,5 @@
 #include "../../src/gtk/Application.h"
+#include "../../src/gtk/Language.h"
 #include "../../src/gtk/Drafts.h"
 #include "../../src/gtk/Print.h"
 #include "../../src/gtk/Preferences.h"
@@ -145,6 +146,21 @@ void run(const fs::path& home)
 {
     auto root = home / "repo";
     fs::create_directories(root / "src");
+    auto snippetDir = fs::path(g_get_user_config_dir()) / "revpad";
+    fs::create_directories(snippetDir);
+    std::ofstream(snippetDir / "autocomplete.ini") << "\xef\xbb\xbf[C/C++]\r\n; user overrides\r\n"
+        "SNIPPET_class=replacement\\n^0^\r\nsnippet_for=\r\nsnippet_custom=hello\r\n"
+        "[Python]\r\nsnippet_custom=other\r\n";
+    auto snippets = languageSnippets("C/C++");
+    auto hasSnippet = [&](const char* key, const char* text) {
+        return std::any_of(snippets.begin(), snippets.end(), [&](const Snippet& snippet) {
+            return snippet.name == key && snippet.text == text;
+        });
+    };
+    check(hasSnippet("class", "replacement\\n^0^") && hasSnippet("custom", "hello") &&
+          std::none_of(snippets.begin(), snippets.end(), [](const Snippet& snippet) { return snippet.name == "for"; }),
+          "Windows snippet overrides, additions, or removals were lost");
+    fs::remove(snippetDir / "autocomplete.ini");
     auto source = root / "src" / "sample file.cpp";
     std::ofstream(source) << "int answer() { return 1; }\n";
     std::ofstream(root / ".editorconfig") << "root = true\n[*.cpp]\nindent_style = space\nindent_size = 3\ntab_width = 3\n";
@@ -523,6 +539,16 @@ void run(const fs::path& home)
     action("completion");
     check(sci.AutoCActive(), "Explicit completion did not work with automatic suggestions disabled");
     sci.AutoCCancel();
+    sci.Undo();
+    sci.GotoPos(0);
+    sci.AddText(3, "for");
+    action("completion");
+    sci.AutoCSelect("for:");
+    sci.AutoCComplete();
+    check(sci.StringOfRange({0, 5}) == "for (" &&
+          sci.StringOfRange({sci.SelectionStart(), sci.SelectionEnd()}) == "size_t",
+          "Accepting a snippet completion did not replace the prefix and select the first placeholder");
+    sci.Undo();
     sci.Undo();
     action("read-only");
     auto initialLength = sci.Length();

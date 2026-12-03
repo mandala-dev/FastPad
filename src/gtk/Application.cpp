@@ -397,6 +397,8 @@ void notify(ScintillaObject*, gint, SCNotification* event, gpointer data)
         if (event->nmhdr.code == SCN_MARGINCLICK && event->margin == 1)
             window.git->showDeletion(window.editor.LineFromPosition(event->position));
     }
+    if (event->nmhdr.code == SCN_AUTOCSELECTION && event->text)
+        window.completion->accept(event->text, event->position);
     if (event->nmhdr.code == SCN_CHARADDED)
     {
         indentNewLine(window.editor, event->ch);

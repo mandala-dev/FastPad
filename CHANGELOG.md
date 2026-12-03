@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Linux completion offers snippets alongside keywords. Accepting one selects its first placeholder. The snippet picker and manual completion read Windows-format overrides from `$XDG_CONFIG_HOME/revpad/autocomplete.ini` (normally `~/.config/revpad/autocomplete.ini`).
+
 - On Linux, Other → Print → Page Setup saves paper size, orientation, and margins for subsequent print jobs.
 
 - Linux now uses the Windows syntax highlighters for AutoHotkey, log files, and snippets. Uppercase and Lowercase convert the current line when the selection is empty.
