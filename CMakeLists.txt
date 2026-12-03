@@ -44,6 +44,7 @@ endif()
 file(GLOB lex_sources CONFIGURE_DEPENDS ${lex}/lexers/*.cxx ${lex}/lexlib/*.cxx)
 add_library(lexilla STATIC ${lex_sources} ${lex}/src/Lexilla.cxx
     src/CustomLexers/LexAHK.cxx
+    src/CustomLexers/LexSimple.cxx
     src/CustomLexers/LexLog.cxx
     src/CustomLexers/LexSnippets.cxx)
 target_compile_features(lexilla PUBLIC cxx_std_17)

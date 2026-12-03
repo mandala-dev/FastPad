@@ -24,6 +24,9 @@ def packed(color):
     return int.from_bytes(bytes.fromhex(color), "little")
 
 
+for name, value in config["variables"].items():
+    add("languageVariables", name, value)
+
 for source, replacement in substitutions.items():
     add("darkSubstitutions", packed(source), packed(replacement))
 
@@ -86,7 +89,7 @@ for section in snippets.sections():
         if key.startswith("snippet_") and value:
             add("snippets", section, key[8:], value)
 
-types = {"functionTrim": "Mapping", "completionWords": "Mapping", "darkSubstitutions": "ColorPair", "lexerIds": "Mapping", "lexerSections": "Mapping", "functions": "Mapping", "extensions": "Mapping", "filenames": "Mapping", "lexers": "Mapping",
+types = {"languageVariables": "Mapping", "functionTrim": "Mapping", "completionWords": "Mapping", "darkSubstitutions": "ColorPair", "lexerIds": "Mapping", "lexerSections": "Mapping", "functions": "Mapping", "extensions": "Mapping", "filenames": "Mapping", "lexers": "Mapping",
          "properties": "Property", "styles": "Style", "keywords": "IndexedValue", "commentStyles": "CommentEntry", "snippets": "Property"}
 with Path(sys.argv[4]).open("w", encoding="utf-8") as output:
     for name, rows in tables.items():

@@ -1320,6 +1320,23 @@ void run(const fs::path& home)
     check(projectFunctions && projectEditor.CurrentPos() == projectEditor.PositionFromLine(2),
           "Custom function matching, name ordering, or source navigation failed");
     action("close");
+    std::ofstream(lexerFile) << "[lexers]\nProjectSyntax=Review Workflow\n"
+        "[ProjectSyntax]\nLexer=1100\nProp_stylenumbers=1\nProp_linecomment=//\n"
+        "Style7=Command;$(KEYWORDS)\n"
+        "[variables]\nWorkflowExtension=workflow\n[language]\nReview Workflow=$(WorkflowExtension)\n[lang_Review Workflow]\nKeywords1=review\nCommentLine=//\n";
+    auto workflow = root / "example.workflow";
+    std::ofstream(workflow) << "REVIEW 42 // inspect\n";
+    open(app, workflow);
+    auto simple = editor(book);
+    simple.Colourise(0, -1);
+    check(simple.Lexer() == 1100 && simple.StyleAt(0) == 7 && simple.StyleAt(7) == 3 && simple.StyleAt(12) == 2,
+          "The Windows simple lexer did not identify custom keywords, numbers and comments");
+    check(simple.StyleGetBold(7) && simple.StyleGetFore(7) == 0xffaae2,
+          "The custom lexer's configured keyword style was not rendered");
+    auto configuredLanguages = availableLanguages(false);
+    check(std::find(configuredLanguages.begin(), configuredLanguages.end(), "Review Workflow") != configuredLanguages.end(),
+          "The custom language is missing from the syntax selector");
+    action("close");
     fs::remove(lexerFile);
 
     auto unknownA = root / "first.revtest", unknownB = root / "second.REVTEST";

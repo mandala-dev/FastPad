@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Linux now recognizes custom language names defined in .bplex files and includes the Windows simple lexer (bp_simple). Custom languages can supply their own extensions, keywords, comment and operator rules, and syntax styles.
+
 - Linux loads .bplex configuration files for existing lexers. Lexer properties, keyword lists, comment delimiters, completion words, and function patterns can be customized. The Functions list uses the Windows Scintilla regex flags, displays normalized signatures, and sorts by function name.
 
 - Linux now reads filename, extension, local path, and first-line syntax associations from Windows-format userconfig. Configure Styles lets you assign additional extensions and hide a language from the syntax selector while keeping it available for automatic detection.

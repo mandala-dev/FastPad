@@ -1099,10 +1099,7 @@ void CScintillaWnd::SetupLexerForLang(const std::string& lang)
         m_scintilla.EOLAnnotationSetVisible(Scintilla::EOLAnnotationVisible::Boxed | Scintilla::EOLAnnotationVisible::AngleCircle);
 
     if (lexerData.name == "bp_simple")
-    {
         lexer = lmSimple.Create();
-        lexer->PrivateCall(100, *this);
-    }
     if (lexerData.name == "bp_log")
         lexer = lmLog.Create();
     if (lexerData.name == "bp_snippets")
@@ -1115,7 +1112,6 @@ void CScintillaWnd::SetupLexerForLang(const std::string& lang)
         {
             case 1100:
                 lexer = lmSimple.Create();
-                lexer->PrivateCall(100, *this);
                 break;
             case 1101:
                 lexer = lmLog.Create();

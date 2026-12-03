@@ -14,7 +14,15 @@
 //
 // See <http://www.gnu.org/licenses/> for a copy of the full license text
 //
+#ifdef _WIN32
 #include "stdafx.h"
+#endif
+#include <algorithm>
+#include <iterator>
+#include <map>
+#include <memory>
+#include <sstream>
+#include <string_view>
 #include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
@@ -25,19 +33,19 @@
 #include <vector>
 #include <regex>
 
-#include "StringUtils.h"
+
 
 #include "ILexer.h"
 #include "Scintilla.h"
 #include "SciLexer.h"
 
-#include "../lexilla/lexlib/LexAccessor.h"
-#include "../lexilla/lexlib/StyleContext.h"
-#include "../lexilla/lexlib/CharacterSet.h"
-#include "../lexilla/lexlib/LexerModule.h"
-#include "../lexilla/lexlib/OptionSet.h"
-#include "../lexilla/lexlib/DefaultLexer.h"
-#include "../lexilla/lexlib/WordList.h"
+#include "../../ext/lexilla/lexlib/LexAccessor.h"
+#include "../../ext/lexilla/lexlib/StyleContext.h"
+#include "../../ext/lexilla/lexlib/CharacterSet.h"
+#include "../../ext/lexilla/lexlib/LexerModule.h"
+#include "../../ext/lexilla/lexlib/OptionSet.h"
+#include "../../ext/lexilla/lexlib/DefaultLexer.h"
+#include "../../ext/lexilla/lexlib/WordList.h"
 
 using namespace Scintilla;
 using namespace Lexilla;
@@ -106,14 +114,12 @@ struct OptionsSimple
     bool foldAtWs8    = false;
     bool foldAtWs9    = false;
 
-    void initOperators()
+    static void splitWords(std::vector<std::string>& words, const std::string& value)
     {
-        stringtok(operatorsVec, operators, true, " \t\n");
+        std::istringstream input(value);
+        words.assign(std::istream_iterator<std::string>(input), std::istream_iterator<std::string>());
     }
-    void initLineComments()
-    {
-        stringtok(lineComments, lineComment, true, " \t\n");
-    }
+
 };
 
 const char* const simpleWordLists[] = {
@@ -226,9 +232,6 @@ class LexerSimple : public DefaultLexer
 public:
     LexerSimple()
         : DefaultLexer("simple", SCLEX_AUTOMATIC + 100)
-        , m_pSciMsg(nullptr)
-        , m_pSciWndData(0)
-        , m_annotations(nullptr)
     {
     }
 
@@ -279,23 +282,6 @@ public:
 
     void SCI_METHOD Fold(Sci_PositionU startPos, Sci_Position length, int initStyle, IDocument* pAccess) override;
 
-    void* SCI_METHOD PrivateCall(int code, void* param) override
-    {
-        switch (code)
-        {
-            case 100:
-                m_pSciMsg     = reinterpret_cast<SciFnDirect>(SendMessage(static_cast<HWND>(param), SCI_GETDIRECTFUNCTION, 0, 0));
-                m_pSciWndData = static_cast<sptr_t>(SendMessage(static_cast<HWND>(param), SCI_GETDIRECTPOINTER, 0, 0));
-                break;
-            case 101:
-                m_annotations = static_cast<std::map<std::string, std::string>*>(param);
-                break;
-            default:
-                break;
-        }
-        return nullptr;
-    }
-
     bool checkLineComments(Lexilla::StyleContext* sc)
     {
         for (const auto& cs : options.lineComments)
@@ -305,20 +291,11 @@ public:
         }
         return false;
     }
-    sptr_t Call(unsigned int iMessage, uptr_t wParam = 0, sptr_t lParam = 0) const
-    {
-        return m_pSciMsg(m_pSciWndData, iMessage, wParam, lParam);
-    }
-
     static ILexer5* LexerFactorySimple()
     {
         return new LexerSimple();
     }
 
-private:
-    SciFnDirect                         m_pSciMsg;
-    sptr_t                              m_pSciWndData;
-    std::map<std::string, std::string>* m_annotations;
 };
 
 Sci_Position SCI_METHOD LexerSimple::PropertySet(const char* key, const char* val)
@@ -327,11 +304,11 @@ Sci_Position SCI_METHOD LexerSimple::PropertySet(const char* key, const char* va
     {
         if (strcmp(key, "operators") == 0)
         {
-            options.initOperators();
+            OptionsSimple::splitWords(options.operatorsVec, options.operators);
         }
         if (strcmp(key, "linecomment") == 0)
         {
-            options.initLineComments();
+            OptionsSimple::splitWords(options.lineComments, options.lineComment);
         }
         return 0;
     }
@@ -408,8 +385,6 @@ void SCI_METHOD LexerSimple::Lex(Sci_PositionU startPos, Sci_Position length, in
 {
     int    visibleChars = 0;
     bool   numberIsHex  = false;
-    size_t lineSize     = 1000;
-    auto   line         = std::make_unique<char[]>(lineSize);
 
     LexAccessor  styler(pAccess);
     StyleContext sc(startPos, length, initStyle, styler);
@@ -456,8 +431,8 @@ void SCI_METHOD LexerSimple::Lex(Sci_PositionU startPos, Sci_Position length, in
                 {
                     char s[1000];
                     char sl[1000];
-                    sc.GetCurrentLowered(sl, _countof(sl));
-                    sc.GetCurrent(s, _countof(s));
+                    sc.GetCurrentLowered(sl, std::size(sl));
+                    sc.GetCurrent(s, std::size(s));
 
                     // first check for markedWords
                     if (!options.markedWords1.empty() && (strncmp(options.markedWords1.c_str(), s, options.markedWords1.size()) == 0))
@@ -536,7 +511,7 @@ void SCI_METHOD LexerSimple::Lex(Sci_PositionU startPos, Sci_Position length, in
                 }
                 sc.SetState(SimpleStyles::Number);
             }
-            else if (sc.Match(options.inlineCommentStart.c_str()))
+            else if (!options.inlineCommentStart.empty() && sc.Match(options.inlineCommentStart.c_str()))
             {
                 sc.SetState(SimpleStyles::Comment);
             }
@@ -556,11 +531,11 @@ void SCI_METHOD LexerSimple::Lex(Sci_PositionU startPos, Sci_Position length, in
             {
                 sc.SetState(SimpleStyles::Operator);
             }
-            else if (sc.Match(options.markedWords1.c_str()))
+            else if (!options.markedWords1.empty() && sc.Match(options.markedWords1.c_str()))
             {
                 sc.SetState(SimpleStyles::MarkedWord1);
             }
-            else if (sc.Match(options.markedWords2.c_str()))
+            else if (!options.markedWords2.empty() && sc.Match(options.markedWords2.c_str()))
             {
                 sc.SetState(SimpleStyles::MarkedWord2);
             }

@@ -16,7 +16,7 @@
 #include <set>
 #include <glib.h>
 
-extern Lexilla::LexerModule lmAhk, lmLog, lmSnippets;
+extern Lexilla::LexerModule lmAhk, lmLog, lmSimple, lmSnippets;
 
 namespace
 {
@@ -84,7 +84,7 @@ int darkForeground(int foreground, int background, int flags)
 void registerCustomLexers()
 {
     static const bool registered = [] {
-        for (auto* lexer : {&lmAhk, &lmLog, &lmSnippets})
+        for (auto* lexer : {&lmAhk, &lmLog, &lmSimple, &lmSnippets})
             AddStaticLexerModule(lexer);
         return true;
     }();
@@ -104,14 +104,6 @@ static std::string_view builtInLanguage(std::string_view filename)
 
 namespace
 {
-std::string_view canonicalLanguage(std::string_view name)
-{
-    for (const auto& entry : lexers)
-        if (entry.key.size() == name.size() && !g_ascii_strncasecmp(entry.key.data(), name.data(), name.size()))
-            return entry.key;
-    return {};
-}
-
 std::string_view trimIni(std::string_view text)
 {
     auto first = text.find_first_not_of(" \t\r");
@@ -142,19 +134,6 @@ void readLanguageFile(const std::filesystem::path& path, Visitor& visit)
     }
 }
 
-template<typename Visitor>
-void readLanguageConfig(Visitor visit)
-{
-    auto directory = std::filesystem::path(g_get_user_config_dir()) / "revpad";
-    std::vector<std::filesystem::path> definitions;
-    std::error_code error;
-    for (std::filesystem::directory_iterator it(directory, error), end; !error && it != end; it.increment(error))
-        if (it->path().extension() == ".bplex") definitions.push_back(it->path());
-    std::sort(definitions.begin(), definitions.end());
-    for (const auto& path : definitions) readLanguageFile(path, visit);
-    readLanguageFile(directory / "userconfig", visit);
-}
-
 bool sameName(std::string_view a, std::string_view b)
 {
     return a.size() == b.size() && (a.empty() || !g_ascii_strncasecmp(a.data(), b.data(), a.size()));
@@ -172,6 +151,129 @@ void forEachPattern(std::string_view list, Visitor visit)
         list.remove_prefix(sep + 1);
     }
 }
+struct LanguageBinding
+{
+    const char* name = "";
+    const char* section = "";
+    const char* lexer = "";
+    const char* id = "";
+};
+
+struct ConfigRow { std::string section, key, value; };
+struct LanguageConfig
+{
+    std::vector<ConfigRow> rows;
+    std::map<std::string_view, LanguageBinding> bindings;
+};
+
+std::shared_ptr<const LanguageConfig> languageConfig()
+{
+    using Stamp = std::pair<std::filesystem::file_time_type, std::uintmax_t>;
+    using Files = std::vector<std::pair<std::filesystem::path, Stamp>>;
+    const auto directory = std::filesystem::path(g_get_user_config_dir()) / "revpad";
+    Files files;
+    auto append = [&](const std::filesystem::path& path) {
+        std::error_code error;
+        auto time = std::filesystem::last_write_time(path, error);
+        if (error) return;
+        auto size = std::filesystem::file_size(path, error);
+        if (!error) files.emplace_back(path, Stamp{time, size});
+    };
+    std::error_code error;
+    for (std::filesystem::directory_iterator it(directory, error), end; !error && it != end; it.increment(error))
+        if (it->path().extension() == ".bplex") append(it->path());
+    std::sort(files.begin(), files.end());
+    append(directory / "userconfig");
+    static Files previous;
+    static std::shared_ptr<const LanguageConfig> cached;
+    if (cached && previous == files) return cached;
+    auto config = std::make_shared<LanguageConfig>();
+    auto row = [&](auto section, auto key, auto value) {
+        config->rows.push_back({std::string(section), std::string(key), std::string(value)});
+    };
+    for (const auto& file : files) readLanguageFile(file.first, row);
+    std::map<std::string_view, std::string_view> variables;
+    for (const auto& var : languageVariables) variables[var.key] = var.value;
+    for (const auto& entry : config->rows)
+        if (entry.section == "variables") variables[entry.key] = entry.value;
+    for (auto& entry : config->rows)
+    {
+        if (entry.section != "language" && entry.section != "filelanguage" && entry.section != "autolanguage" &&
+            entry.section != "lexers" && !(entry.key.size() > 5 && sameName(std::string_view(entry.key).substr(0, 5), "style"))) continue;
+        if (entry.section == "variables") continue;
+        auto& value = entry.value;
+        for (size_t pos = 0; (pos = value.find("$(", pos)) != value.npos;)
+        {
+            auto end = value.find(')', pos + 2);
+            if (end == value.npos) break;
+            auto var = variables.find(std::string_view(value).substr(pos + 2, end - pos - 2));
+            if (var == variables.end()) { pos = end + 1; continue; }
+            value.replace(pos, end + 1 - pos, var->second);
+            pos += var->second.size();
+        }
+    }
+    // Tabs and controls retain language names across configuration reloads.
+    auto intern = [](std::string_view value) { return g_intern_string(std::string(value).c_str()); };
+    for (const auto& entry : config->rows)
+    {
+        if (entry.section != "lexers") continue;
+        LanguageBinding binding;
+        binding.section = intern(entry.key);
+        for (const auto& def : config->rows)
+            if (sameName(def.section, entry.key))
+            {
+                if (sameName(def.key, "LexerName")) binding.lexer = intern(def.value);
+                if (sameName(def.key, "Lexer")) binding.id = intern(def.value);
+            }
+        if (!*binding.id) binding.id = lookup(lexerIds, entry.key);
+        if (!*binding.lexer)
+        {
+            for (const auto& engine : lexerSections)
+                if (sameName(engine.value, entry.key)) binding.lexer = engine.key.data();
+            if (std::string_view(binding.id) == "1100") binding.lexer = "bp_simple";
+            if (std::string_view(binding.id) == "1101") binding.lexer = "bp_log";
+            if (std::string_view(binding.id) == "1102") binding.lexer = "bp_ahk";
+        }
+        if (*binding.lexer)
+            forEachPattern(entry.value, [&](auto name) {
+                binding.name = intern(name);
+                config->bindings[binding.name] = binding;
+            });
+    }
+    previous = std::move(files);
+    cached = std::move(config);
+    return cached;
+}
+
+template<typename Visitor>
+void readLanguageConfig(Visitor visit)
+{
+    auto config = languageConfig();
+    for (const auto& row : config->rows)
+        visit(std::string_view(row.section), std::string_view(row.key), std::string_view(row.value));
+}
+
+LanguageBinding bindingFor(std::string_view name)
+{
+    auto config = languageConfig();
+    if (auto it = config->bindings.find(name); it != config->bindings.end()) return it->second;
+    auto lexer = lookup(lexers, name);
+    auto section = lookup(lexerSections, lexer);
+    return {"", section, lexer, lookup(lexerIds, section)};
+}
+
+std::string_view canonicalLanguage(std::string_view name)
+{
+    for (const auto& entry : lexers)
+        if (entry.key.size() == name.size() && !g_ascii_strncasecmp(entry.key.data(), name.data(), name.size()))
+            return entry.key;
+    auto config = languageConfig();
+    for (const auto& [alias, binding] : config->bindings)
+        if (sameName(name, alias)) return alias;
+    return {};
+}
+
+
 }
 
 std::string_view languageForFile(std::string_view filename)
@@ -256,18 +358,18 @@ std::string_view detectDocumentLanguage(std::string_view filename, std::string_v
 
 static const char* syntaxSection(std::string_view language)
 {
-    return lookup(lexerSections, lookup(lexers, language));
+    return bindingFor(language).section;
 }
 
 std::string syntaxSectionHeader(std::string_view language)
 {
-    auto section = syntaxSection(language);
-    return "[" + std::string(section) + "]\nLexer=" + lookup(lexerIds, section) + "\nLexerName=" + lookup(lexers, language) + "\n";
+    auto binding = bindingFor(language);
+    return "[" + std::string(binding.section) + "]\nLexer=" + binding.id + "\nLexerName=" + binding.lexer + "\n";
 }
 
 std::map<int, SyntaxStyle> defaultSyntaxStyles(std::string_view language)
 {
-    auto lexer = lookup(lexers, language);
+    auto lexer = bindingFor(language).lexer;
     std::map<int, SyntaxStyle> result;
     for (const auto& style : styles)
         if (style.owner == lexer)
@@ -285,8 +387,8 @@ std::map<int, SyntaxStyle> userSyntaxStyles(std::string_view language)
         int index = integer(key.substr(5), 10, -1);
         if (defaults.empty()) defaults = defaultSyntaxStyles(language);
         auto it = defaults.find(index);
-        if (it == defaults.end()) return;
-        auto style = it->second;
+        if (index < 0 || index > 255) return;
+        auto style = it == defaults.end() ? SyntaxStyle{std::to_string(index), "", 0, 0xffffff, 0, 0, false} : it->second;
         auto** parts = g_strsplit(std::string(value).c_str(), ";", -1);
         auto count = g_strv_length(parts);
         if (count > 0 && *parts[0]) style.name = parts[0];
@@ -349,7 +451,7 @@ LanguageOptions optionsFor(std::string_view language)
 
 CommentStyle configureLanguage(Scintilla::ScintillaCall& editor, std::string_view language, bool dark)
 {
-    const char* lexer = lookup(lexers, language);
+    const char* lexer = bindingFor(language).lexer;
     editor.SetILexer(*lexer ? CreateLexer(lexer) : nullptr);
     editor.ClearDocumentStyle();
     editor.SetProperty("fold", "1");
@@ -360,49 +462,36 @@ CommentStyle configureLanguage(Scintilla::ScintillaCall& editor, std::string_vie
     for (const auto& [key, value] : options.properties) editor.SetProperty(key.c_str(), value.c_str());
     for (const auto& [index, words] : options.words) editor.SetKeyWords(index, words.c_str());
     bool cppDark = dark && language == "C/C++" && std::string_view(lexer) == "cpp";
-    auto overrides = userSyntaxStyles(language);
-    for (const auto& style : styles)
-        if (style.owner == lexer)
+    auto configured = defaultSyntaxStyles(language);
+    for (auto& [index, style] : userSyntaxStyles(language)) configured[index] = std::move(style);
+    for (const auto& [index, style] : configured)
+    {
+        int fore = style.fore, back = style.back;
+        if (dark)
         {
-            int fore = style.fore, back = style.back;
-            int flags = style.flags, size = style.size;
-            std::string font = style.font;
-            bool filled = style.filled;
-            if (auto it = overrides.find(style.index); it != overrides.end())
-            {
-                const auto& custom = it->second;
-                fore = custom.fore;
-                back = custom.back;
-                flags = custom.flags;
-                font = custom.font;
-                size = custom.size;
-                filled = custom.filled;
-            }
-            if (dark)
-            {
-                fore = darkForeground(fore, back, flags);
-                back = darkColor(back);
-            }
-            if (cppDark)
-            {
-                fore = SyntaxPalette::cppForeground(style.index, fore);
-                back = 0x141312;
-            }
-            editor.StyleSetFore(style.index, fore);
-            editor.StyleSetBack(style.index, back);
-            if (style.index == 0)
-            {
-                editor.StyleSetFore(STYLE_DEFAULT, fore);
-                editor.StyleSetBack(STYLE_DEFAULT, back);
-                if (cppDark) editor.StyleSetBack(STYLE_LINENUMBER, back);
-            }
-            if (!font.empty()) editor.StyleSetFont(style.index, font.c_str());
-            if (size > 0) editor.StyleSetSize(style.index, size);
-            editor.StyleSetBold(style.index, !cppDark && (flags & 1));
-            editor.StyleSetItalic(style.index, !cppDark && (flags & 2));
-            editor.StyleSetUnderline(style.index, !cppDark && (flags & 4));
-            editor.StyleSetEOLFilled(style.index, filled);
+            fore = darkForeground(fore, back, style.flags);
+            back = darkColor(back);
         }
+        if (cppDark)
+        {
+            fore = SyntaxPalette::cppForeground(index, fore);
+            back = 0x141312;
+        }
+        editor.StyleSetFore(index, fore);
+        editor.StyleSetBack(index, back);
+        if (index == 0)
+        {
+            editor.StyleSetFore(STYLE_DEFAULT, fore);
+            editor.StyleSetBack(STYLE_DEFAULT, back);
+            if (cppDark) editor.StyleSetBack(STYLE_LINENUMBER, back);
+        }
+        if (!style.font.empty()) editor.StyleSetFont(index, style.font.c_str());
+        if (style.size > 0) editor.StyleSetSize(index, style.size);
+        editor.StyleSetBold(index, !cppDark && (style.flags & 1));
+        editor.StyleSetItalic(index, !cppDark && (style.flags & 2));
+        editor.StyleSetUnderline(index, !cppDark && (style.flags & 4));
+        editor.StyleSetEOLFilled(index, style.filled);
+    }
     if (!*lexer)
         editor.StyleSetFore(0, dark ? 0xD9D1C9 : 0);
     editor.Colourise(0, -1);
@@ -422,6 +511,9 @@ std::vector<std::string_view> availableLanguages(bool includeHidden)
     for (auto entry : lexers)
         if (!entry.key.empty() && installed.contains(entry.value))
             names.insert(entry.key);
+    auto config = languageConfig();
+    for (const auto& [name, binding] : config->bindings)
+        if (installed.contains(binding.lexer)) names.insert(name);
     if (!includeHidden)
         readLanguageConfig([&](auto section, auto key, auto) {
             if (section == "hiddenlangs") names.erase(canonicalLanguage(key));

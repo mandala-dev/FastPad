@@ -207,7 +207,7 @@ bool configureSyntaxStyles(GtkWindow* parent, std::string_view currentLanguage)
     for (auto* toggle : {form.bold, form.italic, form.underline}) gtk_container_add(GTK_CONTAINER(flags), GTK_WIDGET(toggle));
     gtk_grid_attach(GTK_GRID(grid), flags, 0, row, 2, 1);
     for (auto language : availableLanguages())
-        if (!defaultSyntaxStyles(language).empty())
+        if (!defaultSyntaxStyles(language).empty() || !userSyntaxStyles(language).empty())
             gtk_combo_box_text_append(form.languages, std::string(language).c_str(), std::string(language).c_str());
     g_signal_connect(form.languages, "changed", G_CALLBACK(+[](GtkComboBox*, gpointer data) { static_cast<Controls*>(data)->populate(); }), &form);
     g_signal_connect(form.styles, "changed", G_CALLBACK(+[](GtkComboBox*, gpointer data) { static_cast<Controls*>(data)->select(); }), &form);
