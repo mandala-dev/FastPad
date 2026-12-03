@@ -1,0 +1,12 @@
+# Linux and Windows differences
+
+These are known differences in the Linux preview. Record newly confirmed differences here as they turn up during development. When a difference is resolved, remove its entry and record the user-facing change in the changelog.
+
+| Workflow | What differs today | Implementation |
+| --- | --- | --- |
+| Capture Regex | Linux uses GLib regular expressions. Windows uses the C++ ECMAScript grammar. For example, a fixed-length lookbehind such as `(?<=id=)[0-9]+` works on Linux. For a capture that works on both platforms, use `id=([0-9]+)` with the output format `$1`. | [Linux capture](src/gtk/RegexCapture.cpp) · [Windows capture](src/Commands/CmdRegexCapture.cpp) |
+| Replace All | Linux replaces throughout the current document. Windows can replace across all open tabs or restrict Replace All to a multiline selection. On Linux, selecting several lines before Replace All still affects matches outside the selection. | [Linux find bar](src/gtk/FindBar.cpp) · [Windows Find dialog](src/Commands/CmdFindReplace.cpp) |
+| Script plugins | Windows loads JavaScript (`.bpj`) and VBScript (`.bpv`) plugins. The Linux preview has no corresponding script host or plugin manager. Windows plugins such as Count Characters cannot be run directly on Linux. | [Windows script host](src/Commands/CmdScripts.cpp) · [Count Characters](plugins/CountCharacters/CountCharacters.bpj) · [Linux build](CMakeLists.txt) |
+| Interface language | Windows can load a RevPad language pack. Linux uses English for RevPad’s own labels. Standard GTK dialogs can follow the desktop language. | [Windows startup](src/RevPad.cpp) · [Language packs](Languages/) · [GTK ribbon labels](src/gtk/Ribbon.cpp) |
+| Spell checking | Linux uses installed Hunspell dictionaries. Windows uses the system spelling provider. Available languages, recognized words, and suggested corrections can differ on the same document. | [Linux spelling](src/gtk/SpellCheck.cpp) · [Windows spelling](src/Commands/CmdSpellcheck.cpp) |
+| Word completion | On Linux, explicit completion searches document text within 128 KiB on either side of the caret. Windows also accepts per-document completion words from scripts. A script-provided identifier or one far from the caret can be missing from Linux suggestions. | [Linux completion](src/gtk/Completion.cpp) · [Windows completion](src/AutoComplete.cpp) |

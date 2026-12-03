@@ -24,6 +24,8 @@ Open `RevPad.sln` in Visual Studio 2022 and build Release x64. The editor is wri
 
 ### Linux preview
 
+Known tool and workflow differences are tracked in [Linux and Windows differences](LINUX-DIFFERENCES.md).
+
 The Linux x64 build artifact contains `RevPad-Linux.tar.gz`. Extract it and run `RevPad/bin/revpad` on a system with the GTK 3, json-c, Hunspell 1.7, and TinyXML-2 runtimes compatible with Ubuntu 24.04. Install a Hunspell dictionary for each spelling language you use. Keep the extracted directory together so Code Review can find its bundled Cppcheck engine.
 
 The GTK 3 preview opens files in tabs. Open a folder from **Other > Open Folder**, or pass a folder on the command line. To open a file at a specific line, run `revpad --line 42 file.cpp` or `revpad /line:42 "/path:file.cpp"`. Pass `--multiple` or `/multiple` to open a separate RevPad instance. Use `--newifmissing` or `/newifmissing` to open a missing path as an unsaved document. For tools that launch an external editor, `revpad --wait FILE` (or `/wait`) returns after the requested tabs close. F9 toggles the workspace tree. Ctrl+F searches the current document, Ctrl+H replaces text, and Ctrl+Shift+F searches saved workspace files with ripgrep. Enable **Regex** in the document search bar to match patterns and use capture groups such as `\1` in replacements.
