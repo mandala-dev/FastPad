@@ -16,6 +16,7 @@
 //
 
 #pragma once
+#include "../EditorHistory.h"
 #include "ICommand.h"
 #include "RevPadUI.h"
 
@@ -31,7 +32,7 @@ public:
 
     bool Execute() override
     {
-        Scintilla().Undo();
+        EditorHistory::Execute(Scintilla(), EditorHistory::Command::Undo);
         return true;
     }
 
@@ -51,7 +52,7 @@ public:
     {
         if (UI_PKEY_Enabled == key)
         {
-            return UIInitPropertyFromBoolean(UI_PKEY_Enabled, (Scintilla().CanUndo() != 0), pPropVarNewValue);
+            return UIInitPropertyFromBoolean(UI_PKEY_Enabled, EditorHistory::Available(Scintilla(), EditorHistory::Command::Undo), pPropVarNewValue);
         }
         return E_NOTIMPL;
     }
@@ -69,7 +70,7 @@ public:
 
     bool Execute() override
     {
-        Scintilla().Redo();
+        EditorHistory::Execute(Scintilla(), EditorHistory::Command::Redo);
         return true;
     }
 
@@ -89,7 +90,7 @@ public:
     {
         if (UI_PKEY_Enabled == key)
         {
-            return UIInitPropertyFromBoolean(UI_PKEY_Enabled, (Scintilla().CanRedo() != 0), pPropVarNewValue);
+            return UIInitPropertyFromBoolean(UI_PKEY_Enabled, EditorHistory::Available(Scintilla(), EditorHistory::Command::Redo), pPropVarNewValue);
         }
         return E_NOTIMPL;
     }

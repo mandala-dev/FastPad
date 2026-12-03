@@ -16,6 +16,7 @@
 //
 
 #pragma once
+#include "../WrapSettings.h"
 #include "ICommand.h"
 #include "RevPadUI.h"
 #include "../../ext/sktoolslib/PathUtils.h"
@@ -110,12 +111,8 @@ public:
     bool Execute() override
     {
         int wrapIndent = Scintilla().WrapStartIndent() ? 0 : 1;
-        Scintilla().SetWrapStartIndent(wrapIndent ? max(1, Scintilla().TabWidth() / 2) : 0);
+        applyWrapIndent(Scintilla(), wrapIndent != 0);
         CIniSettings::Instance().SetInt64(L"View", L"wrapmodeindent", wrapIndent);
-        Scintilla().SetWrapIndentMode(wrapIndent ? Scintilla::WrapIndentMode::Indent : Scintilla::WrapIndentMode::Fixed);
-        Scintilla().SetWrapVisualFlags(wrapIndent ? Scintilla::WrapVisualFlag::Start | Scintilla::WrapVisualFlag::End : Scintilla::WrapVisualFlag::End);
-        Scintilla().SetWrapVisualFlagsLocation(Scintilla::WrapVisualLocation::StartByText);
-        Scintilla().SetMarginOptions(Scintilla::MarginOption::SubLineSelect);
         InvalidateUICommand(UI_INVALIDATIONS_PROPERTY, &UI_PKEY_BooleanValue);
         return true;
     }
@@ -123,11 +120,7 @@ public:
     void BeforeLoad() override
     {
         int wrapIndent = static_cast<int>(CIniSettings::Instance().GetInt64(L"View", L"wrapmodeindent", 0));
-        Scintilla().SetWrapStartIndent(wrapIndent ? max(1, Scintilla().TabWidth() / 2) : 0);
-        Scintilla().SetWrapIndentMode(wrapIndent ? Scintilla::WrapIndentMode::Indent : Scintilla::WrapIndentMode::Fixed);
-        Scintilla().SetWrapVisualFlags(wrapIndent ? Scintilla::WrapVisualFlag::Start | Scintilla::WrapVisualFlag::End : Scintilla::WrapVisualFlag::End);
-        Scintilla().SetWrapVisualFlagsLocation(Scintilla::WrapVisualLocation::StartByText);
-        Scintilla().SetMarginOptions(Scintilla::MarginOption::SubLineSelect);
+        applyWrapIndent(Scintilla(), wrapIndent != 0);
         InvalidateUICommand(UI_INVALIDATIONS_PROPERTY, &UI_PKEY_BooleanValue);
     }
 

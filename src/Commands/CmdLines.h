@@ -16,6 +16,7 @@
 //
 
 #pragma once
+#include "../LineCommands.h"
 #include "ICommand.h"
 #include "RevPadUI.h"
 
@@ -128,30 +129,7 @@ public:
 
     bool Execute() override
     {
-        Scintilla().BeginUndoAction();
-        Scintilla::Line lineStart = Scintilla().LineFromPosition(Scintilla().SelectionStart());
-        Scintilla::Line lineEnd   = Scintilla().LineFromPosition(Scintilla().SelectionEnd());
-        if (lineStart == lineEnd)
-        {
-            lineStart = 0;
-            lineEnd   = Scintilla().LineCount();
-        }
-        for (Scintilla::Line l = lineStart; l < lineEnd; ++l)
-        {
-            auto sLine = Scintilla().GetLine(l);
-            SearchReplace(sLine, "\t", "");
-            SearchReplace(sLine, "\r", "");
-            SearchReplace(sLine, "\n", "");
-            SearchReplace(sLine, " ", "");
-            if (sLine.empty())
-            {
-                auto startPos = Scintilla().PositionFromLine(l);
-                Scintilla().DeleteRange(startPos, Scintilla().PositionFromLine(l + 1) - startPos);
-                --l;
-                --lineEnd;
-            }
-        }
-        Scintilla().EndUndoAction();
+        LineCommands::removeEmptyLines(Scintilla());
         return true;
     }
 

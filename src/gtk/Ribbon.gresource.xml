@@ -1,0 +1,47 @@
+<gresources>
+  <gresource prefix="/org/revpad/ribbon">
+    <file>AutoBraces.png</file>
+    <file>BookmarkL.png</file>
+    <file>BookmarkNextL.png</file>
+    <file>BookmarkPrevL.png</file>
+    <file>CodeStyleL.png</file>
+    <file>CommentL.png</file>
+    <file>Copy.png</file>
+    <file>Cut.png</file>
+    <file>DarkThemeL.png</file>
+    <file>DependenciesL.png</file>
+    <file>FileTreeL.png</file>
+    <file>FindNextL.png</file>
+    <file>FindNextSelL.png</file>
+    <file>FindPrevL.png</file>
+    <file>FindReplaceL.png</file>
+    <file>GitChangesL.png</file>
+    <file>GotoLineL.png</file>
+    <file>HeaderSourceL.png</file>
+    <file>LangL.png</file>
+    <file>LineDupL.png</file>
+    <file>LineNumbersL.png</file>
+    <file>LineWrapL.png</file>
+    <file>NextL.png</file>
+    <file>OpenL.png</file>
+    <file>OpenRecentL.png</file>
+    <file>Paste.png</file>
+    <file>PrevL.png</file>
+    <file>PrintL.png</file>
+    <file>RedoL.png</file>
+    <file>RefreshL.png</file>
+    <file>SaveL.png</file>
+    <file>SessionAutoL.png</file>
+    <file>SessionLoadL.png</file>
+    <file>StyleConfigL.png</file>
+    <file>TabListL.png</file>
+    <file>UnCommentL.png</file>
+    <file>UndoL.png</file>
+    <file>UpperCaseS.png</file>
+    <file>VEdgeL.png</file>
+    <file>WhitespaceL.png</file>
+    <file>autocomplete.png</file>
+    <file>crlfS.png</file>
+    <file>func32.png</file>
+  </gresource>
+</gresources>

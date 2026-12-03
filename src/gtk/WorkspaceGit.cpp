@@ -1,0 +1,90 @@
+#include "WorkspaceGit.h"
+#include "GitCommand.h"
+#include <filesystem>
+#include <optional>
+
+namespace
+{
+int priority(char code)
+{
+    switch (code)
+    {
+        case 'U': return 6;
+        case 'D': return 5;
+        case 'R': case 'C': return 4;
+        case 'M': case 'T': return 3;
+        case 'A': return 2;
+        case '?': return 1;
+        default: return 0;
+    }
+}
+
+char strongest(char a, char b) { return priority(a) >= priority(b) ? a : b; }
+
+
+}
+
+char PathStatus::summary() const
+{
+    if (index == 'U' || worktree == 'U' || (index == 'A' && worktree == 'A') || (index == 'D' && worktree == 'D'))
+        return 'U';
+    return strongest(index, worktree);
+}
+
+void PathStatus::merge(PathStatus other)
+{
+    index = strongest(index, other.index);
+    worktree = strongest(worktree, other.worktree);
+}
+
+WorkspaceStatus readWorkspaceStatus(GFile* folder, GCancellable* cancel)
+{
+    auto* name = g_file_get_path(folder);
+    if (!name)
+        return {};
+    const std::filesystem::path directory(name);
+    g_free(name);
+    const char* top[] = {"git", "rev-parse", "--show-toplevel", nullptr};
+    auto root = gitOutput(directory.c_str(), top, cancel);
+    if (!root || root->empty() || root->back() != '\n')
+        return {};
+    root->pop_back();
+    const char* command[] = {"git", "--no-optional-locks", "status", "--porcelain=v1", "-z", "--untracked-files=all", "--", ".", nullptr};
+    auto bytes = gitOutput(directory.c_str(), command, cancel);
+    WorkspaceStatus result;
+    if (!bytes)
+        return result;
+    auto add = [&](std::string_view relative, PathStatus mark) {
+        auto path = (std::filesystem::path(*root) / relative).lexically_normal();
+        auto inside = path.lexically_relative(directory);
+        if (inside.empty() || *inside.begin() == "..")
+            return;
+        for (;;)
+        {
+            result[path.string()].merge(mark);
+            if (path == directory)
+                break;
+            path = path.parent_path();
+        }
+    };
+    std::string_view records(*bytes);
+    while (!records.empty())
+    {
+        auto end = records.find('\0');
+        if (end == records.npos || end < 4)
+            break;
+        PathStatus code{records[0], records[1]};
+        add(records.substr(3, end - 3), code);
+        records.remove_prefix(end + 1);
+        if (code.index == 'R' || code.index == 'C' || code.worktree == 'R' || code.worktree == 'C')
+        {
+            end = records.find('\0');
+            if (end == records.npos)
+                break;
+            if (code.index == 'R' || code.worktree == 'R')
+                add(records.substr(0, end), {'D',' '});
+            records.remove_prefix(end + 1);
+        }
+    }
+    return result;
+}

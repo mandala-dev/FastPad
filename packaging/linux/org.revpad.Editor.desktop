@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=RevPad
+GenericName=Source Code Editor
+Comment=Review and edit source files in a Git workspace
+Exec=revpad %F
+Icon=org.revpad.Editor
+Terminal=false
+Categories=GTK;Development;TextEditor;
+MimeType=text/plain;text/x-csrc;text/x-chdr;text/x-c++src;text/x-c++hdr;
+StartupNotify=true

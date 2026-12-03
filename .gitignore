@@ -49,3 +49,6 @@
 
 # Optional local source mirror for the pinned Code Review engine.
 /third-party/cppcheck-2.22.0/
+
+# Linux CMake build products
+/build/linux/

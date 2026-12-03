@@ -1,0 +1,11 @@
+#pragma once
+
+#include <gtk/gtk.h>
+
+using OpenWorkspaceFile = void (*)(GtkApplication*, GFile*);
+
+GtkWidget* createWorkspace(GtkApplication* app, OpenWorkspaceFile open);
+void setWorkspaceFolder(GtkWidget* pane, GFile* directory);
+GFile* workspaceFolder(GtkWidget* pane);
+void refreshWorkspaceStatus(GtkWidget* pane);
+void revealWorkspaceFile(GtkWidget* pane, GFile* file);

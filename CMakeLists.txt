@@ -1,0 +1,158 @@
+cmake_minimum_required(VERSION 3.16)
+project(RevPad LANGUAGES C CXX)
+
+if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    message(FATAL_ERROR "Use RevPad.sln for the Windows build")
+endif()
+
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(GTK3 REQUIRED IMPORTED_TARGET gtk+-3.0 gmodule-no-export-2.0)
+
+pkg_check_modules(JSONC REQUIRED IMPORTED_TARGET json-c)
+pkg_check_modules(TINYXML REQUIRED IMPORTED_TARGET tinyxml2)
+
+set(sci ext/scintilla)
+file(GLOB sci_core CONFIGURE_DEPENDS ${sci}/src/*.cxx)
+add_library(scintilla_gtk STATIC
+    ${sci_core}
+    ${sci}/call/ScintillaCall.cxx
+    ${sci}/gtk/PlatGTK.cxx
+    ${sci}/gtk/ScintillaGTK.cxx
+    ${sci}/gtk/ScintillaGTKAccessible.cxx
+    ${sci}/gtk/scintilla-marshal.c)
+target_compile_features(scintilla_gtk PUBLIC cxx_std_17)
+target_compile_definitions(scintilla_gtk PUBLIC GTK)
+target_include_directories(scintilla_gtk PUBLIC ${sci}/include PRIVATE ${sci}/src)
+target_link_libraries(scintilla_gtk PUBLIC PkgConfig::GTK3)
+
+set(lex ext/lexilla)
+if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${lex}/src/Lexilla.cxx")
+    message(FATAL_ERROR "Initialize Lexilla with git submodule update --init ext/lexilla")
+endif()
+file(GLOB lex_sources CONFIGURE_DEPENDS ${lex}/lexers/*.cxx ${lex}/lexlib/*.cxx)
+add_library(lexilla STATIC ${lex_sources} ${lex}/src/Lexilla.cxx)
+target_compile_features(lexilla PUBLIC cxx_std_17)
+target_include_directories(lexilla PUBLIC ${lex}/include PRIVATE ${lex}/lexlib ${sci}/include)
+
+# Build the bundled EditorConfig core with its Linux configuration.
+function(add_editorconfig)
+    set(ec ext/editorconfig-core)
+    set(HAVE_STRCASECMP 1)
+    set(HAVE_STRDUP 1)
+    set(HAVE_STRNDUP 1)
+    set(HAVE__BOOL 1)
+    set(HAVE_CONST 1)
+    set(editorconfig_VERSION_MAJOR 0)
+    set(editorconfig_VERSION_MINOR 11)
+    set(editorconfig_VERSION_SUBMINOR 5)
+    configure_file(${ec}/src/config.h.in editorconfig/config.h)
+    add_library(editorconfig STATIC ${ec}/src/lib/ec_fnmatch.c ${ec}/src/lib/editorconfig.c
+        ${ec}/src/lib/editorconfig_handle.c ${ec}/src/lib/ini.c ${ec}/src/lib/misc.c)
+    target_include_directories(editorconfig PUBLIC ${ec}/include PRIVATE
+        ${CMAKE_CURRENT_BINARY_DIR}/editorconfig ${ec}/include/editorconfig)
+endfunction()
+add_editorconfig()
+
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/LanguageData.inc
+    COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tools/LinuxLanguageData.py
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/res/Properties.ini ${CMAKE_CURRENT_SOURCE_DIR}/src/res/AutoComplete.ini
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/res/darktheme.ini ${CMAKE_CURRENT_BINARY_DIR}/LanguageData.inc
+    DEPENDS tools/LinuxLanguageData.py src/res/Properties.ini src/res/AutoComplete.ini src/res/darktheme.ini
+    VERBATIM)
+set(icon_dir ${CMAKE_CURRENT_BINARY_DIR}/icons)
+set(icon_outputs ${icon_dir}/Icon.inc)
+foreach(size 16 32 48 64 128 256)
+    list(APPEND icon_outputs ${icon_dir}/${size}.png)
+endforeach()
+add_custom_command(OUTPUT ${icon_outputs}
+    COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tools/LinuxIcons.py
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/res/RevPad.ico ${icon_dir}
+    DEPENDS tools/LinuxIcons.py src/res/RevPad.ico
+    VERBATIM)
+file(STRINGS version.txt revpad_version LIMIT_COUNT 1)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS version.txt)
+
+find_program(GLIB_COMPILE_RESOURCES glib-compile-resources)
+if(NOT GLIB_COMPILE_RESOURCES)
+    message(FATAL_ERROR "glib-compile-resources is required to embed the Linux ribbon artwork")
+endif()
+set(ribbon_manifest ${CMAKE_CURRENT_SOURCE_DIR}/src/gtk/Ribbon.gresource.xml)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${ribbon_manifest})
+execute_process(COMMAND ${GLIB_COMPILE_RESOURCES} ${ribbon_manifest}
+                --sourcedir=${CMAKE_CURRENT_SOURCE_DIR}/src/res --generate-dependencies
+                OUTPUT_VARIABLE ribbon_images OUTPUT_STRIP_TRAILING_WHITESPACE)
+string(REPLACE "\n" ";" ribbon_images "${ribbon_images}")
+add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/RibbonResources.c
+    COMMAND ${GLIB_COMPILE_RESOURCES} ${ribbon_manifest}
+            --sourcedir=${CMAKE_CURRENT_SOURCE_DIR}/src/res --c-name=revpad_ribbon
+            --manual-register --generate-source --target=${CMAKE_CURRENT_BINARY_DIR}/RibbonResources.c
+    DEPENDS ${ribbon_manifest} ${ribbon_images}
+    VERBATIM)
+
+add_library(revpad_app STATIC
+    ${CMAKE_CURRENT_BINARY_DIR}/RibbonResources.c
+    ${icon_outputs}
+    src/gtk/Theme.cpp
+    src/gtk/Appearance.cpp
+    src/gtk/Application.cpp
+    src/gtk/Language.cpp
+    src/gtk/GitCommand.cpp
+    src/gtk/GitChanges.cpp
+    src/gtk/WorkspaceGit.cpp
+    src/gtk/Workspace.cpp
+    src/gtk/FolderSearch.cpp
+    src/gtk/Functions.cpp
+    src/gtk/FindBar.cpp
+    src/gtk/FileCommands.cpp
+    src/gtk/FileWatch.cpp
+    src/gtk/TextFormat.cpp
+    src/gtk/Drafts.cpp
+    src/gtk/ClangLookup.cpp
+    src/gtk/CodeReview.cpp
+    src/gtk/DependencyView.cpp
+    src/IncludeGraph.cpp
+    src/gtk/ChoiceList.cpp
+    src/gtk/TabSwitcher.cpp
+    src/gtk/Ribbon.cpp
+    src/gtk/Preferences.cpp
+    src/gtk/Print.cpp
+    src/gtk/Peek.cpp
+    src/gtk/NavigationTrail.cpp
+    src/gtk/SortLines.cpp
+    src/gtk/Whitespace.cpp
+    src/gtk/TextMarks.cpp
+    src/gtk/EditorMenu.cpp
+    src/gtk/EditCommands.cpp
+    src/gtk/FormattedClipboard.cpp
+    src/gtk/ClipboardHistory.cpp
+    src/gtk/Completion.cpp
+    src/gtk/ScannerLinux.cpp
+    src/Review/Scanner.cpp
+    src/GitDiff.cpp
+    ${CMAKE_CURRENT_BINARY_DIR}/LanguageData.inc)
+target_compile_definitions(revpad_app PRIVATE REVPAD_VERSION="${revpad_version}")
+target_compile_features(revpad_app PUBLIC cxx_std_20)
+target_include_directories(revpad_app PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
+target_link_libraries(revpad_app PUBLIC scintilla_gtk PRIVATE lexilla editorconfig PkgConfig::JSONC PkgConfig::TINYXML)
+
+add_executable(revpad src/gtk/Main.cpp)
+target_link_libraries(revpad PRIVATE revpad_app)
+
+include(GNUInstallDirs)
+install(TARGETS revpad RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES packaging/linux/org.revpad.Editor.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+foreach(size 16 32 48 64 128 256)
+    install(FILES ${icon_dir}/${size}.png DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/${size}x${size}/apps
+        RENAME org.revpad.Editor.png)
+endforeach()
+
+option(REVPAD_BUILD_TESTS "Build Linux editor regression tests" OFF)
+if(REVPAD_BUILD_TESTS)
+    enable_testing()
+    add_executable(revpad_gtk_regression tools/fixtures/LinuxEditorRegression.cpp)
+    target_link_libraries(revpad_gtk_regression PRIVATE revpad_app)
+    add_test(NAME linux_editor COMMAND revpad_gtk_regression)
+    add_test(NAME linux_session COMMAND revpad_gtk_regression --session)
+    set_tests_properties(linux_editor linux_session PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 45)
+endif()

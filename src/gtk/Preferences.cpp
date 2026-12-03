@@ -1,0 +1,241 @@
+#include "Preferences.h"
+#include <algorithm>
+
+namespace
+{
+std::string bookmarkKey(GFile* file)
+{
+    char* uri = g_file_get_uri(file);
+    char* key = g_compute_checksum_for_string(G_CHECKSUM_SHA256, uri, -1);
+    std::string result(key);
+    g_free(key);
+    g_free(uri);
+    return result;
+}
+}
+
+Preferences& Preferences::get()
+{
+    static Preferences prefs;
+    return prefs;
+}
+
+Preferences::Preferences() : config(g_key_file_new()), path(std::string(g_get_user_config_dir()) + "/revpad/settings.ini")
+{
+    g_key_file_load_from_file(config, path.c_str(), G_KEY_FILE_KEEP_COMMENTS, nullptr);
+}
+
+Preferences::~Preferences() { g_key_file_unref(config); }
+
+void Preferences::flush() const
+{
+    gchar* directory = g_path_get_dirname(path.c_str());
+    g_mkdir_with_parents(directory, 0700);
+    g_free(directory);
+    gsize length = 0;
+    gchar* text = g_key_file_to_data(config, &length, nullptr);
+    auto* file = g_file_new_for_path(path.c_str());
+    GError* error = nullptr;
+    if (!g_file_replace_contents(file, text, length, nullptr, FALSE, G_FILE_CREATE_PRIVATE, nullptr, nullptr, &error))
+    {
+        g_warning("Could not save RevPad preferences: %s", error->message);
+        g_error_free(error);
+    }
+    g_object_unref(file);
+    g_free(text);
+}
+
+EditorSession Preferences::session() const
+{
+    EditorSession result;
+    auto* serialized = g_key_file_get_string(config, "session", "documents", nullptr);
+    if (!serialized)
+        return result;
+    auto* record = g_variant_parse(G_VARIANT_TYPE("(ssa(sxxx))"), serialized, nullptr, nullptr, nullptr);
+    g_free(serialized);
+    if (!record)
+        return result;
+    const char *active, *folder, *uri;
+    GVariantIter* entries;
+    g_variant_get(record, "(&s&sa(sxxx))", &active, &folder, &entries);
+    result.active = active;
+    result.folder = folder;
+    gint64 anchor, caret, firstVisible;
+    while (g_variant_iter_next(entries, "(&sxxx)", &uri, &anchor, &caret, &firstVisible))
+        result.files.push_back({uri, anchor, caret, firstVisible});
+    g_variant_iter_free(entries);
+    g_variant_unref(record);
+    return result;
+}
+
+void Preferences::setSession(const EditorSession& session)
+{
+    GVariantBuilder entries;
+    g_variant_builder_init(&entries, G_VARIANT_TYPE("a(sxxx)"));
+    for (const auto& file : session.files)
+        g_variant_builder_add(&entries, "(sxxx)", file.uri.c_str(), file.anchor, file.caret, file.firstVisible);
+    auto* record = g_variant_ref_sink(g_variant_new("(ssa(sxxx))", session.active.c_str(), session.folder.c_str(), &entries));
+    auto* serialized = g_variant_print(record, FALSE);
+    g_key_file_set_string(config, "session", "documents", serialized);
+    g_free(serialized);
+    g_variant_unref(record);
+    flush();
+}
+
+std::string Preferences::font() const
+{
+    auto* value = g_key_file_get_string(config, "editor", "font", nullptr);
+    std::string result = value ? value : "Monospace 10";
+    g_free(value);
+    return result;
+}
+
+void Preferences::setFont(const char* description)
+{
+    g_key_file_set_string(config, "editor", "font", description);
+    flush();
+}
+
+bool Preferences::flag(const char* key, bool fallback) const
+{
+    GError* error = nullptr;
+    auto value = g_key_file_get_boolean(config, "editor", key, &error);
+    if (!error)
+        return value;
+    g_error_free(error);
+    return fallback;
+}
+
+int Preferences::number(const char* key, int fallback) const
+{
+    GError* error = nullptr;
+    auto value = g_key_file_get_integer(config, "editor", key, &error);
+    if (!error)
+        return value;
+    g_error_free(error);
+    return fallback;
+}
+
+void Preferences::setFlag(const char* key, bool value)
+{
+    g_key_file_set_boolean(config, "editor", key, value);
+    flush();
+}
+
+void Preferences::setNumber(const char* key, int value)
+{
+    g_key_file_set_integer(config, "editor", key, value);
+    flush();
+}
+
+namespace
+{
+std::vector<std::string> readList(GKeyFile* config, const char* group, const char* key)
+{
+    gsize count = 0;
+    auto** values = g_key_file_get_string_list(config, group, key, &count, nullptr);
+    std::vector<std::string> entries;
+    for (gsize i = 0; i < count; ++i)
+        entries.emplace_back(values[i]);
+    g_strfreev(values);
+    return entries;
+}
+
+void writeList(GKeyFile* config, const char* group, const char* key, const std::vector<std::string>& values)
+{
+    std::vector<const char*> entries;
+    for (const auto& value : values)
+        entries.push_back(value.c_str());
+    g_key_file_set_string_list(config, group, key, entries.data(), entries.size());
+}
+}
+
+bool Preferences::pinned(const char* kind, const std::string& uri) const
+{
+    auto pins = readList(config, "pinned", kind);
+    return std::find(pins.begin(), pins.end(), uri) != pins.end();
+}
+
+void Preferences::setPinned(const char* kind, const std::string& uri, bool pin)
+{
+    auto pins = readList(config, "pinned", kind);
+    std::erase(pins, uri);
+    if (pin)
+        pins.push_back(uri);
+    writeList(config, "pinned", kind, pins);
+    flush();
+}
+
+void Preferences::forgetRecent(const char* kind, const std::string& uri)
+{
+    for (auto group : {"recent", "pinned"})
+    {
+        auto entries = readList(config, group, kind);
+        std::erase(entries, uri);
+        writeList(config, group, kind, entries);
+    }
+    flush();
+}
+
+void Preferences::clearRecent(const char* kind)
+{
+    g_key_file_remove_key(config, "recent", kind, nullptr);
+    g_key_file_remove_key(config, "pinned", kind, nullptr);
+    flush();
+}
+
+std::vector<std::string> Preferences::recent(const char* kind) const
+{
+    auto entries = readList(config, "recent", kind);
+    auto pins = readList(config, "pinned", kind);
+    std::stable_partition(entries.begin(), entries.end(), [&](const auto& uri) {
+        return std::find(pins.begin(), pins.end(), uri) != pins.end();
+    });
+    return entries;
+}
+
+void Preferences::remember(const char* kind, GFile* file)
+{
+    auto values = readList(config, "recent", kind);
+    gchar* uri = g_file_get_uri(file);
+    if (!values.empty() && values.front() == uri)
+    {
+        g_free(uri);
+        return;
+    }
+    std::erase(values, uri);
+    values.insert(values.begin(), uri);
+    g_free(uri);
+    if (values.size() > 25)
+    {
+        auto oldest = std::find_if(values.rbegin(), values.rend(), [&](const auto& entry) { return !pinned(kind, entry); });
+        if (oldest != values.rend())
+            values.erase(std::next(oldest).base());
+    }
+    writeList(config, "recent", kind, values);
+    flush();
+}
+
+std::vector<int> Preferences::bookmarks(GFile* file) const
+{
+    auto key = bookmarkKey(file);
+    gsize count = 0;
+    auto* entries = g_key_file_get_integer_list(config, "bookmarks", key.c_str(), &count, nullptr);
+    std::vector<int> lines;
+    if (count)
+        lines.assign(entries, entries + count);
+    g_free(entries);
+    return lines;
+}
+
+void Preferences::setBookmarks(GFile* file, const std::vector<int>& lines)
+{
+    if (lines == bookmarks(file))
+        return;
+    auto key = bookmarkKey(file);
+    if (lines.empty())
+        g_key_file_remove_key(config, "bookmarks", key.c_str(), nullptr);
+    else
+        g_key_file_set_integer_list(config, "bookmarks", key.c_str(), const_cast<gint*>(lines.data()), lines.size());
+    flush();
+}

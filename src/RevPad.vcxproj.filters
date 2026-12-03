@@ -474,6 +474,12 @@
     <ClCompile Include="GitStatus.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="IncludeGraph.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="GitDiff.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="GitOverlay.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

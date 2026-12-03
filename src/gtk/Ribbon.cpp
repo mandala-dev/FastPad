@@ -1,0 +1,362 @@
+#include "Ribbon.h"
+#include "ChoiceList.h"
+
+#include <iterator>
+#include <string>
+#include <string_view>
+
+extern "C" void revpad_ribbon_register_resource();
+
+namespace
+{
+struct Command
+{
+    const char* action;
+    const char* title;
+    const char* keys;
+    const char* tab{};
+    const char* group{};
+    const char* icon{}; // Group commands without an icon appear in the caption menu.
+    const char* shortTitle{};
+};
+
+constexpr Command commands[] = {
+    {"recent-files", "Recent Files", "", "Main", "File", "OpenRecentL.png", "Open Recent"},
+    {"open", "Open", "<Primary>o", "Main", "File", "OpenL.png"},
+    {"save", "Save", "<Primary>s", "Main", "File", "SaveL.png"},
+    {"new", "New", "<Primary>n|<Primary>t", "Main", "File"},
+    {"reopen", "Reopen Closed Tab", "<Primary><Shift>t", "Main", "File"},
+    {"reload", "Reload", "F5", "Main", "File"},
+    {"recent-folders", "Recent Folders", "", "Main", "File"},
+    {"follow-file", "Follow File", "", "Main", "File"},
+    {"read-only", "Read-only", "", "Main", "File"},
+    {"review", "Code Review", "", "Main", "Review", "FindNextSelL.png"},
+    {"dependencies", "File Dependencies", "F8", "Main", "Review", "DependenciesL.png"},
+    {"show-git-changes", "Show Git Changes", "", "Main", "Git Changes", "GitChangesL.png"},
+    {"next-change", "Next Change", "F7", "Main", "Git Changes", "NextL.png", "Next Change"},
+    {"previous-change", "Previous Change", "<Shift>F7", "Main", "Git Changes", "PrevL.png", "Previous Change"},
+    {"paste", "Paste", "", "Main", "Clipboard", "Paste.png"},
+    {"copy", "Copy", "<Primary>Insert", "Main", "Clipboard", "Copy.png"},
+    {"cut", "Cut", "", "Main", "Clipboard", "Cut.png"},
+    {"paste-history", "Clipboard History", "<Primary><Shift>v", "Main", "Clipboard"},
+    {"undo", "Undo", "<Primary>z|<Alt>BackSpace", "Main", "Undo", "UndoL.png"},
+    {"redo", "Redo", "<Primary>y|<Primary><Shift>z", "Main", "Undo", "RedoL.png"},
+    {"find", "Find", "<Primary>f", "Main", "Find", "FindReplaceL.png", "Find / Replace"},
+    {"find-next", "Next Match", "F3", "Main", "Find", "FindNextL.png"},
+    {"find-previous", "Previous Match", "<Shift>F3", "Main", "Find", "FindPrevL.png"},
+    {"find-selected-next", "Next Selected Text", "<Primary>F3", "Main", "Find", "FindNextSelL.png", "Next Selected"},
+    {"replace", "Replace", "<Primary>h", "Main", "Find"},
+    {"find-folder", "Find in Folder", "<Primary><Shift>f", "Main", "Find"},
+    {"definition", "Definition", "F12|F2", "Main", "Find"},
+    {"references", "References", "<Shift>F12", "Main", "Find"},
+    {"peek", "Peek Definition", "<Alt>F12", "Main", "Find"},
+    {"tab-list", "Open Tabs", "<Alt>w", "Main", "Go To", "TabListL.png"},
+    {"goto", "Go to Line", "<Primary>g", "Main", "Go To", "GotoLineL.png", "Line"},
+    {"back", "Navigate Back", "<Alt>Left", "Main", "Go To", "PrevL.png", "Back"},
+    {"forward", "Navigate Forward", "<Alt>Right", "Main", "Go To", "NextL.png", "Forward"},
+    {"bookmark", "Toggle Bookmark", "<Primary>m", "Main", "Bookmarks", "BookmarkL.png", "Toggle"},
+    {"previous-bookmark", "Previous Bookmark", "<Primary>comma", "Main", "Bookmarks", "BookmarkPrevL.png", "Previous"},
+    {"next-bookmark", "Next Bookmark", "<Primary>period", "Main", "Bookmarks", "BookmarkNextL.png", "Next"},
+    {"clear-bookmarks", "Clear Bookmarks", "", "Main", "Bookmarks"},
+    {"functions", "Functions", "", "Main", "Code", "func32.png"},
+    {"corresponding", "Corresponding File", "F4|<Alt>o", "Main", "Code", "HeaderSourceL.png"},
+    {"toggle-comment", "Toggle Comment", "<Primary>slash", "Main", "Code", "CommentL.png"},
+    {"block-comment", "Toggle Block Comment", "", "Main", "Code", "UnCommentL.png"},
+    {"automatic-completion", "Suggest While Typing", "", "Main", "Code", "autocomplete.png"},
+    {"completion", "Complete Word", "<Primary>space", "Main", "Code"},
+    {"snippet", "Insert Snippet", "", "Main", "Code"},
+    {"duplicate", "Duplicate", "<Primary>d", "Main", "Other operations", "LineDupL.png"},
+    {"uppercase", "Uppercase", "<Primary><Shift>u", "Main", "Other operations", "UpperCaseS.png"},
+    {"wrap", "Word Wrap", "", "Main", "Other operations", "LineWrapL.png"},
+    {"whitespace", "Whitespace", "", "Main", "Other operations", "WhitespaceL.png"},
+    {"eol", "Line Endings", "", "Main", "Other operations", "crlfS.png"},
+    {"move-up", "Move Up", "<Alt>Up", "Main", "Other operations"},
+    {"move-down", "Move Down", "<Alt>Down", "Main", "Other operations"},
+    {"split-lines", "Split Lines", "", "Main", "Other operations"},
+    {"join-lines", "Join Lines", "", "Main", "Other operations"},
+    {"sort-lines", "Sort Lines", "", "Main", "Other operations"},
+    {"multi-edit", "Edit All Occurrences", "<Primary><Shift>l|<Primary>F2", "Main", "Other operations"},
+    {"remove-empty", "Remove Empty Lines", "", "Main", "Other operations"},
+    {"lowercase", "Lowercase", "<Primary>u", "Main", "Other operations"},
+    {"trim", "Trim Trailing Whitespace", "", "Main", "Other operations"},
+    {"tabs-to-spaces", "Tabs to Spaces", "", "Main", "Other operations"},
+    {"spaces-to-tabs", "Spaces to Tabs", "", "Main", "Other operations"},
+    {"line-ends", "Edit at Line Ends", "<Alt><Shift>i", "Main", "Other operations"},
+    {"select-all", "Select All", "", "Main", "Other operations"},
+    {"wrap-indent", "Indent Wrapped Lines", "", "Main", "Other operations"},
+    {"open-folder", "Open Folder", "", "Other", "Workspace", "OpenL.png"},
+    {"restore-session", "Load Last Session", "", "Other", "Workspace", "SessionLoadL.png"},
+    {"restore-on-start", "Load Session on Start", "", "Other", "Workspace", "SessionAutoL.png"},
+    {"reveal-file", "Show in File Tree", "", "Other", "Workspace"},
+    {"palette", "Commands", "<Primary><Shift>p", "Other", "Workspace"},
+    {"font", "Editor Font", "", "Other", "Font", "StyleConfigL.png"},
+    {"print", "Print", "<Primary>p", "Other", "Print", "PrintL.png"},
+    {"print-now", "Print to Default Printer", "", "Other", "Print"},
+    {"workspace", "File Tree", "F9|<Primary><Shift>d", "Other", "View", "FileTreeL.png"},
+    {"line-numbers", "Line Numbers", "", "Other", "View", "LineNumbersL.png"},
+    {"right-margin", "Right Margin", "", "Other", "View", "VEdgeL.png"},
+    {"indentation-guides", "Indentation Guides", "", "Other", "View"},
+    {"fold-current", "Toggle Current Fold", "", "Other", "View"},
+    {"fold-collapse", "Collapse All", "", "Other", "View"},
+    {"fold-expand", "Expand All", "", "Other", "View"},
+    {"reload-as", "Reload with Encoding", "", "Other", "Encoding", "RefreshL.png"},
+    {"document-format", "Document Format", "", "Other", "Encoding", "CodeStyleL.png"},
+    {"theme", "Toggle Dark Mode", "<Primary><Alt>d", "Other", "Misc", "DarkThemeL.png"},
+    {"syntax-language", "Syntax Language", "", "Other", "Misc", "LangL.png"},
+    {"system-theme", "Use System Theme", "", "Other", "Misc"},
+    {"open-path", "Open Path at Cursor", "", "Other", "Navigation", "OpenL.png"},
+    {"brace", "Matching Brace", "<Primary>b|<Primary>bracketright", "Other", "Navigation", "AutoBraces.png"},
+    {"zoom-in", "Zoom In", "<Primary>plus|<Primary>equal|<Primary>KP_Add", "Other", "Zoom", "zoom-in"},
+    {"zoom-out", "Zoom Out", "<Primary>minus|<Primary>KP_Subtract", "Other", "Zoom", "zoom-out"},
+    {"zoom-reset", "Actual Size", "<Primary>0|<Primary>KP_0", "Other", "Zoom", "zoom-original"},
+    {"save-all", "Save All", "<Primary><Shift>s"},
+    {"save-as", "Save As", ""},
+    {"quit", "Exit", "<Primary>q"},
+    {"new-copy", "New Copy of Tab", ""},
+    {"copy-formatted", "Copy with Syntax Highlighting", "<Primary><Shift>c"},
+    {"cut-formatted", "Cut with Syntax Highlighting", "<Primary><Shift>x"},
+    {"mark-1", "Mark Selection with Style 1", ""},
+    {"mark-2", "Mark Selection with Style 2", ""},
+    {"mark-3", "Mark Selection with Style 3", ""},
+    {"mark-4", "Mark Selection with Style 4", ""},
+    {"clear-marks", "Clear All Mark Styles", ""},
+    {"select-braces", "Select to Matching Brace", "<Primary><Shift>b|<Primary><Shift>bracketright"},
+    {"copy-path", "Copy Path", ""},
+    {"copy-name", "Copy Name", ""},
+    {"copy-dir", "Copy Directory", ""},
+    {"file-properties", "File Properties", ""},
+    {"fold-level-0", "Toggle Fold Level 0", "<Primary><Shift>0"},
+    {"fold-level-1", "Toggle Fold Level 1", "<Primary><Shift>1"},
+    {"fold-level-2", "Toggle Fold Level 2", "<Primary><Shift>2"},
+    {"fold-level-3", "Toggle Fold Level 3", "<Primary><Shift>3"},
+    {"fold-level-4", "Toggle Fold Level 4", "<Primary><Shift>4"},
+    {"fold-level-5", "Toggle Fold Level 5", "<Primary><Shift>5"},
+    {"fold-level-6", "Toggle Fold Level 6", "<Primary><Shift>6"},
+    {"fold-level-7", "Toggle Fold Level 7", "<Primary><Shift>7"},
+    {"fold-level-8", "Toggle Fold Level 8", "<Primary><Shift>8"},
+    {"fold-level-9", "Toggle Fold Level 9", "<Primary><Shift>9"},
+    {"close-all", "Close All Tabs", ""},
+    {"close-others", "Close Other Tabs", ""},
+    {"close", "Close Tab", "<Primary>w|<Primary>F4"},
+    {"next-tab", "Next Tab", "<Primary>Page_Down"},
+    {"previous-tab", "Previous Tab", "<Primary>Page_Up"},
+    {"find-selected-previous", "Previous Selected Text", "<Primary><Shift>F3"},
+};
+
+std::string shortcutLabel(const Command& command)
+{
+    if (!*command.keys)
+        return {};
+    std::string first(command.keys);
+    first = first.substr(0, first.find('|'));
+    guint key;
+    GdkModifierType modifiers;
+    gtk_accelerator_parse(first.c_str(), &key, &modifiers);
+    gchar* label = gtk_accelerator_get_label(key, modifiers);
+    std::string result(label);
+    g_free(label);
+    return result;
+}
+}
+
+void registerShortcuts(GtkApplication* app)
+{
+    for (int index = 1; index <= 9; ++index)
+    {
+        auto number = std::to_string(index);
+        auto action = "win.select-tab(" + number + ")";
+        auto digit = "<Primary>" + number;
+        auto keypad = "<Primary>KP_" + number;
+        const gchar* keys[]{digit.c_str(), keypad.c_str(), nullptr};
+        gtk_application_set_accels_for_action(app, action.c_str(), keys);
+    }
+    for (const auto& command : commands)
+    {
+        if (!*command.keys)
+            continue;
+        auto** keys = g_strsplit(command.keys, "|", -1);
+        auto action = std::string("win.") + command.action;
+        gtk_application_set_accels_for_action(app, action.c_str(), const_cast<const gchar**>(keys));
+        g_strfreev(keys);
+    }
+}
+
+namespace
+{
+void installRibbonStyle()
+{
+    revpad_ribbon_register_resource();
+    auto* provider = gtk_css_provider_new();
+    gtk_css_provider_load_from_data(provider, R"(
+        .revpad-tabs button { border-radius: 0; border: 0; padding: 3px 14px; min-height: 20px; }
+        .revpad-tabs button:checked { box-shadow: inset 0 -2px @theme_selected_bg_color; }
+        .revpad-command { padding: 2px 5px; min-height: 18px; min-width: 20px; }
+        .revpad-artwork { -gtk-icon-shadow: 0 1px 1px alpha(currentColor, 0.65),
+                                           0 -1px 1px alpha(currentColor, 0.65); }
+        .revpad-caption { padding: 0 3px; min-height: 18px; font-size: 90%; }
+    )", -1, nullptr);
+    gtk_style_context_add_provider_for_screen(gdk_screen_get_default(), GTK_STYLE_PROVIDER(provider),
+                                              GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+    g_object_unref(provider);
+}
+
+GtkWidget* ribbonButton(const Command& command, bool primary)
+{
+    std::string_view name = command.action;
+    bool toggle = name == "show-git-changes" || name == "automatic-completion" || name == "restore-on-start" ||
+                  name == "theme" || name == "system-theme" || name == "line-numbers" || name == "indentation-guides" ||
+                  name == "wrap-indent" || name == "wrap" || name == "whitespace" || name == "eol";
+    const char* label = command.shortTitle ? command.shortTitle : command.title;
+    auto* button = toggle ? gtk_toggle_button_new_with_label(label) : gtk_button_new_with_label(label);
+    GtkWidget* image;
+    if (g_str_has_suffix(command.icon, ".png"))
+    {
+        auto path = std::string("/org/revpad/ribbon/") + command.icon;
+        int scale = gtk_widget_get_scale_factor(button);
+        int pixels = (primary ? 32 : 16) * scale;
+        auto* pixbuf = gdk_pixbuf_new_from_resource_at_scale(path.c_str(), pixels, pixels, TRUE, nullptr);
+        auto* surface = gdk_cairo_surface_create_from_pixbuf(pixbuf, scale, nullptr);
+        image = gtk_image_new_from_surface(surface);
+        gtk_style_context_add_class(gtk_widget_get_style_context(image), "revpad-artwork");
+        cairo_surface_destroy(surface);
+        g_object_unref(pixbuf);
+    }
+    else
+        image = gtk_image_new_from_icon_name(command.icon, primary ? GTK_ICON_SIZE_LARGE_TOOLBAR : GTK_ICON_SIZE_MENU);
+    gtk_button_set_image(GTK_BUTTON(button), image);
+    gtk_button_set_image_position(GTK_BUTTON(button), primary ? GTK_POS_TOP : GTK_POS_LEFT);
+    gtk_button_set_always_show_image(GTK_BUTTON(button), TRUE);
+    gtk_button_set_relief(GTK_BUTTON(button), GTK_RELIEF_NONE);
+    gtk_style_context_add_class(gtk_widget_get_style_context(button), "revpad-command");
+    gtk_actionable_set_action_name(GTK_ACTIONABLE(button), (std::string("win.") + command.action).c_str());
+    auto key = shortcutLabel(command);
+    auto tip = std::string(command.title);
+    if (!key.empty())
+        tip += " (" + key + ")";
+    gtk_widget_set_tooltip_text(button, tip.c_str());
+    atk_object_set_name(gtk_widget_get_accessible(button), command.title);
+    if (name == "save")
+    {
+        auto* split = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+        auto* choices = gtk_menu_button_new();
+        auto* menu = g_menu_new();
+        g_menu_append(menu, "Save As", "win.save-as");
+        g_menu_append(menu, "Save All", "win.save-all");
+        gtk_menu_button_set_menu_model(GTK_MENU_BUTTON(choices), G_MENU_MODEL(menu));
+        g_object_unref(menu);
+        gtk_button_set_relief(GTK_BUTTON(choices), GTK_RELIEF_NONE);
+        gtk_widget_set_tooltip_text(choices, "More save options");
+        atk_object_set_name(gtk_widget_get_accessible(choices), "More save options");
+        gtk_box_pack_start(GTK_BOX(split), button, TRUE, TRUE, 0);
+        gtk_box_pack_start(GTK_BOX(split), choices, FALSE, FALSE, 0);
+        return split;
+    }
+    return button;
+}
+
+GtkWidget* ribbonGroup(const Command* first, const Command* end)
+{
+    auto* group = gtk_box_new(GTK_ORIENTATION_VERTICAL, 1);
+    auto* grid = gtk_grid_new();
+    gtk_box_pack_start(GTK_BOX(group), grid, TRUE, TRUE, 0);
+    gtk_grid_set_row_homogeneous(GTK_GRID(grid), TRUE);
+    auto* menu = g_menu_new();
+    std::string_view title = first->group;
+    bool largeGroup = title == "File" || title == "Review" || title == "Git Changes";
+    int index = 0;
+    for (auto* command = first; command != end; ++command)
+    {
+        if (!command->icon)
+        {
+            auto action = std::string("win.") + command->action;
+            g_menu_append(menu, command->title, action.c_str());
+            continue;
+        }
+        bool primary = largeGroup || index == 0;
+        gtk_grid_attach(GTK_GRID(grid), ribbonButton(*command, primary),
+                        primary ? index : 1 + (index - 1) / 3, primary ? 0 : (index - 1) % 3, 1, primary ? 3 : 1);
+        ++index;
+    }
+    GtkWidget* caption = gtk_label_new(first->group);
+    if (g_menu_model_get_n_items(G_MENU_MODEL(menu)))
+    {
+        auto* button = gtk_menu_button_new();
+        auto* box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 3);
+        gtk_widget_set_halign(box, GTK_ALIGN_CENTER);
+        gtk_box_pack_start(GTK_BOX(box), caption, FALSE, FALSE, 0);
+        gtk_box_pack_start(GTK_BOX(box), gtk_image_new_from_icon_name("pan-down-symbolic", GTK_ICON_SIZE_MENU), FALSE, FALSE, 0);
+        gtk_container_add(GTK_CONTAINER(button), box);
+        gtk_menu_button_set_menu_model(GTK_MENU_BUTTON(button), G_MENU_MODEL(menu));
+        gtk_button_set_relief(GTK_BUTTON(button), GTK_RELIEF_NONE);
+        auto tip = std::string("More ") + first->group + " commands";
+        gtk_widget_set_tooltip_text(button, tip.c_str());
+        atk_object_set_name(gtk_widget_get_accessible(button), tip.c_str());
+        caption = button;
+    }
+    g_object_unref(menu);
+    gtk_style_context_add_class(gtk_widget_get_style_context(caption), "revpad-caption");
+    gtk_box_pack_end(GTK_BOX(group), caption, FALSE, FALSE, 0);
+    return group;
+}
+}
+
+GtkWidget* createRibbon()
+{
+    static const bool initialized = (installRibbonStyle(), true);
+    (void)initialized;
+    auto* layout = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+    auto* stack = gtk_stack_new();
+    gtk_stack_set_hhomogeneous(GTK_STACK(stack), FALSE);
+    auto* switcher = gtk_stack_switcher_new();
+    gtk_stack_switcher_set_stack(GTK_STACK_SWITCHER(switcher), GTK_STACK(stack));
+    gtk_style_context_add_class(gtk_widget_get_style_context(switcher), "revpad-tabs");
+    gtk_widget_set_halign(switcher, GTK_ALIGN_START);
+    gtk_box_pack_start(GTK_BOX(layout), switcher, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(layout), stack, FALSE, FALSE, 0);
+
+    GtkWidget* page = nullptr;
+    std::string_view currentTab;
+    for (auto* command = std::begin(commands); command != std::end(commands);)
+    {
+        if (!command->tab)
+        {
+            ++command;
+            continue;
+        }
+        if (currentTab != command->tab)
+        {
+            currentTab = command->tab;
+            page = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
+            gtk_container_set_border_width(GTK_CONTAINER(page), 4);
+            auto* scroll = gtk_scrolled_window_new(nullptr, nullptr);
+            gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroll), GTK_POLICY_AUTOMATIC, GTK_POLICY_NEVER);
+            gtk_container_add(GTK_CONTAINER(scroll), page);
+            gtk_stack_add_titled(GTK_STACK(stack), scroll, command->tab, command->tab);
+        }
+        else
+            gtk_box_pack_start(GTK_BOX(page), gtk_separator_new(GTK_ORIENTATION_VERTICAL), FALSE, FALSE, 0);
+        auto* first = command++;
+        while (command != std::end(commands) && g_strcmp0(command->tab, first->tab) == 0 &&
+               g_strcmp0(command->group, first->group) == 0)
+            ++command;
+        gtk_box_pack_start(GTK_BOX(page), ribbonGroup(first, command), FALSE, FALSE, 0);
+    }
+    gtk_box_pack_start(GTK_BOX(layout), gtk_separator_new(GTK_ORIENTATION_HORIZONTAL), FALSE, FALSE, 0);
+    return layout;
+}
+
+void chooseCommand(GtkWindow* parent)
+{
+    std::vector<ChoiceRow> rows;
+    std::vector<const Command*> available;
+    for (const auto& command : commands)
+    {
+        if (g_str_equal(command.action, "palette") || !g_action_group_get_action_enabled(G_ACTION_GROUP(parent), command.action))
+            continue;
+        rows.push_back({command.title, shortcutLabel(command)});
+        available.push_back(&command);
+    }
+    int selected = chooseRow(parent, "Command Palette", "Find a command", "_Run", rows);
+    if (selected >= 0)
+        g_action_group_activate_action(G_ACTION_GROUP(parent), available[selected]->action, nullptr);
+}

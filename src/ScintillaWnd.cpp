@@ -16,6 +16,7 @@
 //
 #include "stdafx.h"
 #include "ScintillaWnd.h"
+#include "BraceNavigation.h"
 #include "RevPadUI.h"
 #include "CommandHandler.h"
 #include "DarkModeHelper.h"
@@ -24,7 +25,7 @@
 #include "DPIAware.h"
 #include "Lexilla.h"
 #include "LexStyles.h"
-#include "SciLexer.h"
+#include "SyntaxPalette.h"
 #include "StringUtils.h"
 #include "Theme.h"
 #include "UnicodeUtils.h"
@@ -1050,53 +1051,6 @@ void CScintillaWnd::RestoreCurrentPos(const CPosData& pos)
     UpdateLineNumberWidth();
 }
 
-static COLORREF CppDarkForeground(int style, COLORREF fallback)
-{
-    switch (style)
-    {
-        case SCE_C_IDENTIFIER:
-            return RGB(0xC9, 0xD1, 0xD9);
-        case SCE_C_DEFAULT:
-        case SCE_C_OPERATOR:
-            return RGB(0xBB, 0xBE, 0xBF);
-        case SCE_C_COMMENT:
-        case SCE_C_COMMENTLINE:
-        case SCE_C_COMMENTDOC:
-        case SCE_C_COMMENTLINEDOC:
-        case SCE_C_COMMENTDOCKEYWORD:
-        case SCE_C_COMMENTDOCKEYWORDERROR:
-        case SCE_C_PREPROCESSORCOMMENT:
-        case SCE_C_PREPROCESSORCOMMENTDOC:
-        case SCE_C_TASKMARKER:
-            return RGB(0x8B, 0x94, 0x9E);
-        case SCE_C_NUMBER:
-            return RGB(0x79, 0xC0, 0xFF);
-        case SCE_C_WORD:
-            return RGB(0xFF, 0x7B, 0x72);
-        case SCE_C_PREPROCESSOR:
-            return RGB(0xFF, 0x7B, 0x72);
-        case SCE_C_STRING:
-        case SCE_C_CHARACTER:
-        case SCE_C_STRINGEOL:
-        case SCE_C_REGEX:
-        case SCE_C_VERBATIM:
-        case SCE_C_STRINGRAW:
-        case SCE_C_TRIPLEVERBATIM:
-        case SCE_C_HASHQUOTEDSTRING:
-            return RGB(0xA5, 0xD6, 0xFF);
-        case SCE_C_ESCAPESEQUENCE:
-            return RGB(0xFF, 0x7B, 0x72);
-        case SCE_C_WORD2: // Project functions collected in keyword list 2.
-            return RGB(0xD2, 0xA8, 0xFF);
-        case SCE_C_UUID:
-        case SCE_C_GLOBALCLASS:
-        case SCE_C_USERLITERAL:
-            return RGB(0x79, 0xC0, 0xFF);
-        default:
-            return fallback;
-    }
-}
-
 void CScintillaWnd::SetupLexerForLang(const std::string& lang)
 {
     const auto& lexerData = CLexStyles::Instance().GetLexerDataForLang(lang);
@@ -1196,7 +1150,7 @@ void CScintillaWnd::SetupLexerForLang(const std::string& lang)
         auto background = theme.GetThemeColor(styleData.backgroundColor, true);
         if (cppDarkTheme)
         {
-            foreground = CppDarkForeground(styleId, foreground);
+            foreground = SyntaxPalette::cppForeground(styleId, foreground);
             background = RGB(0x12, 0x13, 0x14);
         }
         else if (darkSyntax && styleData.backgroundColor == RGB(255, 255, 255))
@@ -1820,55 +1774,7 @@ void CScintillaWnd::MatchBraces(BraceMatch what)
 // find matching brace position
 void CScintillaWnd::GotoBrace() const
 {
-    static constexpr wchar_t brackets[] = L"[](){}";
-
-    auto                     lengthDoc  = m_scintilla.Length();
-    if (lengthDoc <= 1)
-        return;
-
-    sptr_t braceAtCaret  = -1;
-    sptr_t braceOpposite = -1;
-    WCHAR  charBefore    = '\0';
-    WCHAR  charAfter     = '\0';
-    bool   shift         = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
-
-    auto   caretPos      = m_scintilla.CurrentPos();
-    if (caretPos > 0)
-    {
-        charBefore = static_cast<WCHAR>(m_scintilla.CharAt(caretPos - 1));
-        if (charBefore && wcschr(brackets, charBefore)) // Priority goes to character before the caret.
-            braceAtCaret = caretPos - 1;
-    }
-
-    if (braceAtCaret < 0) // No brace found so check other side
-    {
-        charAfter = static_cast<WCHAR>(m_scintilla.CharAt(caretPos));
-        if (charAfter && wcschr(brackets, charAfter))
-            braceAtCaret = caretPos;
-    }
-    if (braceAtCaret >= 0)
-    {
-        braceOpposite = m_scintilla.BraceMatch(braceAtCaret, 0);
-        if (braceOpposite >= 0)
-        {
-            if (shift)
-            {
-                if (braceOpposite >= braceAtCaret)
-                    ++braceOpposite;
-                else
-                    ++braceAtCaret;
-            }
-            else if (braceAtCaret >= 0 && braceOpposite >= 0 && braceOpposite > braceAtCaret && braceOpposite == braceAtCaret + 1 && charBefore)
-            {
-                --braceOpposite;
-            }
-        }
-    }
-
-    if (braceOpposite >= 0)
-    {
-        m_scintilla.SetSel(shift ? braceAtCaret : braceOpposite, braceOpposite);
-    }
+    BraceNavigation::GoTo(m_scintilla, (GetKeyState(VK_SHIFT) & 0x8000) != 0);
 }
 
 void CScintillaWnd::MatchTags() const

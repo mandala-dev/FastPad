@@ -1,0 +1,46 @@
+#pragma once
+
+#include <gio/gio.h>
+#include <string>
+#include <vector>
+
+struct SessionFile
+{
+    std::string uri;
+    gint64 anchor, caret, firstVisible;
+};
+
+struct EditorSession
+{
+    std::vector<SessionFile> files;
+    std::string active, folder;
+};
+
+class Preferences
+{
+public:
+    static Preferences& get();
+    EditorSession session() const;
+    void setSession(const EditorSession& session);
+    std::string font() const;
+    void setFont(const char* description);
+    bool flag(const char* key, bool fallback) const;
+    int number(const char* key, int fallback) const;
+    void setFlag(const char* key, bool value);
+    void setNumber(const char* key, int value);
+    std::vector<std::string> recent(const char* kind) const;
+    bool pinned(const char* kind, const std::string& uri) const;
+    void setPinned(const char* kind, const std::string& uri, bool pin);
+    void forgetRecent(const char* kind, const std::string& uri);
+    void clearRecent(const char* kind);
+    void remember(const char* kind, GFile* file);
+    std::vector<int> bookmarks(GFile* file) const;
+    void setBookmarks(GFile* file, const std::vector<int>& lines);
+
+private:
+    Preferences();
+    ~Preferences();
+    void flush() const;
+    GKeyFile* config;
+    std::string path;
+};

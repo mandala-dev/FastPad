@@ -15,6 +15,7 @@
 // See <http://www.gnu.org/licenses/> for a copy of the full license text
 //
 #include "stdafx.h"
+#include "../LineCommands.h"
 #include "CmdEditSelection.h"
 #include "LexStyles.h"
 
@@ -45,20 +46,6 @@ HRESULT CCmdEditSelection::IUICommandHandlerUpdateProperty(REFPROPERTYKEY key, c
 
 bool CCmdEditEndOfSelectedLines::Execute()
 {
-    auto selStart = Scintilla().SelectionStart();
-    auto selEnd = Scintilla().SelectionEnd();
-    if (selStart != selEnd)
-    {
-        auto lineStart = Scintilla().LineFromPosition(selStart);
-        auto lineEnd   = Scintilla().LineFromPosition(selEnd);
-        Scintilla().ClearSelections();
-        auto firstLineEndPos = Scintilla().LineEndPosition(lineStart);
-        Scintilla().SetSelection(firstLineEndPos, firstLineEndPos);
-        for (Scintilla::Line line = lineStart; line <= lineEnd; ++line)
-        {
-            auto lineEndPos = Scintilla().LineEndPosition(line);
-            Scintilla().AddSelection(lineEndPos, lineEndPos);
-        }
-    }
+    LineCommands::editAtLineEnds(Scintilla());
     return true;
 }

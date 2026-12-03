@@ -1,7 +1,8 @@
 #include "Scanner.h"
-#include <windows.h>
-#include <bcrypt.h>
-#include <objbase.h>
+#include "ScannerPlatform.h"
+#include <climits>
+#include <cwctype>
+#include <cstdio>
 #include "tinyxml2.h"
 #include <algorithm>
 #include <fstream>
@@ -14,15 +15,8 @@
 namespace fs = std::filesystem;
 using namespace tinyxml2;
 using namespace std::string_literals;
-std::wstring Wide(const std::string& s)
-{
-    if (s.empty())
-        return {};
-    int count = MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), nullptr, 0);
-    std::wstring result(count, L'\0');
-    MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), result.data(), count);
-    return result;
-}
+using namespace ReviewPlatform;
+
 namespace
 {
 using Element = const XMLElement*;
@@ -46,99 +40,36 @@ void load(tinyxml2::XMLDocument& xml, const fs::path& path)
 }
 struct Temp
 {
-    fs::path path;
-    Temp()
-    {
-        GUID id{};
-        if (FAILED(CoCreateGuid(&id)))
-            throw std::runtime_error("Cannot create review directory");
-        wchar_t guid[40];
-        StringFromGUID2(id, guid, 40);
-        path = fs::temp_directory_path() / (L"RevPadReview-"s + guid);
-        if (!fs::create_directory(path))
-            throw std::runtime_error("Cannot create review directory");
-    }
+    fs::path path = temporaryDirectory();
     ~Temp()
     {
         std::error_code ec;
         fs::remove_all(path, ec);
     }
 };
-struct Handle
-{
-    HANDLE value;
-    ~Handle()
-    {
-        if (value && value != INVALID_HANDLE_VALUE)
-            CloseHandle(value);
-    }
-};
-std::wstring quote(const fs::path& p)
-{
-    auto s = p.wstring();
-    auto n = s.size();
-    while (n && s[n - 1] == L'\\')
-        --n;
-    return L"\"" + s + std::wstring(s.size() - n, L'\\') + L"\"";
-}
-struct Result
-{
-    DWORD       code;
-    std::string output;
-};
-Result run(const fs::path& exe, const std::wstring& args, const fs::path& cwd, const fs::path& log, const std::atomic_bool& stop)
-{
-    if (stop)
-        throw std::runtime_error("Cancelled");
-    SECURITY_ATTRIBUTES sa{sizeof(sa), nullptr, TRUE};
-    Handle              output{CreateFileW(log.c_str(), GENERIC_WRITE, FILE_SHARE_READ, &sa, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr)};
-    Handle              nul{CreateFileW(L"NUL", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, &sa, OPEN_EXISTING, 0, nullptr)};
-    if (output.value == INVALID_HANDLE_VALUE || nul.value == INVALID_HANDLE_VALUE)
-        throw std::runtime_error("Cannot capture analyzer output");
-    STARTUPINFOW si{sizeof(si)};
-    si.dwFlags    = STARTF_USESTDHANDLES;
-    si.hStdOutput = output.value;
-    si.hStdError  = nul.value;
-    si.hStdInput  = nul.value;
-    PROCESS_INFORMATION pi{};
-    auto                cmd = quote(exe) + L" " + args;
-    if (!CreateProcessW(exe.c_str(), cmd.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW, nullptr, cwd.c_str(), &si, &pi))
-        return {GetLastError(), {}};
-    Handle process{pi.hProcess}, thread{pi.hThread};
-    while (WaitForSingleObject(process.value, 60) == WAIT_TIMEOUT)
-        if (stop)
-        {
-            TerminateProcess(process.value, 1);
-            WaitForSingleObject(process.value, INFINITE);
-            throw std::runtime_error("Cancelled");
-        }
-    DWORD code = 1;
-    GetExitCodeProcess(process.value, &code);
-    CloseHandle(output.value);
-    output.value = nullptr;
-    return {code, read(log)};
-}
 using Ranges = std::map<fs::path, std::vector<std::pair<int, int>>>;
 std::wstring lower(std::wstring s)
 {
-    CharLowerBuffW(s.data(), static_cast<DWORD>(s.size()));
+    std::transform(s.begin(), s.end(), s.begin(), [](wchar_t c) { return std::towlower(c); });
     return s;
 }
 std::vector<fs::path> files(const fs::path& root, const Temp& temp, const std::atomic_bool& stop, bool& inGit, Ranges& edits)
 {
-    wchar_t gitPath[32768];
-    auto    n   = SearchPathW(nullptr, L"git.exe", nullptr, 32768, gitPath, nullptr);
-    auto    git = [&](const std::wstring& args) { return run(gitPath, L"-c core.quotepath=false " + args, root, temp.path / L"log", stop); };
-    inGit       = n && n < 32768 && git(L"rev-parse --is-inside-work-tree").output.starts_with("true");
+    auto gitPath = gitExecutable();
+    auto git = [&](std::vector<fs::path> args) {
+        args.insert(args.begin(), {"-c", "core.quotepath=false"});
+        return run(gitPath, args, root, temp.path / "log", stop);
+    };
+    inGit = !gitPath.empty() && git({"rev-parse", "--is-inside-work-tree"}).output.starts_with("true");
     std::set<fs::path>                  entries;
     static const std::set<std::wstring> ext = {L".c", L".cc", L".cpp", L".cxx", L".h", L".hh", L".hpp", L".hxx", L".inl", L".ipp", L".ixx", L".cppm"};
-    auto                                add = [&](fs::path f) {if(ext.contains(lower(f.extension().wstring())) && fs::is_regular_file(root/f)) entries.insert(f); };
+    auto                                add = [&](fs::path f) {if(ext.contains(lower(displayPath(f.extension()))) && fs::is_regular_file(root/f)) entries.insert(f); };
     if (inGit)
     {
-        const bool unborn = git(L"rev-parse --verify HEAD").code != 0;
+        const bool unborn = git({"rev-parse", "--verify", "HEAD"}).code != 0;
         for (bool untracked : {false, true})
         {
-            auto result = git(untracked ? L"ls-files --others --exclude-standard -z -- ." : L"ls-files --cached -z -- .");
+            auto result = (untracked ? git({"ls-files", "--others", "--exclude-standard", "-z", "--", "."}) : git({"ls-files", "--cached", "-z", "--", "."}));
             if (result.code)
                 throw std::runtime_error("Git file listing failed");
             std::istringstream input(result.output);
@@ -153,7 +84,7 @@ std::vector<fs::path> files(const fs::path& root, const Temp& temp, const std::a
         }
         if (!unborn)
         {
-            auto result = git(L"diff --relative --no-ext-diff --no-textconv --no-color --no-renames --unified=0 HEAD -- .");
+            auto result = git({"diff", "--relative", "--no-ext-diff", "--no-textconv", "--no-color", "--no-renames", "--unified=0", "HEAD", "--", "."});
             if (result.code)
                 throw std::runtime_error("Git diff failed");
             std::istringstream input(result.output);
@@ -174,7 +105,7 @@ std::vector<fs::path> files(const fs::path& root, const Temp& temp, const std::a
                     if (plus == line.npos)
                         continue;
                     int first = 0, count = 1;
-                    if (sscanf_s(line.c_str() + plus, " +%d,%d", &first, &count) >= 1)
+                    if (std::sscanf(line.c_str() + plus, " +%d,%d", &first, &count) >= 1)
                         edits[f].emplace_back(first, first + std::max(0, count - 1));
                 }
             }
@@ -187,7 +118,7 @@ std::vector<fs::path> files(const fs::path& root, const Temp& temp, const std::a
         {
             if (it->is_directory())
             {
-                if (excluded.contains(lower(it->path().filename().wstring())) || (GetFileAttributesW(it->path().c_str()) & FILE_ATTRIBUTE_REPARSE_POINT))
+                if (excluded.contains(lower(displayPath(it->path().filename()))) || skipDirectory(it->path()))
                     it.disable_recursion_pending();
             }
             else
@@ -215,7 +146,7 @@ struct Analysis
                 changed |= a <= end && b >= line;
         return {file, line, end, std::move(name), changed};
     }
-    bool primary(Element e) const { return _wcsicmp(fs::u8path(attr(e, "file")).make_preferred().c_str(), copy.c_str()) == 0; }
+    bool primary(Element e) const { return samePath(fs::u8path(attr(e, "file")).make_preferred(), copy); }
     void diagnostics(const fs::path& path)
     {
         tinyxml2::XMLDocument xml;
@@ -242,7 +173,7 @@ struct Analysis
     void analyze(const std::atomic_bool& stop)
     {
         tinyxml2::XMLDocument xml;
-        load(xml, copy.wstring() + L".dump");
+        load(xml, fs::path(copy) += ".dump");
         auto dump = child(xml.RootElement(), "dump");
         if (!dump)
             throw std::runtime_error("No parsed configuration");
@@ -327,11 +258,7 @@ struct Analysis
                 continue;
             auto current        = spot(Wide(attr(s, "className")), begin.first, pos(end).first);
             // Retain a fixed-size fingerprint per function across the workspace.
-            std::string digest(32, '\0');
-            if (BCryptHash(BCRYPT_SHA256_ALG_HANDLE, nullptr, 0,
-                           reinterpret_cast<PUCHAR>(signature.data()), static_cast<ULONG>(signature.size()),
-                           reinterpret_cast<PUCHAR>(digest.data()), static_cast<ULONG>(digest.size())) < 0)
-                throw std::runtime_error("Cannot fingerprint function");
+            auto digest = fingerprint(signature);
             auto [entry, added] = bodies.emplace(std::move(digest), current);
             if (!added)
             {
@@ -350,8 +277,8 @@ std::wstring Scan(const fs::path& root, const fs::path& engine, const std::atomi
     Temp   temp;
     Ranges edits;
     auto   all   = files(root, temp, stop, inGit, edits);
-    bool   cOnly = std::all_of(all.begin(), all.end(), [](auto& f) {auto e=lower(f.extension().wstring());return e==L".c"||e==L".h"; }) &&
-                 std::any_of(all.begin(), all.end(), [](auto& f) { return lower(f.extension().wstring()) == L".c"; });
+    bool   cOnly = std::all_of(all.begin(), all.end(), [](auto& f) {auto e=lower(displayPath(f.extension()));return e==L".c"||e==L".h"; }) &&
+                 std::any_of(all.begin(), all.end(), [](auto& f) { return lower(displayPath(f.extension())) == L".c"; });
     size_t                      failed = 0, index = 0;
     std::wstring                reason;
     std::map<std::string, Spot> bodies;
@@ -361,17 +288,19 @@ std::wstring Scan(const fs::path& root, const fs::path& engine, const std::atomi
     {
         if (stop)
             break;
-        status(L"Reviewing saved files  " + std::to_wstring(++index) + L"/" + std::to_wstring(all.size()) + L"   " + f.generic_wstring());
-        auto original = root / f, copy = temp.path / original.filename(), diag = temp.path / L"results.xml";
+        status(L"Reviewing saved files  " + std::to_wstring(++index) + L"/" + std::to_wstring(all.size()) + L"   " + displayPath(f));
+        auto original = root / f, copy = temp.path / (fs::path("source") += original.extension()), diag = temp.path / L"results.xml";
         try
         {
             fs::copy_file(original, copy, fs::copy_options::overwrite_existing);
-            SetFileAttributesW(copy.c_str(), FILE_ATTRIBUTE_NORMAL);
-            auto ext     = lower(f.extension().wstring());
+            makeWritable(copy);
+            auto ext     = lower(displayPath(f.extension()));
             auto sibling = original;
             sibling.replace_extension(L".c");
             bool c    = ext == L".c" || (ext == L".h" && (cOnly || fs::exists(sibling)));
-            auto args = L"--quiet --dump --max-configs=1 --enable=warning,style --inconclusive --xml --xml-version=2 --output-file=" + quote(diag) + (c ? L" --language=c" : L" --language=c++") + L" -I" + quote(original.parent_path()) + L" -I" + quote(root) + L" " + quote(copy);
+            const std::vector<fs::path> args = {"--quiet", "--dump", "--max-configs=1", "--enable=warning,style",
+                "--inconclusive", "--xml", "--xml-version=2", fs::path("--output-file=") += diag,
+                c ? "--language=c" : "--language=c++", fs::path("-I") += original.parent_path(), fs::path("-I") += root, copy};
             if (run(engine, args, root, temp.path / L"log", stop).code)
                 throw std::runtime_error("Cppcheck failed");
             Analysis analyze{f, copy, inGit, edits, report, bodies};
@@ -381,7 +310,7 @@ std::wstring Scan(const fs::path& root, const fs::path& engine, const std::atomi
         catch (const std::exception& e)
         {
             ++failed;
-            reason = f.wstring() + L": " + Wide(e.what());
+            reason = displayPath(f) + L": " + Wide(e.what());
         }
         for (auto& item : fs::directory_iterator(temp.path))
             fs::remove(item.path());

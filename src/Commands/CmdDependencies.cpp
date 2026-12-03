@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CmdDependencies.h"
+#include "../IncludeGraph.h"
 #include "MainWindow.h"
 #include "Theme.h"
 #include <uxtheme.h>
@@ -16,105 +17,9 @@
 namespace
 {
 namespace fs           = std::filesystem;
-using Names            = std::map<std::wstring, std::wstring>;
-using Buffers          = std::map<std::wstring, std::string>;
-using Links            = std::map<std::wstring, std::set<std::wstring>>;
+using Includes::Buffers;
+using Includes::Key;
 constexpr int boxWidth = 250, boxHeight = 62, columnStep = 340, rowStep = 80;
-
-std::wstring  Key(const fs::path& path)
-{
-    auto name = path.lexically_normal().generic_wstring();
-    CharLowerBuffW(name.data(), static_cast<DWORD>(name.size()));
-    return name;
-}
-
-bool Source(const fs::path& path)
-{
-    static const std::set<std::wstring> extensions = {
-        L".c", L".cc", L".cpp", L".cxx", L".h", L".hh", L".hpp", L".hxx", L".inl",
-        L".inc", L".ipp", L".tpp", L".ixx", L".cppm", L".m", L".mm", L".rc"};
-    return extensions.contains(Key(path.extension()));
-}
-
-struct Include
-{
-    std::wstring name;
-    bool         local;
-};
-
-// Strip comments before recognizing directives. Preserve quoted paths and join continued lines.
-void ReadIncludes(std::istream& input, const std::atomic_bool& stop, const auto& visit)
-{
-    bool        block = false;
-    std::string line, part;
-    while (!stop && std::getline(input, part))
-    {
-        if (!part.empty() && part.back() == '\r')
-            part.pop_back();
-        line += part;
-        if (!line.empty() && line.back() == '\\')
-        {
-            line.pop_back();
-            continue;
-        }
-        std::string clean;
-        char        quote = 0;
-        for (size_t i = 0; i < line.size(); ++i)
-        {
-            char ch = line[i], next = i + 1 < line.size() ? line[i + 1] : 0;
-            if (block)
-            {
-                if (ch == '*' && next == '/')
-                {
-                    block = false;
-                    ++i;
-                }
-            }
-            else if (quote)
-            {
-                clean += ch;
-                if (ch == '\\' && next)
-                    clean += line[++i];
-                else if (ch == quote)
-                    quote = 0;
-            }
-            else if (ch == '/' && next == '/')
-                break;
-            else if (ch == '/' && next == '*')
-            {
-                block = true;
-                clean += ' ';
-                ++i;
-            }
-            else
-            {
-                if (ch == '"' || ch == '\'')
-                    quote = ch;
-                clean += ch;
-            }
-        }
-        line.clear();
-        std::string_view text(clean);
-        if (text.starts_with("\xef\xbb\xbf"))
-            text.remove_prefix(3);
-        auto trim = [&] { text.remove_prefix((std::min)(text.size(), text.find_first_not_of(" \t\f\v"))); };
-        trim();
-        if (!text.starts_with('#'))
-            continue;
-        text.remove_prefix(1);
-        trim();
-        if (!text.starts_with("include"))
-            continue;
-        text.remove_prefix(7);
-        trim();
-        bool local = text.starts_with('"');
-        if (!local && !text.starts_with('<'))
-            continue;
-        auto end = text.find(local ? '"' : '>', 1);
-        if (end != text.npos && end > 1)
-            visit(Include{CUnicodeUtils::StdGetUnicode(std::string(text.substr(1, end - 1))), local});
-    }
-}
 
 struct Node
 {
@@ -128,137 +33,14 @@ struct Graph
     bool                                   incomplete = false;
 };
 
-Graph Scan(const fs::path& root, const fs::path& active, const Buffers& edits, const std::atomic_bool& stop)
+Graph ScanDiagram(const fs::path& root, const fs::path& active, const Buffers& edits, const std::atomic_bool& stop)
 {
-    Graph                                             graph;
-    Names                                             files, labels;
-    std::map<std::wstring, std::vector<std::wstring>> byName;
-    std::deque<std::wstring>                          queue;
-    std::set<std::wstring>                            scheduled;
-    auto                                              schedule = [&](const std::wstring& key) { if (scheduled.insert(key).second) queue.push_back(key); };
-    auto                                              add      = [&](const fs::path& path) {
-        auto key = Key(path.lexically_relative(root));
-        if (files.emplace(key, path.wstring()).second)
-        {
-            labels[key] = path.lexically_relative(root).generic_wstring();
-            byName[Key(path.filename())].push_back(key);
-            if (Source(path))
-                schedule(key);
-        }
-        return key;
-    };
-    auto center = add(active);
-    schedule(center);
-    std::error_code                  ec;
-    fs::recursive_directory_iterator it(root, fs::directory_options::skip_permission_denied, ec), end;
-    while (!stop && it != end)
-    {
-        const auto path = it->path();
-        if (it->is_directory(ec))
-        {
-            auto       name = Key(path.filename());
-            const auto attr = GetFileAttributesW(path.c_str());
-            if (name == L".git" || name == L".svn" || name == L".vs" || (attr & FILE_ATTRIBUTE_REPARSE_POINT))
-                it.disable_recursion_pending();
-        }
-        else if (it->is_regular_file(ec))
-            add(path);
-        it.increment(ec);
-        if (ec)
-            graph.incomplete = true;
-    }
-    Links out, in;
-    while (!stop && !queue.empty())
-    {
-        auto key = queue.front();
-        queue.pop_front();
-        auto link = [&](const Include& include) {
-            fs::path     token(include.name);
-            auto         suffix = Key(token);
-            std::wstring target;
-            if (include.local)
-            {
-                auto adjacent = Key(fs::path(key).parent_path() / token);
-                if (files.contains(adjacent))
-                    target = adjacent;
-            }
-            if (target.empty())
-            {
-                auto candidates = byName.find(Key(token.filename()));
-                if (candidates != byName.end())
-                    for (const auto& candidate : candidates->second)
-                        if (candidate == suffix || candidate.ends_with(L"/" + suffix))
-                        {
-                            if (!target.empty())
-                            {
-                                target.clear();
-                                break;
-                            }
-                            target = candidate;
-                        }
-            }
-            if (target.empty())
-            {
-                auto spelling  = include.local ? L"\"" + include.name + L"\"" : L"<" + include.name + L">";
-                target         = L":" + spelling;
-                labels[target] = spelling;
-            }
-            else
-                schedule(target);
-            out[key].insert(target);
-            in[target].insert(key);
-        };
-        auto edited = edits.find(Key(fs::path(files.at(key))));
-        if (edited != edits.end())
-        {
-            std::istringstream input(edited->second);
-            ReadIncludes(input, stop, link);
-        }
-        else
-        {
-            std::ifstream input(fs::path(files.at(key)), std::ios::binary);
-            if (input)
-                ReadIncludes(input, stop, link);
-            else
-                graph.incomplete = true;
-        }
-    }
-    if (stop)
-        return {};
-    std::map<std::wstring, int> levels{{center, 0}};
-    auto                        traverse = [&](const Links& links, int sign) {
-        std::deque<std::pair<std::wstring, int>> pending{{center, 0}};
-        std::set<std::wstring>                   seen{center};
-        while (!stop && !pending.empty())
-        {
-            auto [key, depth] = pending.front();
-            pending.pop_front();
-            auto next = links.find(key);
-            if (next == links.end())
-                continue;
-            for (const auto& child : next->second)
-                if (seen.insert(child).second)
-                {
-                    levels.try_emplace(child, sign * (depth + 1));
-                    pending.emplace_back(child, depth + 1);
-                }
-        }
-    };
-    traverse(in, -1);
-    traverse(out, 1);
-    std::map<std::wstring, size_t> indices;
-    for (const auto& [key, level] : levels)
-    {
-        indices[key] = graph.nodes.size();
-        auto file    = files.find(key);
-        graph.nodes.push_back({labels.at(key), file == files.end() ? L"" : file->second,
-                               level * columnStep, 0});
-    }
-    for (const auto& [from, targets] : out)
-        if (indices.contains(from))
-            for (const auto& to : targets)
-                if (indices.contains(to))
-                    graph.edges.emplace_back(indices.at(from), indices.at(to));
+    auto data = Includes::Scan(root, active, edits, stop);
+    Graph graph;
+    graph.edges = std::move(data.edges);
+    graph.incomplete = data.incomplete;
+    for (const auto& node : data.nodes)
+        graph.nodes.push_back({CUnicodeUtils::StdGetUnicode(node.name), node.path.wstring(), node.level * columnStep, 0});
     return graph;
 }
 
@@ -618,7 +400,7 @@ bool CCmdDependencies::Execute()
     }
     Overlay overlay;
     overlay.worker = std::async(std::launch::async, [&, root, active, edits = std::move(edits)] {
-        return Scan(root, active, edits, overlay.stop);
+        return ScanDiagram(root, active, edits, overlay.stop);
     });
     const HRESULT paintInit = BufferedPaintInit();
     auto result = DialogBoxParamW(GetModuleHandle(nullptr), MAKEINTRESOURCEW(IDD_DEPENDENCIES), GetHwnd(), DiagramProc, reinterpret_cast<LPARAM>(&overlay));
