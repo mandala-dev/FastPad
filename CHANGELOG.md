@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- On Linux, Other → Misc → Keyboard Shortcuts opens shortcuts.ini. The editor reads Windows-style single-key bindings and chords for supported commands at startup, including cmdCodeReview and cmdNothing.
+
 - Linux recognizes extensionless files from the same first-line markers as Windows, including Bash scripts and XML documents.
 
 - Linux can reopen, edit, and save files in additional Windows code pages, including Cyrillic Windows-1251, Japanese CP932, and Chinese GB18030. Linux now uses the same Compact Encoding Detection library as Windows for ambiguous input. The encoding menus show locally available converters and include UTF-32 without a byte-order mark.

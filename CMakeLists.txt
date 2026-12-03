@@ -73,6 +73,17 @@ add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/LanguageData.inc
             ${CMAKE_CURRENT_SOURCE_DIR}/src/res/darktheme.ini ${CMAKE_CURRENT_BINARY_DIR}/LanguageData.inc
     DEPENDS tools/LinuxLanguageData.py src/res/Properties.ini src/res/AutoComplete.ini src/res/darktheme.ini
     VERBATIM)
+# Only parameterless editing messages can be invoked by a keyboard shortcut.
+set(scintilla_iface ${CMAKE_CURRENT_SOURCE_DIR}/ext/scintilla/include/Scintilla.iface)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${scintilla_iface})
+file(STRINGS ${scintilla_iface} shortcut_messages REGEX "^fun void [A-Za-z0-9]+=[0-9]+\\(,\\)")
+set(shortcut_table "")
+foreach(message IN LISTS shortcut_messages)
+    string(REGEX MATCH "^fun void ([A-Za-z0-9]+)=([0-9]+)" matched "${message}")
+    string(TOUPPER "${CMAKE_MATCH_1}" message_name)
+    string(APPEND shortcut_table "{\"SCI_${message_name}\", ${CMAKE_MATCH_2}},\n")
+endforeach()
+file(GENERATE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/ShortcutMessages.inc CONTENT "${shortcut_table}")
 set(icon_dir ${CMAKE_CURRENT_BINARY_DIR}/icons)
 set(icon_outputs ${icon_dir}/Icon.inc)
 foreach(size 16 32 48 64 128 256)
@@ -130,6 +141,7 @@ add_library(revpad_app STATIC
     src/IncludeGraph.cpp
     src/gtk/ChoiceList.cpp
     src/gtk/TabSwitcher.cpp
+    src/gtk/UserShortcuts.cpp
     src/gtk/Ribbon.cpp
     src/gtk/Preferences.cpp
     src/gtk/Print.cpp

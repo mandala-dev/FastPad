@@ -31,6 +31,7 @@
 #include "TextMarks.h"
 #include "SortLines.h"
 #include "Ribbon.h"
+#include "UserShortcuts.h"
 #include "TabSwitcher.h"
 #include "ChoiceList.h"
 #include "Preferences.h"
@@ -1816,6 +1817,39 @@ void refreshAppearance(GtkApplication* app)
     }
 }
 
+void configureShortcuts(GSimpleAction*, GVariant*, gpointer data)
+{
+    auto* frame = GTK_WINDOW(data);
+    auto directory = std::string(g_get_user_config_dir()) + "/revpad";
+    g_mkdir_with_parents(directory.c_str(), 0700);
+    auto* file = g_file_new_for_path((directory + "/shortcuts.ini").c_str());
+    GError* error = nullptr;
+    auto* stream = g_file_create(file, G_FILE_CREATE_PRIVATE, nullptr, &error);
+    if (stream)
+    {
+        constexpr std::string_view contents =
+            "# Editor shortcuts. Reopen RevPad after saving changes.\n"
+            "# Hold the modifiers while pressing each key in a two-key shortcut.\n"
+            "[shortcuts]\n# cmdCodeReview=Ctrl|Shift,VK_F8\n# cmdBookmarkToggle=Ctrl,K,B\n";
+        g_output_stream_write_all(G_OUTPUT_STREAM(stream), contents.data(), contents.size(), nullptr, nullptr, &error);
+        if (!error) g_output_stream_close(G_OUTPUT_STREAM(stream), nullptr, &error);
+        g_object_unref(stream);
+    }
+    else if (g_error_matches(error, G_IO_ERROR, G_IO_ERROR_EXISTS))
+        g_clear_error(&error);
+    if (error)
+    {
+        auto* dialog = gtk_message_dialog_new(frame, GTK_DIALOG_MODAL, GTK_MESSAGE_ERROR, GTK_BUTTONS_CLOSE,
+                                              "%s", error->message);
+        gtk_dialog_run(GTK_DIALOG(dialog));
+        gtk_widget_destroy(dialog);
+        g_clear_error(&error);
+    }
+    else
+        openDocument(gtk_window_get_application(frame), file, nullptr);
+    g_object_unref(file);
+}
+
 void editAction(GSimpleAction* action, GVariant*, gpointer data)
 {
     auto& tab = *currentTab(data);
@@ -2001,6 +2035,10 @@ void palette(GSimpleAction*, GVariant*, gpointer data)
 
 void installEditorChords(GtkWidget* frame)
 {
+    auto* shortcuts = new std::vector<UserShortcut>(loadUserShortcuts());
+    g_object_set_data_full(G_OBJECT(frame), "user-shortcuts", shortcuts, +[](gpointer data) {
+        delete static_cast<std::vector<UserShortcut>*>(data);
+    });
     // Handle the second key before GTK dispatches single-key accelerators such as Ctrl+W.
     g_signal_connect(frame, "key-press-event", G_CALLBACK(+[](GtkWidget* frame, GdkEventKey* key, gpointer) -> gboolean {
         auto* tab = currentTab(frame);
@@ -2010,7 +2048,26 @@ void installEditorChords(GtkWidget* frame)
         if (key->is_modifier)
             return FALSE;
         g_object_set_data(G_OBJECT(frame), "shortcut-prefix", nullptr);
-        if ((key->state & gtk_accelerator_get_default_mod_mask()) != GDK_CONTROL_MASK)
+        auto modifiers = key->state & gtk_accelerator_get_default_mod_mask();
+        auto symbol = gdk_keyval_to_lower(key->keyval);
+        auto* group = G_ACTION_GROUP(frame);
+        const auto& bindings = *static_cast<const std::vector<UserShortcut>*>(g_object_get_data(G_OBJECT(frame), "user-shortcuts"));
+        for (auto it = bindings.rbegin(); it != bindings.rend(); ++it)
+        {
+            if (modifiers != it->modifiers || (!it->editorMessage && it->action != "nothing" && (!g_action_group_has_action(group, it->action.c_str()) ||
+                g_action_group_get_action_parameter_type(group, it->action.c_str()))))
+                continue;
+            if (prefix ? (prefix != it->first || symbol != it->second) : symbol != it->first)
+                continue;
+            if (!prefix && it->second)
+                g_object_set_data(G_OBJECT(frame), "shortcut-prefix", GUINT_TO_POINTER(symbol));
+            else if (it->editorMessage)
+                tab->editor.Call(static_cast<Scintilla::Message>(it->editorMessage));
+            else if (it->action != "nothing")
+                g_action_group_activate_action(group, it->action.c_str(), nullptr);
+            return TRUE;
+        }
+        if (modifiers != GDK_CONTROL_MASK)
             return FALSE;
         if (prefix)
         {
@@ -2043,7 +2100,7 @@ void installEditorChords(GtkWidget* frame)
         return FALSE;
     }), nullptr);
     g_signal_connect(frame, "key-release-event", G_CALLBACK(+[](GtkWidget* frame, GdkEventKey* key, gpointer) -> gboolean {
-        if (key->keyval == GDK_KEY_Control_L || key->keyval == GDK_KEY_Control_R)
+        if (key->is_modifier || key->keyval == GDK_KEY_Control_L || key->keyval == GDK_KEY_Control_R)
             g_object_set_data(G_OBJECT(frame), "shortcut-prefix", nullptr);
         return FALSE;
     }), nullptr);
@@ -2092,7 +2149,7 @@ GtkWidget* createWindow(GtkApplication* app)
         {"fold-level-9", editAction},
         {"bookmark", editAction}, {"clear-bookmarks", editAction}, {"previous-bookmark", editAction}, {"next-bookmark", editAction},
         {"toggle-overtype", editAction}, {"select-zoom", selectZoom, "i"}, {"zoom-in", editAction}, {"zoom-out", editAction}, {"zoom-reset", editAction},
-        {"follow-file", editAction, nullptr, "false"}, {"read-only", editAction, nullptr, "false"}, {"syntax-language", editAction}, {"functions", editAction}, {"document-format", editAction}, {"new-defaults", editAction}, {"auto-save", editAction, nullptr, "false"}, {"auto-braces", editAction, nullptr, "true"}, {"automatic-completion", editAction, nullptr, "true"}, {"completion", editAction}, {"snippet", editAction}, {"multi-edit", editAction}, {"font", editAction}, {"font-smoothing", editAction, nullptr, "false"}, {"right-margin", editAction}, {"indentation-guides", editAction, nullptr, "true"}, {"line-numbers", editAction, nullptr, "true"}, {"theme", editAction, nullptr, "true"}, {"system-theme", editAction, nullptr, "false"}, {"wrap-indent", editAction, nullptr, "false"}, {"wrap", editAction, nullptr, "false"}, {"whitespace", editAction, nullptr, "false"}, {"eol", editAction, nullptr, "false"}, {"brace", editAction}, {"select-braces", editAction},
+        {"follow-file", editAction, nullptr, "false"}, {"read-only", editAction, nullptr, "false"}, {"configure-shortcuts", configureShortcuts}, {"syntax-language", editAction}, {"functions", editAction}, {"document-format", editAction}, {"new-defaults", editAction}, {"auto-save", editAction, nullptr, "false"}, {"auto-braces", editAction, nullptr, "true"}, {"automatic-completion", editAction, nullptr, "true"}, {"completion", editAction}, {"snippet", editAction}, {"multi-edit", editAction}, {"font", editAction}, {"font-smoothing", editAction, nullptr, "false"}, {"right-margin", editAction}, {"indentation-guides", editAction, nullptr, "true"}, {"line-numbers", editAction, nullptr, "true"}, {"theme", editAction, nullptr, "true"}, {"system-theme", editAction, nullptr, "false"}, {"wrap-indent", editAction, nullptr, "false"}, {"wrap", editAction, nullptr, "false"}, {"whitespace", editAction, nullptr, "false"}, {"eol", editAction, nullptr, "false"}, {"brace", editAction}, {"select-braces", editAction},
         {"peek", lookupSymbol}, {"back", historyJump}, {"forward", historyJump}, {"dependencies", dependencies}, {"review", codeReview}, {"corresponding", lookupSymbol}, {"definition", lookupSymbol}, {"references", lookupSymbol}, {"find-folder", searchFolder}, {"reveal-file", workspaceAction}, {"workspace", workspaceAction}, {"open-folder", workspaceAction}, {"select-tab", tabCommand, "i"}, {"tab-list", tabCommand}, {"close-all", tabCommand}, {"close-others", tabCommand}, {"close", tabCommand}, {"next-tab", tabCommand}, {"previous-tab", tabCommand},
                                     {"show-git-changes", editAction, nullptr, "true"}, {"next-change", navigateChange}, {"previous-change", navigateChange}, {"new", newDocument}, {"new-copy", newDocument}, {"goto", goToLine}, {"open", chooseFile}, {"save", save}, {"save-as", save}, {"undo", history}, {"redo", history},
                                     {"regex-capture", findAction}, {"replace", findAction}, {"replace-one", findAction}, {"replace-all", findAction}, {"find", findAction}, {"find-selected-next", findAction}, {"find-selected-previous", findAction}, {"find-next", findAction}, {"find-previous", findAction}};

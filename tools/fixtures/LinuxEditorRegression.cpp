@@ -151,6 +151,8 @@ void run(const fs::path& home)
     std::ofstream(snippetDir / "autocomplete.ini") << "\xef\xbb\xbf[C/C++]\r\n; user overrides\r\n"
         "SNIPPET_class=replacement\\n^0^\r\nsnippet_for=\r\nsnippet_custom=hello\r\n"
         "[Python]\r\nsnippet_custom=other\r\n";
+    std::ofstream(snippetDir / "shortcuts.ini") << "\xef\xbb\xbf[shortcuts]\r\n"
+        "cmdNothing=Alt,VK_F8\r\ncmdLineWrap=Alt,VK_F8\r\ncmdLineWrap=Ctrl,K,J\r\nSCI_LINEDOWN=Alt,VK_F6\r\n";
     auto snippets = languageSnippets("C/C++");
     auto hasSnippet = [&](const char* key, const char* text) {
         return std::any_of(snippets.begin(), snippets.end(), [&](const Snippet& snippet) {
@@ -406,7 +408,15 @@ void run(const fs::path& home)
         return std::string(std::istreambuf_iterator<char>(input), {}) == expected;
     }, "Custom command chord failed to preserve argument boundaries, editor context, or working directory");
     sci.SetEmptySelection(0);
+    switchKey("key-press-event", GDK_KEY_F6, GDK_MOD1_MASK);
+    check(sci.LineFromPosition(sci.CurrentPos()) == 1, "Scintilla keyboard command did not move the caret");
+    sci.SetEmptySelection(0);
     auto previousWrap = sci.WrapMode();
+    switchKey("key-press-event", GDK_KEY_F8, GDK_MOD1_MASK);
+    check(sci.WrapMode() != previousWrap, "Later user shortcut did not override the earlier binding");
+    switchKey("key-press-event", GDK_KEY_k, GDK_CONTROL_MASK);
+    switchKey("key-press-event", GDK_KEY_j, GDK_CONTROL_MASK);
+    check(sci.WrapMode() == previousWrap, "User-defined chord did not dispatch the configured command");
     switchKey("key-press-event", GDK_KEY_e, GDK_CONTROL_MASK);
     switchKey("key-press-event", GDK_KEY_w, GDK_CONTROL_MASK);
     check(sci.WrapMode() != previousWrap && gtk_notebook_get_n_pages(book) == 3,
