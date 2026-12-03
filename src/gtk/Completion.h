@@ -10,6 +10,7 @@ class Completion
 {
 public:
     explicit Completion(Scintilla::ScintillaCall& editor) : editor(editor) {}
+    void refreshSnippets();
     void setLanguage(std::string_view name);
     void suggest(bool manual);
     void accept(std::string_view item, Scintilla::Position start);

@@ -3,6 +3,7 @@
 #include "RevealPosition.h"
 #include "Appearance.h"
 #include "SpellCheck.h"
+#include "SnippetConfig.h"
 #include "Theme.h"
 #include "icons/Icon.inc"
 #include <algorithm>
@@ -2025,6 +2026,15 @@ void editAction(GSimpleAction* action, GVariant*, gpointer data)
     }
     else if (name == "completion")
         tab.completion->suggest(true);
+    else if (name == "configure-snippets")
+    {
+        if (configureSnippets(GTK_WINDOW(tab.frame), tab.language))
+        {
+            auto* book = notebook(tab.frame);
+            for (int i = 0; i < gtk_notebook_get_n_pages(book); ++i)
+                tabAt(book, i)->completion->refreshSnippets();
+        }
+    }
     else if (name == "snippet")
         tab.completion->insertSnippet(GTK_WINDOW(tab.frame));
     else if (name == "wrap-indent")
@@ -2230,7 +2240,7 @@ GtkWidget* createWindow(GtkApplication* app)
         {"fold-level-9", editAction},
         {"bookmark", editAction}, {"clear-bookmarks", editAction}, {"previous-bookmark", editAction}, {"next-bookmark", editAction},
         {"toggle-overtype", editAction}, {"select-zoom", selectZoom, "i"}, {"zoom-in", editAction}, {"zoom-out", editAction}, {"zoom-reset", editAction},
-        {"follow-file", editAction, nullptr, "false"}, {"read-only", editAction, nullptr, "false"}, {"configure-shortcuts", configureShortcuts}, {"syntax-language", editAction}, {"functions", editAction}, {"document-format", editAction}, {"new-defaults", editAction}, {"auto-save", editAction, nullptr, "false"}, {"spell-check", editAction, nullptr, "false"}, {"spell-language", editAction}, {"spell-correct", editAction}, {"spell-comments", editAction, nullptr, "false"}, {"spell-uppercase", editAction, nullptr, "true"}, {"auto-braces", editAction, nullptr, "true"}, {"automatic-completion", editAction, nullptr, "true"}, {"completion", editAction}, {"snippet", editAction}, {"multi-edit", editAction}, {"font", editAction}, {"font-smoothing", editAction, nullptr, "false"}, {"right-margin", editAction}, {"indentation-guides", editAction, nullptr, "true"}, {"line-numbers", editAction, nullptr, "true"}, {"theme", editAction, nullptr, "true"}, {"system-theme", editAction, nullptr, "false"}, {"wrap-indent", editAction, nullptr, "false"}, {"wrap", editAction, nullptr, "false"}, {"whitespace", editAction, nullptr, "false"}, {"eol", editAction, nullptr, "false"}, {"brace", editAction}, {"select-braces", editAction},
+        {"follow-file", editAction, nullptr, "false"}, {"read-only", editAction, nullptr, "false"}, {"configure-shortcuts", configureShortcuts}, {"syntax-language", editAction}, {"functions", editAction}, {"document-format", editAction}, {"new-defaults", editAction}, {"auto-save", editAction, nullptr, "false"}, {"spell-check", editAction, nullptr, "false"}, {"spell-language", editAction}, {"spell-correct", editAction}, {"spell-comments", editAction, nullptr, "false"}, {"spell-uppercase", editAction, nullptr, "true"}, {"auto-braces", editAction, nullptr, "true"}, {"automatic-completion", editAction, nullptr, "true"}, {"completion", editAction}, {"snippet", editAction}, {"configure-snippets", editAction}, {"multi-edit", editAction}, {"font", editAction}, {"font-smoothing", editAction, nullptr, "false"}, {"right-margin", editAction}, {"indentation-guides", editAction, nullptr, "true"}, {"line-numbers", editAction, nullptr, "true"}, {"theme", editAction, nullptr, "true"}, {"system-theme", editAction, nullptr, "false"}, {"wrap-indent", editAction, nullptr, "false"}, {"wrap", editAction, nullptr, "false"}, {"whitespace", editAction, nullptr, "false"}, {"eol", editAction, nullptr, "false"}, {"brace", editAction}, {"select-braces", editAction},
         {"peek", lookupSymbol}, {"back", historyJump}, {"forward", historyJump}, {"dependencies", dependencies}, {"review", codeReview}, {"corresponding", lookupSymbol}, {"definition", lookupSymbol}, {"references", lookupSymbol}, {"find-folder", searchFolder}, {"reveal-file", workspaceAction}, {"workspace", workspaceAction}, {"open-folder", workspaceAction}, {"select-tab", tabCommand, "i"}, {"tab-list", tabCommand}, {"close-all", tabCommand}, {"close-others", tabCommand}, {"close", tabCommand}, {"next-tab", tabCommand}, {"previous-tab", tabCommand},
                                     {"show-git-changes", editAction, nullptr, "true"}, {"next-change", navigateChange}, {"previous-change", navigateChange}, {"new", newDocument}, {"new-copy", newDocument}, {"goto", goToLine}, {"open", chooseFile}, {"save", save}, {"save-as", save}, {"undo", history}, {"redo", history},
                                     {"regex-capture", findAction}, {"replace", findAction}, {"replace-one", findAction}, {"replace-all", findAction}, {"find", findAction}, {"find-selected-next", findAction}, {"find-selected-previous", findAction}, {"find-next", findAction}, {"find-previous", findAction}};

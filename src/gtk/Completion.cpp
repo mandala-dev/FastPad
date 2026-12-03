@@ -43,11 +43,16 @@ std::string snippetPreview(const std::string& source)
 
 }
 
+void Completion::refreshSnippets()
+{
+    snippets = languageSnippets(language);
+}
+
 void Completion::setLanguage(std::string_view name)
 {
     language = name;
     words = languageWords(name);
-    snippets = languageSnippets(name);
+    refreshSnippets();
     offeredSnippets.clear();
     editor.AutoCSetSeparator('\n');
     editor.AutoCSetTypeSeparator(0x1f);

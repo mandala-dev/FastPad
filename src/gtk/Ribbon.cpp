@@ -74,6 +74,7 @@ constexpr Command commands[] = {
     {"block-comment", "Toggle Block Comment", "", "Main", "Code"},
     {"automatic-completion", "Suggest While Typing", "", "Main", "Code", "autocomplete.png"},
     {"completion", "Complete Word", "<Primary>space", "Main", "Code"},
+    {"configure-snippets", "Configure Code Snippets", "", "Main", "Code"},
     {"snippet", "Insert Snippet", "", "Main", "Code"},
     {"duplicate", "Duplicate", "<Primary>d", "Main", "Other operations", "LineDupL.png"},
     {"uppercase", "Uppercase", "<Primary><Shift>u", "Main", "Other operations", "UpperCaseS.png"},

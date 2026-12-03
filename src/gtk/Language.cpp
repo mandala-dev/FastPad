@@ -146,7 +146,8 @@ std::vector<Snippet> languageSnippets(std::string_view language)
         if (row.starts_with('['))
         {
             auto end = row.find(']');
-            active = end != row.npos && row.substr(1, end - 1) == language;
+            active = end != row.npos && end - 1 == language.size() &&
+                     !g_ascii_strncasecmp(row.data() + 1, language.data(), language.size());
             continue;
         }
         if (!active || g_ascii_strncasecmp(row.data(), "snippet_", 8) != 0)

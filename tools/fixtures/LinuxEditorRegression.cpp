@@ -163,7 +163,7 @@ void run(const fs::path& home)
     Preferences::get().setSpellLanguage("revpad_test");
     auto snippetDir = fs::path(g_get_user_config_dir()) / "revpad";
     fs::create_directories(snippetDir);
-    std::ofstream(snippetDir / "autocomplete.ini") << "\xef\xbb\xbf[C/C++]\r\n; user overrides\r\n"
+    std::ofstream(snippetDir / "autocomplete.ini") << "\xef\xbb\xbf[c/c++]\r\n; user overrides\r\n"
         "SNIPPET_class=replacement\\n^0^\r\nsnippet_for=\r\nsnippet_custom=hello\r\n"
         "[Python]\r\nsnippet_custom=other\r\n";
     std::ofstream(snippetDir / "shortcuts.ini") << "\xef\xbb\xbf[shortcuts]\r\n"
@@ -233,6 +233,35 @@ void run(const fs::path& home)
         }, const_cast<char*>(option));
         action(command);
     };
+    auto snippetPath = snippetDir / "autocomplete.ini";
+    std::ofstream(snippetPath) << "; previous settings\r\n[Python]\r\nsnippet_keep=unchanged\r\n";
+    g_idle_add([](gpointer) -> gboolean {
+        auto* windows = gtk_window_list_toplevels();
+        for (auto* item = windows; item; item = item->next)
+        {
+            if (!GTK_IS_DIALOG(item->data) || g_strcmp0(gtk_window_get_title(GTK_WINDOW(item->data)), "Code Snippets")) continue;
+            auto* dialog = GTK_WIDGET(item->data);
+            auto* name = GTK_ENTRY(childOfType(dialog, GTK_TYPE_ENTRY));
+            auto* text = GTK_TEXT_VIEW(childOfType(dialog, GTK_TYPE_TEXT_VIEW));
+            gtk_entry_set_text(name, "revpad_test");
+            gtk_text_buffer_set_text(gtk_text_view_get_buffer(text), "first\n\t^0^", -1);
+            gtk_dialog_response(GTK_DIALOG(dialog), 2);
+            g_idle_add([](gpointer data) -> gboolean {
+                gtk_dialog_response(GTK_DIALOG(data), GTK_RESPONSE_CLOSE);
+                return G_SOURCE_REMOVE;
+            }, dialog);
+        }
+        g_list_free(windows);
+        return G_SOURCE_REMOVE;
+    }, nullptr);
+    action("configure-snippets");
+    auto savedSnippets = languageSnippets("C/C++");
+    check(std::any_of(savedSnippets.begin(), savedSnippets.end(), [](const Snippet& entry) {
+        return entry.name == "revpad_test" && entry.text == "first\\n\\t^0^";
+    }), "The snippet configuration dialog did not save multiline text for the active language");
+    std::ifstream snippetFile(snippetPath, std::ios::binary);
+    std::string snippetBytes(std::istreambuf_iterator<char>(snippetFile), {});
+    check(snippetBytes.starts_with("; previous settings\r\n[Python]\r\nsnippet_keep=unchanged\r\n"), "Editing snippets changed another section");
     action("spell-check");
     sci.SetText("badword // hello wrongword ACRONYM id123");
     sci.Colourise(0, -1);

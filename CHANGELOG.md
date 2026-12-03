@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Main → Code → Configure Code Snippets on Linux lets you create, edit, and delete language-specific snippets. Changes are saved in the Windows autocomplete.ini format and apply to open tabs.
+
 - Main → Spell Check on Linux underlines spelling errors using installed Hunspell dictionaries. Select a language, limit checks to comments and strings, include or skip uppercase words, and use the editor context menu to correct, ignore, or add a word to your personal dictionary.
 
 - On Linux, Other → Misc → Keyboard Shortcuts opens shortcuts.ini. The editor reads Windows-style single-key bindings and chords for supported commands at startup, including cmdCodeReview and cmdNothing. It also accepts custom virtual-key names from the [virtkeys] section and hexadecimal character codes.
