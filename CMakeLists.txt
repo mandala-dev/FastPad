@@ -107,6 +107,7 @@ add_library(revpad_app STATIC
     src/gtk/Workspace.cpp
     src/gtk/FolderSearch.cpp
     src/gtk/Functions.cpp
+    src/gtk/RegexCapture.cpp
     src/gtk/FindBar.cpp
     src/gtk/FileCommands.cpp
     src/gtk/FileWatch.cpp

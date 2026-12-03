@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- On Linux, the Find dropdown now includes Capture Regex. Extract matches into a selectable result pane with numbered groups, ignore-case and multiline options, saved search and format histories, and capture highlights in the source.
+
 - Auto Save in the Linux Save dropdown writes modified named files when the editor loses focus, switches tabs, or closes. Conflicts leave the buffer dirty and report the save error in the status bar.
 
 - Linux tabs now offer Move File to Trash from their context menu and the command palette. Modified tabs offer Save, Keep Draft, Discard, and Cancel before the file moves.

@@ -199,6 +199,39 @@ void run(const fs::path& home)
     auto action = [&](const char* command) { g_action_group_activate_action(G_ACTION_GROUP(frame), command, nullptr); };
     check(sci.EOLMode() == Scintilla::EndOfLine::CrLf && sci.TabWidth() == 3 && sci.Indent() == 3, "Formatting was not detected");
     check(sci.StyleAt(0) == 5 && sci.MarginWidthN(0) > 0, "C++ syntax or line numbers missing");
+    action("regex-capture");
+    auto* capture = gtk_window_list_toplevels();
+    GtkWidget* captureDialog = nullptr;
+    for (auto* item = capture; item; item = item->next)
+        if (GTK_IS_DIALOG(item->data) && g_strcmp0(gtk_window_get_title(GTK_WINDOW(item->data)), "Capture Regex") == 0)
+            captureDialog = GTK_WIDGET(item->data);
+    g_list_free(capture);
+    check(captureDialog, "Capture Regex dialog did not open");
+    auto* captureQuery = GTK_ENTRY(childOfType(captureDialog, GTK_TYPE_ENTRY, "patterns"));
+    auto* captureFormat = GTK_ENTRY(childOfType(captureDialog, GTK_TYPE_ENTRY, "formats"));
+    gtk_entry_set_text(captureQuery, "(int) (answer)");
+    gtk_entry_set_text(captureFormat, "$2=$1 $$");
+    gtk_dialog_response(GTK_DIALOG(captureDialog), GTK_RESPONSE_APPLY);
+    auto* captureOutput = SCINTILLA_OBJECT(childOfType(captureDialog, SCINTILLA_TYPE_OBJECT));
+    char captured[64]{};
+    scintilla_object_send_message(captureOutput, SCI_GETTEXT, sizeof(captured), reinterpret_cast<sptr_t>(captured));
+    check(g_str_equal(captured, "answer=int $") && sci.IndicatorValueAt(20, 4) &&
+          Preferences::get().captureHistory("patterns").front() == "(int) (answer)", "Capture formatting, highlighting or history failed");
+    gtk_entry_set_text(captureQuery, "(?:)");
+    gtk_dialog_response(GTK_DIALOG(captureDialog), GTK_RESPONSE_APPLY);
+    check(scintilla_object_send_message(captureOutput, SCI_GETLENGTH, 0, 0) == 0,
+          "Capture Regex emitted an empty match");
+    gtk_entry_set_text(captureQuery, "(");
+    gtk_dialog_response(GTK_DIALOG(captureDialog), GTK_RESPONSE_APPLY);
+    gtk_entry_set_text(captureQuery, "(answer)");
+    gtk_entry_set_text(captureFormat, "$1\\x21\\0");
+    gtk_dialog_response(GTK_DIALOG(captureDialog), GTK_RESPONSE_APPLY);
+    check(scintilla_object_send_message(captureOutput, SCI_GETLENGTH, 0, 0) == 8 &&
+          scintilla_object_send_message(captureOutput, SCI_GETCHARAT, 6, 0) == '!' &&
+          scintilla_object_send_message(captureOutput, SCI_GETCHARAT, 7, 0) == 0,
+          "Capture Regex lost numeric escapes or failed to recover from an invalid pattern");
+    gtk_dialog_response(GTK_DIALOG(captureDialog), GTK_RESPONSE_CLOSE);
+    check(!sci.IndicatorValueAt(20, 4), "Closing Capture Regex left highlights behind");
     sci.GotoPos(1);
     action("uppercase");
     check(sci.StringOfRange({sci.SelectionStart(), sci.SelectionEnd()}).starts_with("INT"), "Uppercase with a caret did not convert the current line");

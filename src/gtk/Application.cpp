@@ -18,6 +18,7 @@
 #include "FolderSearch.h"
 #include "TextFormat.h"
 #include "FindBar.h"
+#include "RegexCapture.h"
 #include "Functions.h"
 #include "Drafts.h"
 #include "ClangLookup.h"
@@ -124,7 +125,10 @@ NavigationTrail& trail(GtkWidget* frame)
 
 void findAction(GSimpleAction* action, GVariant*, gpointer data)
 {
-    currentTab(data)->findBar->command(g_action_get_name(G_ACTION(action)));
+    auto& tab = *currentTab(data);
+    auto* name = g_action_get_name(G_ACTION(action));
+    if (g_str_equal(name, "regex-capture")) showRegexCapture(tab.widget, tab.editor);
+    else tab.findBar->command(name);
 }
 
 void fileAction(GSimpleAction* action, GVariant*, gpointer data)
@@ -1968,7 +1972,7 @@ GtkWidget* createWindow(GtkApplication* app)
         {"follow-file", editAction, nullptr, "false"}, {"read-only", editAction, nullptr, "false"}, {"syntax-language", editAction}, {"functions", editAction}, {"document-format", editAction}, {"new-defaults", editAction}, {"auto-save", editAction, nullptr, "false"}, {"auto-braces", editAction, nullptr, "true"}, {"automatic-completion", editAction, nullptr, "true"}, {"completion", editAction}, {"snippet", editAction}, {"multi-edit", editAction}, {"font", editAction}, {"right-margin", editAction}, {"indentation-guides", editAction, nullptr, "true"}, {"line-numbers", editAction, nullptr, "true"}, {"theme", editAction, nullptr, "true"}, {"system-theme", editAction, nullptr, "false"}, {"wrap-indent", editAction, nullptr, "false"}, {"wrap", editAction, nullptr, "false"}, {"whitespace", editAction, nullptr, "false"}, {"eol", editAction, nullptr, "false"}, {"brace", editAction}, {"select-braces", editAction},
         {"peek", lookupSymbol}, {"back", historyJump}, {"forward", historyJump}, {"dependencies", dependencies}, {"review", codeReview}, {"corresponding", lookupSymbol}, {"definition", lookupSymbol}, {"references", lookupSymbol}, {"find-folder", searchFolder}, {"reveal-file", workspaceAction}, {"workspace", workspaceAction}, {"open-folder", workspaceAction}, {"select-tab", tabCommand, "i"}, {"tab-list", tabCommand}, {"close-all", tabCommand}, {"close-others", tabCommand}, {"close", tabCommand}, {"next-tab", tabCommand}, {"previous-tab", tabCommand},
                                     {"show-git-changes", editAction, nullptr, "true"}, {"next-change", navigateChange}, {"previous-change", navigateChange}, {"new", newDocument}, {"new-copy", newDocument}, {"goto", goToLine}, {"open", chooseFile}, {"save", save}, {"save-as", save}, {"undo", history}, {"redo", history},
-                                    {"replace", findAction}, {"replace-one", findAction}, {"replace-all", findAction}, {"find", findAction}, {"find-selected-next", findAction}, {"find-selected-previous", findAction}, {"find-next", findAction}, {"find-previous", findAction}};
+                                    {"regex-capture", findAction}, {"replace", findAction}, {"replace-one", findAction}, {"replace-all", findAction}, {"find", findAction}, {"find-selected-next", findAction}, {"find-selected-previous", findAction}, {"find-next", findAction}, {"find-previous", findAction}};
     g_action_map_add_action_entries(G_ACTION_MAP(frame), entries, G_N_ELEMENTS(entries), frame);
     syncReopen(frame);
     syncLaunchActions(frame);

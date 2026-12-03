@@ -47,6 +47,7 @@ constexpr Command commands[] = {
     {"find-next", "Next Match", "F3", "Main", "Find", "FindNextL.png"},
     {"find-previous", "Previous Match", "<Shift>F3", "Main", "Find", "FindPrevL.png"},
     {"find-selected-next", "Next Selected Text", "<Primary>F3", "Main", "Find", "FindNextSelL.png", "Next Selected"},
+    {"regex-capture", "Capture Regex", "", "Main", "Find"},
     {"replace", "Replace", "<Primary>h", "Main", "Find"},
     {"find-folder", "Find in Folder", "<Primary><Shift>f", "Main", "Find"},
     {"definition", "Definition", "F12|F2", "Main", "Find"},
@@ -257,19 +258,32 @@ GtkWidget* ribbonButton(const Command& command, bool primary)
         tip += " (" + key + ")";
     gtk_widget_set_tooltip_text(button, tip.c_str());
     atk_object_set_name(gtk_widget_get_accessible(button), command.title);
-    if (name == "save")
+    if (name == "save" || name == "find")
     {
         auto* split = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
         auto* choices = gtk_menu_button_new();
         auto* menu = g_menu_new();
-        g_menu_append(menu, "Save As", "win.save-as");
-        g_menu_append(menu, "Save All", "win.save-all");
-        g_menu_append(menu, "Auto Save", "win.auto-save");
+        const char* tooltip;
+        if (name == "save")
+        {
+            g_menu_append(menu, "Save As", "win.save-as");
+            g_menu_append(menu, "Save All", "win.save-all");
+            g_menu_append(menu, "Auto Save", "win.auto-save");
+            tooltip = "More save options";
+        }
+        else
+        {
+            g_menu_append(menu, "Capture Regex", "win.regex-capture");
+            g_menu_append(menu, "Definition", "win.definition");
+            g_menu_append(menu, "References", "win.references");
+            g_menu_append(menu, "Peek Definition", "win.peek");
+            tooltip = "More find options";
+        }
         gtk_menu_button_set_menu_model(GTK_MENU_BUTTON(choices), G_MENU_MODEL(menu));
         g_object_unref(menu);
         gtk_button_set_relief(GTK_BUTTON(choices), GTK_RELIEF_NONE);
-        gtk_widget_set_tooltip_text(choices, "More save options");
-        atk_object_set_name(gtk_widget_get_accessible(choices), "More save options");
+        gtk_widget_set_tooltip_text(choices, tooltip);
+        atk_object_set_name(gtk_widget_get_accessible(choices), tooltip);
         gtk_box_pack_start(GTK_BOX(split), button, TRUE, TRUE, 0);
         gtk_box_pack_start(GTK_BOX(split), choices, FALSE, FALSE, 0);
         return split;

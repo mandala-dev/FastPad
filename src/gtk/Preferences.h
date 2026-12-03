@@ -24,6 +24,8 @@ class Preferences
 {
 public:
     static Preferences& get();
+    std::vector<std::string> captureHistory(const char* key) const;
+    void rememberCapture(const char* key, const std::string& value);
     LaunchCommands launchCommands() const;
     void setLaunchCommands(const LaunchCommands& commands);
     GtkPageSetup* pageSetup() const;

@@ -162,6 +162,22 @@ void writeList(GKeyFile* config, const char* group, const char* key, const std::
 }
 }
 
+std::vector<std::string> Preferences::captureHistory(const char* key) const
+{
+    return readList(config, "regex-capture", key);
+}
+
+void Preferences::rememberCapture(const char* key, const std::string& value)
+{
+    auto values = captureHistory(key);
+    if (!values.empty() && values.front() == value) return;
+    std::erase(values, value);
+    values.insert(values.begin(), value);
+    if (values.size() > 20) values.resize(20);
+    writeList(config, "regex-capture", key, values);
+    flush();
+}
+
 LaunchCommands Preferences::launchCommands() const
 {
     LaunchCommands result;
