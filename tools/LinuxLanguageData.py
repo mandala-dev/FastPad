@@ -67,9 +67,9 @@ for section, languages in config["lexers"].items():
 for section in config.sections():
     if section.startswith("lang_"):
         values = config[section]
-        line = values.get("CommentLine", "")
-        begin = values.get("CommentStreamStart", "")
-        end = values.get("CommentStreamEnd", "")
+        line = values.get("CommentLine", "").rstrip("~")
+        begin = values.get("CommentStreamStart", "").rstrip("~")
+        end = values.get("CommentStreamEnd", "").rstrip("~")
         if line or (begin and end):
             add("commentStyles", section[5:], line, begin, end, int(values.get("CommentLineAtStart", "0") == "1"))
         for key, value in values.items():

@@ -1,4 +1,5 @@
 #include "Preferences.h"
+#include "Language.h"
 #include <algorithm>
 
 namespace
@@ -12,6 +13,22 @@ std::string bookmarkKey(GFile* file)
     g_free(uri);
     return result;
 }
+std::string syntaxKey(GFile* file)
+{
+    gchar* basename = g_file_get_basename(file);
+    std::string name = basename ? basename : "";
+    g_free(basename);
+    auto dot = name.find_last_of('.');
+    if (dot == name.npos || dot + 1 == name.size() || !languageForFile(name).empty())
+        return "file-" + bookmarkKey(file);
+    auto ext = name.substr(dot + 1);
+    std::transform(ext.begin(), ext.end(), ext.begin(), [](char c) { return g_ascii_tolower(c); });
+    auto* hash = g_compute_checksum_for_string(G_CHECKSUM_SHA256, ext.c_str(), -1);
+    auto result = std::string("extension-") + hash;
+    g_free(hash);
+    return result;
+}
+
 }
 
 Preferences& Preferences::get()
@@ -294,6 +311,25 @@ void Preferences::remember(const char* kind, GFile* file)
             values.erase(std::next(oldest).base());
     }
     writeList(config, "recent", kind, values);
+    flush();
+}
+
+std::optional<std::string> Preferences::syntaxLanguage(GFile* file) const
+{
+    auto* value = g_key_file_get_string(config, "syntax", syntaxKey(file).c_str(), nullptr);
+    if (!value) return std::nullopt;
+    std::string language(value);
+    g_free(value);
+    return language;
+}
+
+void Preferences::setSyntaxLanguage(GFile* file, std::optional<std::string_view> language)
+{
+    auto key = syntaxKey(file);
+    if (language)
+        g_key_file_set_string(config, "syntax", key.c_str(), std::string(*language).c_str());
+    else
+        g_key_file_remove_key(config, "syntax", key.c_str(), nullptr);
     flush();
 }
 

@@ -2,6 +2,8 @@
 
 #include <gtk/gtk.h>
 #include <array>
+#include <optional>
+#include <string_view>
 #include <string>
 #include <vector>
 
@@ -47,6 +49,8 @@ public:
     void forgetRecent(const char* kind, const std::string& uri);
     void clearRecent(const char* kind);
     void remember(const char* kind, GFile* file);
+    std::optional<std::string> syntaxLanguage(GFile* file) const;
+    void setSyntaxLanguage(GFile* file, std::optional<std::string_view> language);
     std::vector<int> bookmarks(GFile* file) const;
     void setBookmarks(GFile* file, const std::vector<int>& lines);
 

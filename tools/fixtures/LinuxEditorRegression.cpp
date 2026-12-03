@@ -1094,12 +1094,20 @@ void run(const fs::path& home)
         }, const_cast<char*>(language));
         action("syntax-language");
     };
+    xml.SetSel(2, 6);
+    action("comment");
+    check(xml.StringOfRange({0, xml.LineEndPosition(0)}) == "  <!--<a/>-->" &&
+          xml.StringOfRange({xml.SelectionStart(), xml.SelectionEnd()}) == "<a/>", "Comment did not wrap the selected XML fragment");
+    action("uncomment");
+    check(xml.StringOfRange({0, xml.LineEndPosition(0)}) == "  <a/>", "Uncomment did not remove the enclosing delimiters");
+    xml.Undo();
+    xml.Undo();
     auto detectedLexer = xml.Lexer();
     chooseLanguage("Python");
     check(xml.Lexer() == 2 && !xml.Modify(), "Manual language selection altered file contents or missed Python");
     xml.GotoLine(0);
     action("toggle-comment");
-    check(xml.StringOfRange({0, 4}) == "  # ", "Manual language selection did not update comment commands");
+    check(xml.StringOfRange({0, 4}) == "  #<", "Manual language selection did not update comment commands");
     xml.Undo();
     chooseLanguage("Automatic");
     check(xml.Lexer() == detectedLexer, "Automatic language selection did not restore the XML lexer");
@@ -1119,6 +1127,19 @@ void run(const fs::path& home)
     action("save");
     action("close");
 
+    auto unknownA = root / "first.revtest", unknownB = root / "second.REVTEST";
+    std::ofstream(unknownA) << "def one(): pass";
+    std::ofstream(unknownB) << "def two(): pass";
+    open(app, unknownA);
+    chooseLanguage("Python");
+    action("close");
+    open(app, unknownB);
+    check(editor(book).Lexer() == 2 && !editor(book).Modify(), "Unknown extension did not inherit its saved syntax language");
+    chooseLanguage("Automatic");
+    action("close");
+    open(app, unknownA);
+    check(editor(book).Lexer() != 2, "Clearing an extension override did not restore automatic detection");
+    action("close");
     auto python = root / "script.py";
     std::ofstream(python) << "# sample\n";
     open(app, python);

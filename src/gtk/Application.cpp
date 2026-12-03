@@ -158,11 +158,14 @@ void syncViewActions(EditorTab& tab)
     auto* protect = g_action_map_lookup_action(G_ACTION_MAP(tab.frame), "read-only");
     g_simple_action_set_enabled(G_SIMPLE_ACTION(protect), !tab.following);
     for (auto key : {"delete-selection", "cut", "cut-formatted", "paste", "paste-history", "duplicate", "move-up", "move-down", "remove-empty", "uppercase",
-                     "lowercase", "join-lines", "split-lines", "sort-lines", "trim", "tabs-to-spaces", "spaces-to-tabs", "toggle-comment", "document-format", "snippet", "completion", "replace-one", "replace-all"})
+                     "lowercase", "join-lines", "split-lines", "sort-lines", "trim", "tabs-to-spaces", "spaces-to-tabs", "document-format", "snippet", "completion", "replace-one", "replace-all"})
     {
         auto* action = g_action_map_lookup_action(G_ACTION_MAP(tab.frame), key);
         g_simple_action_set_enabled(G_SIMPLE_ACTION(action), !locked);
     }
+    for (auto key : {"comment", "uncomment", "toggle-comment"})
+        g_simple_action_set_enabled(G_SIMPLE_ACTION(g_action_map_lookup_action(G_ACTION_MAP(tab.frame), key)),
+                                   !locked && (*tab.comment.line || (*tab.comment.begin && *tab.comment.end)));
     auto* blockComment = g_action_map_lookup_action(G_ACTION_MAP(tab.frame), "block-comment");
     g_simple_action_set_enabled(G_SIMPLE_ACTION(blockComment), !locked && *tab.comment.begin && *tab.comment.end);
     set("theme", editorUsesDarkTheme());
@@ -209,6 +212,22 @@ void updateLineNumbers(Scintilla::ScintillaCall& editor)
     auto digits = std::to_string(editor.LineCount()).size();
     std::string sample(std::max<size_t>(3, digits), '9');
     editor.SetMarginWidthN(0, editor.TextWidth(STYLE_LINENUMBER, sample.c_str()) + 8);
+}
+
+void loadSyntaxOverride(EditorTab& tab)
+{
+    if (!tab.file) return;
+    auto saved = Preferences::get().syntaxLanguage(tab.file);
+    if (!saved) return;
+    if (saved->empty())
+        tab.languageOverride = std::string_view{};
+    else
+        for (auto language : availableLanguages())
+            if (language == *saved)
+            {
+                tab.languageOverride = language;
+                break;
+            }
 }
 
 void setFileLanguage(EditorTab& window)
@@ -962,6 +981,8 @@ bool saveDocument(EditorTab& window, bool saveAs, bool automatic = false)
     window.watch->reset(window.file, window.etag, window.digest);
     if (renamed)
     {
+        if (window.languageOverride) Preferences::get().setSyntaxLanguage(window.file, window.languageOverride);
+        else loadSyntaxOverride(window);
         setFileLanguage(window);
         if (currentTab(window.frame) == &window)
             syncViewActions(window);
@@ -1813,6 +1834,7 @@ void editAction(GSimpleAction* action, GVariant*, gpointer data)
                 tab.languageOverride.reset();
             else
                 tab.languageOverride = choice == 1 ? std::string_view{} : languages[choice - 2];
+            if (tab.file) prefs.setSyntaxLanguage(tab.file, tab.languageOverride);
             setFileLanguage(tab);
             updatePosition(tab);
         }
@@ -2041,7 +2063,7 @@ GtkWidget* createWindow(GtkApplication* app)
         {"mark-1", markSelection}, {"mark-2", markSelection}, {"mark-3", markSelection}, {"mark-4", markSelection}, {"clear-marks", markSelection},
         {"delete-selection", editAction}, {"cut-formatted", editAction}, {"copy-formatted", editAction}, {"cut", editAction}, {"copy", editAction}, {"paste", editAction}, {"paste-history", editAction}, {"select-all", editAction},
         {"duplicate", editAction}, {"line-ends", editAction}, {"remove-empty", editAction}, {"move-up", editAction}, {"move-down", editAction},
-        {"uppercase", editAction}, {"lowercase", editAction}, {"block-comment", editAction}, {"toggle-comment", editAction},
+        {"uppercase", editAction}, {"lowercase", editAction}, {"comment", editAction}, {"uncomment", editAction}, {"block-comment", editAction}, {"toggle-comment", editAction},
         {"join-lines", editAction}, {"split-lines", editAction}, {"sort-lines", editAction}, {"trim", editAction}, {"tabs-to-spaces", editAction}, {"spaces-to-tabs", editAction},
         {"folding-on", editAction}, {"folding-off", editAction}, {"fold-all", editAction}, {"fold-current", editAction}, {"fold-collapse", editAction}, {"fold-expand", editAction},
         {"fold-level-0", editAction},
@@ -2279,6 +2301,7 @@ void openDocument(GtkApplication* app, GFile* file, const Draft* draft)
         window->editor.AddText(text.size(), text.data());
         window->editor.GotoPos(0);
     }
+    loadSyntaxOverride(*window);
     setFileLanguage(*window);
     window->editor.SetMarginTypeN(0, Scintilla::MarginType::Number);
     updateLineNumbers(window->editor);

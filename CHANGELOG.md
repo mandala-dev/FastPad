@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Main → Code → Syntax Language remembers a choice for the current file, or for its extension when that extension has no built-in language. Automatic clears the override.
+
+- The Linux Code group now has the Windows Comment and Uncomment buttons. They use the language’s line markers for whole lines and paired markers for partial selections. Ctrl+/ uses the same comment spacing on both platforms.
+
 - The Linux font chooser supports bold and italic faces. Other → Font → Font Smoothing controls editor text antialiasing and remembers the setting across restarts.
 
 - The Linux editor context menu now includes case conversion and folding controls. Delete works at the caret. Hiding the folding margin expands collapsed lines and saves the preference for future tabs.

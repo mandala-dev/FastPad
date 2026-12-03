@@ -272,11 +272,15 @@ void editCommand(Scintilla::ScintillaCall& editor, std::string_view command, con
     else if (command == "whitespace") editor.SetViewWS(editor.ViewWS() == Scintilla::WhiteSpace::Invisible ?
         Scintilla::WhiteSpace::VisibleAlways : Scintilla::WhiteSpace::Invisible);
     else if (command == "eol") editor.SetViewEOL(!editor.ViewEOL());
+    else if (command == "comment")
+        commentSelection(editor, comment.line, comment.begin, comment.end, comment.atStart);
+    else if (command == "uncomment")
+        uncommentSelection(editor, comment.line, comment.begin, comment.end);
     else if (command == "block-comment") toggleBlockComment(editor, comment);
     else if (command == "toggle-comment")
     {
         if (*comment.line)
-            toggleLineComments(editor, comment.line, "", comment.atStart, true);
+            toggleLineComments(editor, comment.line, "", comment.atStart, false);
         else if (*comment.begin && *comment.end)
             toggleLineComments(editor, comment.begin, comment.end, comment.atStart, false);
     }
