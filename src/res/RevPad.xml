@@ -933,10 +933,16 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
     <Command Name="cmdPluginCmdLast" Id="40040"/>
 
     <Command Name="cmdFontSmoothing" LabelTitle="Font smoothing" TooltipDescription="Smooth the edges of editor text" />
-    <Command Name="cmdGitGroup" LabelTitle="Git" />
-    <Command Name="cmdShowGitChanges" LabelTitle="Show Git Changes" TooltipDescription="Compare the current editor buffer with HEAD" />
-    <Command Name="cmdNextGitChange" LabelTitle="Next Git Change" />
-    <Command Name="cmdPrevGitChange" LabelTitle="Previous Git Change" />
+    <Command Name="cmdGitGroup" LabelTitle="Git Changes" />
+    <Command Name="cmdShowGitChanges" LabelTitle="Show Git Changes" TooltipDescription="Compare the current editor buffer with HEAD">
+      <Command.LargeImages><Image>res/GitChangesL.png</Image></Command.LargeImages>
+    </Command>
+    <Command Name="cmdNextGitChange" LabelTitle="Next Git Change">
+      <Command.LargeImages><Image>res/NextL.png</Image></Command.LargeImages>
+    </Command>
+    <Command Name="cmdPrevGitChange" LabelTitle="Previous Git Change">
+      <Command.LargeImages><Image>res/PrevL.png</Image></Command.LargeImages>
+    </Command>
     <Command Name="cmdRecentFolder" LabelTitle="Open Recent" Keytip="RF">
       <Command.SmallImages><Image>res/OpenRecentS.png</Image></Command.SmallImages>
       <Command.LargeImages><Image>res/OpenRecentL.png</Image></Command.LargeImages>
@@ -951,6 +957,7 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
     <Command Name="cmdCodeReview" LabelTitle="Code Review" TooltipDescription="Review workspace C/C++ code for duplicate functions, magic numbers, and Cppcheck findings">
       <Command.LargeImages><Image>res/FindNextSelL.png</Image></Command.LargeImages>
     </Command>
+    <Command Name="cmdWorkspaceGroup" LabelTitle="Workspace" />
   </Application.Commands>
   <Application.Views>
     <Ribbon>
@@ -996,7 +1003,9 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
             <ScalingPolicy>
               <ScalingPolicy.IdealSizes>
                 <!-- This describes the maximum size of each group in the tab. -->
-                <Scale Group="cmdGroupFile" Size="Medium" />
+                <Scale Group="cmdGroupFile" Size="Large" />
+                <Scale Group="cmdDependencyGroup" Size="Large" />
+                <Scale Group="cmdGitGroup" Size="Large" />
                 <Scale Group="cmdGroupClipboard" Size="Large" />
                 <Scale Group="cmdGroupUndo" Size="Large" />
                 <Scale Group="cmdGroupFind" Size="Large" />
@@ -1008,7 +1017,7 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
               <!-- This describes the order and how the groups shrink when the window is
               resized. -->
               <Scale Group="cmdGroupFind" Size="Medium" />
-              <Scale Group="cmdGroupFile" Size="Small" />
+              <Scale Group="cmdGroupFile" Size="Medium" />
               <Scale Group="cmdGroupClipboard" Size="Medium" />
               <Scale Group="cmdGroupFind" Size="Small" />
               <Scale Group="cmdGroupGoto" Size="Medium" />
@@ -1019,95 +1028,26 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
               <Scale Group="cmdSpellCheckGroup" Size="Small" />
             </ScalingPolicy>
           </Tab.ScalingPolicy>
-          <Group CommandName="cmdGroupFile">
-            <SizeDefinition>
-              <ControlNameMap>
-                <ControlNameDefinition Name="recentFolder"/>
-                <ControlNameDefinition Name="open"/>
-                <ControlNameDefinition Name="new"/>
-                <ControlNameDefinition Name="save"/>
-                <ControlNameDefinition Name="saveAll"/>
-                <ControlNameDefinition Name="loadSession"/>
-                <ControlNameDefinition Name="session"/>
-                <ControlNameDefinition Name="tail"/>
-              </ControlNameMap>
-              <GroupSizeDefinition Size="Large">
-                <Row><ControlSizeDefinition ControlName="recentFolder" ImageSize="Large" IsImageVisible="true" IsLabelVisible="true"/></Row>
-                <ColumnBreak/>
-                <Row><ControlSizeDefinition ControlName="open" ImageSize="Large" IsImageVisible="true" IsLabelVisible="true"/></Row>
-                <ColumnBreak/>
-                <Row><ControlSizeDefinition ControlName="new" ImageSize="Small" IsImageVisible="true" IsLabelVisible="true"/></Row>
-                <Row><ControlSizeDefinition ControlName="save" ImageSize="Small" IsImageVisible="true" IsLabelVisible="true"/></Row>
-                <Row><ControlSizeDefinition ControlName="saveAll" ImageSize="Small" IsImageVisible="true" IsLabelVisible="true"/></Row>
-                <ColumnBreak/>
-                <Row><ControlSizeDefinition ControlName="loadSession" ImageSize="Small" IsImageVisible="true" IsLabelVisible="true"/></Row>
-                <Row><ControlSizeDefinition ControlName="session" ImageSize="Small" IsImageVisible="true" IsLabelVisible="true"/></Row>
-                <Row><ControlSizeDefinition ControlName="tail" ImageSize="Small" IsImageVisible="true" IsLabelVisible="true"/></Row>
-              </GroupSizeDefinition>
-              <GroupSizeDefinition Size="Medium">
-                <Row><ControlSizeDefinition ControlName="recentFolder" ImageSize="Large" IsImageVisible="true" IsLabelVisible="true"/></Row>
-                <ColumnBreak/>
-                <Row><ControlSizeDefinition ControlName="open" ImageSize="Large" IsImageVisible="true" IsLabelVisible="true"/></Row>
-                <ColumnBreak/>
-                <Row><ControlSizeDefinition ControlName="new" ImageSize="Small" IsImageVisible="true" IsLabelVisible="true"/></Row>
-                <Row><ControlSizeDefinition ControlName="save" ImageSize="Small" IsImageVisible="true" IsLabelVisible="true"/></Row>
-                <Row><ControlSizeDefinition ControlName="saveAll" ImageSize="Small" IsImageVisible="true" IsLabelVisible="true"/></Row>
-                <ColumnBreak/>
-                <Row><ControlSizeDefinition ControlName="loadSession" ImageSize="Small" IsImageVisible="true" IsLabelVisible="true"/></Row>
-                <Row><ControlSizeDefinition ControlName="session" ImageSize="Small" IsImageVisible="true" IsLabelVisible="true"/></Row>
-                <Row><ControlSizeDefinition ControlName="tail" ImageSize="Small" IsImageVisible="true" IsLabelVisible="true"/></Row>
-              </GroupSizeDefinition>
-              <GroupSizeDefinition Size="Small">
-                <Row><ControlSizeDefinition ControlName="recentFolder" ImageSize="Large" IsImageVisible="true" IsLabelVisible="true"/></Row>
-                <ColumnBreak/>
-                <Row><ControlSizeDefinition ControlName="open" ImageSize="Large" IsImageVisible="true" IsLabelVisible="true"/></Row>
-                <ColumnBreak/>
-                <Row><ControlSizeDefinition ControlName="new" ImageSize="Small" IsImageVisible="true" IsLabelVisible="false"/></Row>
-                <Row><ControlSizeDefinition ControlName="save" ImageSize="Small" IsImageVisible="true" IsLabelVisible="false"/></Row>
-                <Row><ControlSizeDefinition ControlName="saveAll" ImageSize="Small" IsImageVisible="true" IsLabelVisible="false"/></Row>
-                <ColumnBreak/>
-                <Row><ControlSizeDefinition ControlName="loadSession" ImageSize="Small" IsImageVisible="true" IsLabelVisible="false"/></Row>
-                <Row><ControlSizeDefinition ControlName="session" ImageSize="Small" IsImageVisible="true" IsLabelVisible="false"/></Row>
-                <Row><ControlSizeDefinition ControlName="tail" ImageSize="Small" IsImageVisible="true" IsLabelVisible="false"/></Row>
-              </GroupSizeDefinition>
-            </SizeDefinition>
+          <Group CommandName="cmdGroupFile" SizeDefinition="ThreeButtons">
             <Button CommandName="cmdRecentFolder" />
             <Button CommandName="cmdOpen" />
-            <SplitButton CommandName="cmdGroupNewBtn">
-              <SplitButton.ButtonItem>
-                <Button CommandName="cmdNew" />
-              </SplitButton.ButtonItem>
-              <Button CommandName="cmdNewDefault" />
-            </SplitButton>
             <SplitButton CommandName="cmdGroupSaveBtn">
               <SplitButton.ButtonItem>
                 <Button CommandName="cmdSave" />
               </SplitButton.ButtonItem>
-              <Button CommandName="cmdSave" />
               <Button CommandName="cmdSaveAs" />
-            </SplitButton>
-            <SplitButton CommandName="cmdGroupSaveAllBtn">
-              <SplitButton.ButtonItem>
-                <Button CommandName="cmdSaveAll" />
-              </SplitButton.ButtonItem>
               <Button CommandName="cmdSaveAll" />
               <ToggleButton CommandName="cmdSaveAuto" />
             </SplitButton>
-            <Button CommandName="cmdSessionLoad" />
-            <SplitButton CommandName="cmdGroupSessionAuto">
-              <SplitButton.ButtonItem>
-                <ToggleButton CommandName="cmdSessionAutoLoad" />
-              </SplitButton.ButtonItem>
-              <ToggleButton CommandName="cmdSessionAutoLoad" />
-              <ToggleButton CommandName="cmdSessionAutoSave" />
-            </SplitButton>
-            <SplitButton CommandName="cmdTailGroup">
-              <SplitButton.ButtonItem>
-                <ToggleButton CommandName="cmdTail" />
-              </SplitButton.ButtonItem>
-              <ToggleButton CommandName="cmdTail" />
-              <ToggleButton CommandName="cmdWriteProtect" />
-            </SplitButton>
+          </Group>
+          <Group CommandName="cmdDependencyGroup" SizeDefinition="TwoButtons">
+            <Button CommandName="cmdCodeReview" />
+            <Button CommandName="cmdDependencies" />
+          </Group>
+          <Group CommandName="cmdGitGroup" SizeDefinition="ThreeButtons">
+            <ToggleButton CommandName="cmdShowGitChanges" />
+            <Button CommandName="cmdNextGitChange" />
+            <Button CommandName="cmdPrevGitChange" />
           </Group>
           <Group CommandName="cmdGroupClipboard" SizeDefinition="ThreeButtons">
             <Button CommandName="cmdPaste" />
@@ -1267,9 +1207,28 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
               <Scale Group="cmdGroupView" Size="Small" />
             </ScalingPolicy>
           </Tab.ScalingPolicy>
-          <Group CommandName="cmdDependencyGroup" SizeDefinition="TwoButtons">
-            <Button CommandName="cmdDependencies" />
-            <Button CommandName="cmdCodeReview" />
+          <Group CommandName="cmdWorkspaceGroup" SizeDefinition="FourButtons">
+            <SplitButton CommandName="cmdGroupNewBtn">
+              <SplitButton.ButtonItem>
+                <Button CommandName="cmdNew" />
+              </SplitButton.ButtonItem>
+              <Button CommandName="cmdNewDefault" />
+            </SplitButton>
+            <Button CommandName="cmdSessionLoad" />
+            <SplitButton CommandName="cmdGroupSessionAuto">
+              <SplitButton.ButtonItem>
+                <ToggleButton CommandName="cmdSessionAutoLoad" />
+              </SplitButton.ButtonItem>
+              <ToggleButton CommandName="cmdSessionAutoLoad" />
+              <ToggleButton CommandName="cmdSessionAutoSave" />
+            </SplitButton>
+            <SplitButton CommandName="cmdTailGroup">
+              <SplitButton.ButtonItem>
+                <ToggleButton CommandName="cmdTail" />
+              </SplitButton.ButtonItem>
+              <ToggleButton CommandName="cmdTail" />
+              <ToggleButton CommandName="cmdWriteProtect" />
+            </SplitButton>
           </Group>
           <Group CommandName="cmdFontOnlyGroup" SizeDefinition="OneFontControl">
             <FontControl CommandName="cmdFontOnly"
@@ -1405,23 +1364,6 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
             <ToggleButton CommandName="cmdUseTabs" />
             <Spinner CommandName="cmdVerticalEdge" />
             <CheckBox CommandName="cmdFontSmoothing"/>
-          </Group>
-          <Group CommandName="cmdGitGroup">
-            <SizeDefinition>
-              <ControlNameMap>
-                <ControlNameDefinition Name="show" />
-                <ControlNameDefinition Name="next" />
-                <ControlNameDefinition Name="previous" />
-              </ControlNameMap>
-              <GroupSizeDefinition Size="Large">
-                <Row><ControlSizeDefinition ControlName="show" IsImageVisible="false" IsLabelVisible="true" /></Row>
-                <Row><ControlSizeDefinition ControlName="next" IsImageVisible="false" IsLabelVisible="true" /></Row>
-                <Row><ControlSizeDefinition ControlName="previous" IsImageVisible="false" IsLabelVisible="true" /></Row>
-              </GroupSizeDefinition>
-            </SizeDefinition>
-            <CheckBox CommandName="cmdShowGitChanges" />
-            <Button CommandName="cmdNextGitChange" />
-            <Button CommandName="cmdPrevGitChange" />
           </Group>
           <Group CommandName="cmdGroupEncoding" SizeDefinition="ThreeButtons">
             <DropDownGallery CommandName="cmdLoadAsEncoding" TextPosition="Right" Type="Items" ItemHeight="16" ItemWidth="16">

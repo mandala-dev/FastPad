@@ -32,3 +32,7 @@ struct GitOverlay
 GitOverlay CompareGitBuffer(const std::wstring& path, int encoding, const std::string& buffer,
                             const std::shared_ptr<const std::string>& cached, bool refresh,
                             const std::atomic_bool& stopping);
+
+std::string NormalizeGitText(const std::string& text, std::vector<int>* offsets = nullptr);
+GitOverlay CompareGitText(const std::shared_ptr<const std::string>& baseline, const std::string& buffer,
+                          const std::atomic_bool& stopping);

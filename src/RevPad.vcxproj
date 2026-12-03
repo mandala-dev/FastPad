@@ -577,15 +577,29 @@
     <ClCompile Include="Commands\CommandHandler.cpp" />
     <ClCompile Include="Commands\ICommand.cpp" />
     <ClCompile Include="CorrespondingFileDlg.cpp" />
-    <ClCompile Include="CustomLexers\LexAHK.cxx" />
-    <ClCompile Include="CustomLexers\LexLog.cxx" />
-    <ClCompile Include="CustomLexers\LexSimple.cxx" />
-    <ClCompile Include="CustomLexers\LexSnippets.cxx" />
+    <ClCompile Include="CustomLexers\LexAHK.cxx">
+      <ForcedIncludeFiles>stdafx.h;%(ForcedIncludeFiles)</ForcedIncludeFiles>
+    </ClCompile>
+    <ClCompile Include="CustomLexers\LexLog.cxx">
+      <ForcedIncludeFiles>stdafx.h;%(ForcedIncludeFiles)</ForcedIncludeFiles>
+    </ClCompile>
+    <ClCompile Include="CustomLexers\LexSimple.cxx">
+      <ForcedIncludeFiles>stdafx.h;%(ForcedIncludeFiles)</ForcedIncludeFiles>
+    </ClCompile>
+    <ClCompile Include="CustomLexers\LexSnippets.cxx">
+      <ForcedIncludeFiles>stdafx.h;%(ForcedIncludeFiles)</ForcedIncludeFiles>
+    </ClCompile>
     <ClCompile Include="CustomTooltip.cpp" />
     <ClCompile Include="DocScroll.cpp" />
     <ClCompile Include="DraftFile.cpp" />
     <ClCompile Include="Document.cpp" />
     <ClCompile Include="GitStatus.cpp" />
+    <ClCompile Include="IncludeGraph.cpp">
+      <ForcedIncludeFiles>stdafx.h;%(ForcedIncludeFiles)</ForcedIncludeFiles>
+    </ClCompile>
+    <ClCompile Include="GitDiff.cpp">
+      <ForcedIncludeFiles>stdafx.h;%(ForcedIncludeFiles)</ForcedIncludeFiles>
+    </ClCompile>
     <ClCompile Include="GitOverlay.cpp" />
     <ClCompile Include="DocumentManager.cpp" />
     <ClCompile Include="EditorConfigHandler.cpp" />

@@ -16,6 +16,7 @@
 //
 #include "stdafx.h"
 #include "BPBaseDialog.h"
+#include "ReplacementEscapes.h"
 #include "StringUtils.h"
 
 #include <vector>
@@ -224,117 +225,5 @@ LRESULT CALLBACK CBPBaseDialog::ComboBoxListSubClassProc(HWND hWnd, UINT uMsg, W
 
 std::string CBPBaseDialog::UnEscape(const std::string& str)
 {
-    size_t      charLeft = str.length();
-    std::string result;
-    result.reserve(charLeft);
-    for (size_t i = 0; i < str.length(); ++i)
-    {
-        char current = str[i];
-        --charLeft;
-        if (current == '\\' && charLeft > 0)
-        {
-            // possible escape sequence
-            ++i;
-            --charLeft;
-            current = str[i];
-            switch (current)
-            {
-                case 'r':
-                    result.push_back('\r');
-                    break;
-                case 'n':
-                    result.push_back('\n');
-                    break;
-                case '0':
-                    result.push_back('\0');
-                    break;
-                case 't':
-                    result.push_back('\t');
-                    break;
-                case '\\':
-                    result.push_back('\\');
-                    break;
-                default:
-                {
-                    size_t size;
-                    auto   base = GetBase(current, size);
-                    if (base != 0 && charLeft >= size)
-                    {
-                        size_t res = 0;
-                        if (ReadBase(&str[i + 1], &res, base, size))
-                        {
-                            result.push_back(static_cast<char>(res));
-                            i += size;
-                            break;
-                        }
-                    }
-                    // Unknown/invalid sequence, treat as regular text.
-                    result.push_back('\\');
-                    result.push_back(current);
-                }
-            }
-        }
-        else
-        {
-            result.push_back(current);
-        }
-    }
-    return result;
-}
-
-bool CBPBaseDialog::ReadBase(const char* str, size_t* value, size_t base, size_t size)
-{
-    size_t i = 0, temp = 0;
-    *value   = 0;
-    char max = '0' + static_cast<char>(base) - 1;
-    while (i < size)
-    {
-        char current = str[i];
-        if (current >= 'A')
-        {
-            current &= 0xdf;
-            current -= ('A' - '0' - 10);
-        }
-        else if (current > '9')
-            return false;
-
-        if (current >= '0' && current <= max)
-        {
-            temp *= base;
-            temp += (current - '0');
-        }
-        else
-        {
-            return false;
-        }
-        ++i;
-    }
-    *value = temp;
-    return true;
-}
-
-size_t CBPBaseDialog::GetBase(char current, size_t& size) noexcept
-{
-    switch (current)
-    {
-        case 'b': // 11111111
-            size = 8;
-            return 2;
-        case 'o': // 377
-            size = 3;
-            return 8;
-        case 'd': // 255
-            size = 3;
-            return 10;
-        case 'x': // 0xFF
-            size = 2;
-            return 16;
-        case 'u': // 0xCDCD
-            size = 4;
-            return 16;
-        default:
-            break;
-    }
-    size = 0;
-    return 0;
+    return expandReplacementEscapes(str);
 }

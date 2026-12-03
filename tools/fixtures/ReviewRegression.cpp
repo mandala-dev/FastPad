@@ -1,46 +1,40 @@
 #include "Scanner.h"
-#include <windows.h>
-#include <objbase.h>
-#include <process.h>
+#include "ScannerPlatform.h"
 #include <fstream>
 #include <iostream>
 #include <vector>
 
 namespace fs = std::filesystem;
+#ifdef _WIN32
 int wmain(int argc, wchar_t** argv)
+#else
+int main(int argc, char** argv)
+#endif
 {
     if (argc != 2)
         return 2;
     auto engine = fs::absolute(argv[1]);
-    GUID id{};
-    if (FAILED(CoCreateGuid(&id)))
-        return 1;
-    wchar_t guid[40];
-    StringFromGUID2(id, guid, 40);
-    auto root = fs::temp_directory_path() / (std::wstring(L"RevPad review test ") + guid);
-    fs::create_directory(root);
+    auto root = ReviewPlatform::temporaryDirectory();
     auto previous = fs::current_path();
     int  result   = 1;
     try
     {
         fs::current_path(root);
-        auto git = [](std::vector<const wchar_t*> args) {
-            args.insert(args.begin(), L"git.exe");
-            args.push_back(nullptr);
-            if (_wspawnvp(_P_WAIT, L"git.exe", args.data()))
+        std::atomic_bool stop{false};
+        auto git = [&](std::vector<fs::path> args) {
+            if (ReviewPlatform::run(ReviewPlatform::gitExecutable(), args, root, root / "git.log", stop).code)
                 throw std::runtime_error("Git fixture setup failed");
         };
-        git({L"init", L"-q"});
+        git({"init", "-q"});
         std::ofstream("original.cpp") << "int area(int width,int height) {\n if(width>37) return width*height;\n return width+1;\n}\n";
-        git({L"add", L"original.cpp"});
-        git({L"-c", L"user.name=Test", L"-c", L"user.email=test@example.invalid", L"commit", L"-qm", L"baseline"});
+        git({"add", "original.cpp"});
+        git({"-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "baseline"});
         std::ofstream("original.cpp", std::ios::app) << "// unrelated edit\n";
-        SetFileAttributesW(L"original.cpp", FILE_ATTRIBUTE_READONLY);
+        fs::permissions("original.cpp", fs::perms::owner_write, fs::perm_options::remove);
         std::ofstream("new copy.cpp") << "int copied(int w,int h) { /* deliberate clone */\n if(w>37)return w*h; return w+1; }\n"
                                          "int different(int w,int h) { if(w>37)return w*w; return w+1; }\n"
                                          "int bug(){int *p=0;return *p;}\n"
                                          "int named(int w){constexpr int limit=99;if(w>limit)return w;return 0;}\n";
-        std::atomic_bool stop{false};
         bool             inGit = false, nullPointer = false;
         int              clones = 0, numbers = 0, changed = 0;
         auto             summary = Scan(
@@ -64,7 +58,7 @@ int wmain(int argc, wchar_t** argv)
     fs::current_path(previous);
     for (const auto& item : fs::recursive_directory_iterator(root))
         if (item.is_regular_file())
-            SetFileAttributesW(item.path().c_str(), FILE_ATTRIBUTE_NORMAL);
+            ReviewPlatform::makeWritable(item.path());
     fs::remove_all(root);
     return result;
 }

@@ -6,7 +6,7 @@ RevPad (formerly FastPad) is a lightweight Windows editor for reviewing and edit
 
 **Review changes.** Git markers in the workspace and tabs show which files changed. The editor highlights changes against HEAD, including unsaved edits. Use F7 and Shift+F7 to move between changes, or click a deletion marker to read the removed lines. Press F8 on a C/C++ file to explore incoming and outgoing include chains. Click a workspace path in the diagram to open it. [Watch the demo of Git change review, C++ definition lookup, and file dependencies](RevPad-review.gif).
 
-**Review C/C++ code.** Other > Code Review checks saved files for duplicate function bodies, magic numbers in conditions, and selected Cppcheck diagnostics. Open either copy from the results. Git workspaces initially show findings that touch the current diff.
+**Review C/C++ code.** Main > Code Review checks saved files for duplicate function bodies, magic numbers in conditions, and selected Cppcheck diagnostics. Open either copy from the results. Git workspaces initially show findings that touch the current diff.
 
 **Navigate C and C++.** F12 opens a symbol's definition. Shift+F12 finds references across the workspace, including edits in open files. Use Alt+F12 or hold Ctrl while hovering over a C/C++ identifier to preview its definition in place. For accurate results, give clangd the project's compilation database (`compile_commands.json`) and SDK headers.
 
@@ -21,6 +21,45 @@ On Windows x64, choose **RevPad-1.6-x64-Setup.exe** and select **Install C/C++ n
 ## Build
 
 Open `RevPad.sln` in Visual Studio 2022 and build Release x64. The editor is written to `bin/Release64/bin/RevPad.exe`. To index RevPad itself, run `tools/ClangDatabase.ps1` after building. To build the Windows distribution packages, run `create-release.bat --package-only` from a checkout with submodules and the x64, x86, and ARM64 C++ tools installed.
+
+### Linux preview
+
+Known tool and workflow differences are tracked in [Linux and Windows differences](LINUX-DIFFERENCES.md).
+
+The Linux x64 build artifact contains `RevPad-Linux.tar.gz`. Extract it and run `RevPad/bin/revpad` on a system with the GTK 3, json-c, Hunspell 1.7, and TinyXML-2 runtimes compatible with Ubuntu 24.04. Install a Hunspell dictionary for each spelling language you use. Keep the extracted directory together so Code Review can find its bundled Cppcheck engine.
+
+The GTK 3 preview opens files in tabs. Open a folder from **Other > Open Folder**, or pass a folder on the command line. To open a file at a specific line, run `revpad --line 42 file.cpp` or `revpad /line:42 "/path:file.cpp"`. Pass `--multiple` or `/multiple` to open a separate RevPad instance. Use `--newifmissing` or `/newifmissing` to open a missing path as an unsaved document. For tools that launch an external editor, `revpad --wait FILE` (or `/wait`) returns after the requested tabs close. F9 toggles the workspace tree. Ctrl+F searches the current document, Ctrl+H replaces text, and Ctrl+Shift+F searches saved workspace files with ripgrep. Enable **Regex** in the document search bar to match patterns and use capture groups such as `\1` in replacements.
+
+The editor reads RevPad's syntax definitions, follows EditorConfig indentation settings, and preserves UTF-8, UTF-16, and UTF-32 byte-order marks. The gutter shows edits against Git HEAD, including unsaved changes. F7 and Shift+F7 navigate changes. F12 goes to a C/C++ definition, Alt+F12 previews a definition, and Shift+F12 lists references. Alt+Left and Alt+Right revisit navigation locations. **Main > Functions** lists signatures from the current buffer using RevPad’s language definitions, including unsaved edits. F4 switches between a source file and its header. F8 shows the current file’s include relationships. **Main > Code Review** runs Cppcheck on saved workspace files.
+
+**Other > Document Format** changes the current document’s encoding and line endings. Saving honors EditorConfig trailing whitespace and final newline settings. Ctrl+P prints the current document or exports a PDF through the GTK print dialog.
+
+**Other > Misc > Use System Theme** follows the desktop light or dark preference. The default is dark. **Other > Editor Font** sets the typeface and size for all tabs. The setting is remembered across restarts.
+
+Ctrl+Shift+T reopens a closed tab. **Other > Load Last Session** restores the files, active tab, selections, and workspace from your last clean exit. Enable **Load Session on Start** to restore them when launching RevPad without file arguments.
+
+Modified documents are snapshotted every five seconds under `$XDG_DATA_HOME/revpad/drafts` (normally `~/.local/share/revpad/drafts`). Choose **Keep Draft** on close to resume next time. Recovery opens a separate copy if the original changed on disk.
+
+Install Clang, CMake, Ninja, Python 3, pkg-config, GLib’s `glib-compile-resources` tool, and the development packages for GTK 3, json-c, Hunspell 1.7, and TinyXML-2. Git, ripgrep, clangd, and Cppcheck are used by their respective features at runtime. Build from the repository root:
+
+```sh
+git submodule update --init ext/lexilla ext/compact_enc_det ext/tinyexpr
+CC=clang CXX=clang++ cmake -S . -B build/linux -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build/linux
+./build/linux/revpad path/to/file
+```
+
+To run the Linux regression suite, install Git and ripgrep, then build with tests enabled. The suite also exercises source/header navigation when clangd is on the path. On a headless machine, run CTest under Xvfb.
+
+```sh
+cmake -S . -B build/linux -DREVPAD_BUILD_TESTS=ON
+cmake --build build/linux
+xvfb-run -a ctest --test-dir build/linux --output-on-failure
+```
+
+To build the relocatable archive with the same Cppcheck revision as Windows, run `tools/BuildLinuxBundle.sh build/linux` after the CMake build. The first run downloads and builds the pinned engine.
+
+To install the executable, desktop entry, and application icons for your account, run `cmake --install build/linux --prefix "$HOME/.local"`.
 
 ## Project
 

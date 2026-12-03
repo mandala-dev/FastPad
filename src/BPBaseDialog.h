@@ -39,8 +39,6 @@ public:
     static void FlashWindow(HWND hWnd);
 
     static std::string UnEscape(const std::string& str);
-    static bool        ReadBase(const char* str, size_t* value, size_t base, size_t size);
-    static size_t      GetBase(char current, size_t& size) noexcept;
 
     static LRESULT CALLBACK ComboBoxListSubClassProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, UINT_PTR uIdSubclass, DWORD_PTR dwRefData);
 };

@@ -15,7 +15,11 @@
 // See <http://www.gnu.org/licenses/> for a copy of the full license text
 //
 #include "stdafx.h"
+#include "ControlCharacterDisplay.h"
+#include "CaptureIndicators.h"
+#include "AutoBraces.h"
 #include "ScintillaWnd.h"
+#include "BraceNavigation.h"
 #include "RevPadUI.h"
 #include "CommandHandler.h"
 #include "DarkModeHelper.h"
@@ -24,7 +28,7 @@
 #include "DPIAware.h"
 #include "Lexilla.h"
 #include "LexStyles.h"
-#include "SciLexer.h"
+#include "SyntaxPalette.h"
 #include "StringUtils.h"
 #include "Theme.h"
 #include "UnicodeUtils.h"
@@ -1050,53 +1054,6 @@ void CScintillaWnd::RestoreCurrentPos(const CPosData& pos)
     UpdateLineNumberWidth();
 }
 
-static COLORREF CppDarkForeground(int style, COLORREF fallback)
-{
-    switch (style)
-    {
-        case SCE_C_IDENTIFIER:
-            return RGB(0xC9, 0xD1, 0xD9);
-        case SCE_C_DEFAULT:
-        case SCE_C_OPERATOR:
-            return RGB(0xBB, 0xBE, 0xBF);
-        case SCE_C_COMMENT:
-        case SCE_C_COMMENTLINE:
-        case SCE_C_COMMENTDOC:
-        case SCE_C_COMMENTLINEDOC:
-        case SCE_C_COMMENTDOCKEYWORD:
-        case SCE_C_COMMENTDOCKEYWORDERROR:
-        case SCE_C_PREPROCESSORCOMMENT:
-        case SCE_C_PREPROCESSORCOMMENTDOC:
-        case SCE_C_TASKMARKER:
-            return RGB(0x8B, 0x94, 0x9E);
-        case SCE_C_NUMBER:
-            return RGB(0x79, 0xC0, 0xFF);
-        case SCE_C_WORD:
-            return RGB(0xFF, 0x7B, 0x72);
-        case SCE_C_PREPROCESSOR:
-            return RGB(0xFF, 0x7B, 0x72);
-        case SCE_C_STRING:
-        case SCE_C_CHARACTER:
-        case SCE_C_STRINGEOL:
-        case SCE_C_REGEX:
-        case SCE_C_VERBATIM:
-        case SCE_C_STRINGRAW:
-        case SCE_C_TRIPLEVERBATIM:
-        case SCE_C_HASHQUOTEDSTRING:
-            return RGB(0xA5, 0xD6, 0xFF);
-        case SCE_C_ESCAPESEQUENCE:
-            return RGB(0xFF, 0x7B, 0x72);
-        case SCE_C_WORD2: // Project functions collected in keyword list 2.
-            return RGB(0xD2, 0xA8, 0xFF);
-        case SCE_C_UUID:
-        case SCE_C_GLOBALCLASS:
-        case SCE_C_USERLITERAL:
-            return RGB(0x79, 0xC0, 0xFF);
-        default:
-            return fallback;
-    }
-}
-
 void CScintillaWnd::SetupLexerForLang(const std::string& lang)
 {
     const auto& lexerData = CLexStyles::Instance().GetLexerDataForLang(lang);
@@ -1144,10 +1101,7 @@ void CScintillaWnd::SetupLexerForLang(const std::string& lang)
         m_scintilla.EOLAnnotationSetVisible(Scintilla::EOLAnnotationVisible::Boxed | Scintilla::EOLAnnotationVisible::AngleCircle);
 
     if (lexerData.name == "bp_simple")
-    {
         lexer = lmSimple.Create();
-        lexer->PrivateCall(100, *this);
-    }
     if (lexerData.name == "bp_log")
         lexer = lmLog.Create();
     if (lexerData.name == "bp_snippets")
@@ -1160,7 +1114,6 @@ void CScintillaWnd::SetupLexerForLang(const std::string& lang)
         {
             case 1100:
                 lexer = lmSimple.Create();
-                lexer->PrivateCall(100, *this);
                 break;
             case 1101:
                 lexer = lmLog.Create();
@@ -1196,7 +1149,7 @@ void CScintillaWnd::SetupLexerForLang(const std::string& lang)
         auto background = theme.GetThemeColor(styleData.backgroundColor, true);
         if (cppDarkTheme)
         {
-            foreground = CppDarkForeground(styleId, foreground);
+            foreground = SyntaxPalette::cppForeground(styleId, foreground);
             background = RGB(0x12, 0x13, 0x14);
         }
         else if (darkSyntax && styleData.backgroundColor == RGB(255, 255, 255))
@@ -1324,22 +1277,8 @@ void CScintillaWnd::SetupDefaultStyles() const
         m_scintilla.MarkerSetBack(SC_MARKNUM_HISTORY_REVERTED_TO_MODIFIED, CTheme::Instance().GetThemeColor(0xFF8000, true));
     }
 
-    std::vector captureColors = {RGB(80, 0, 0),
-                                 RGB(0, 80, 0),
-                                 RGB(0, 0, 80),
-                                 RGB(0, 80, 80),
-                                 RGB(80, 80, 0),
-                                 RGB(80, 0, 80),
-                                 RGB(80, 80, 80),
-                                 RGB(80, 40, 40),
-                                 RGB(40, 80, 40),
-                                 RGB(40, 40, 80)};
-    for (uptr_t i = INDIC_REGEXCAPTURE; i < INDIC_REGEXCAPTURE_END; ++i)
-    {
-        m_scintilla.IndicSetStyle(i, Scintilla::IndicatorStyle::Box);
-        m_scintilla.IndicSetFore(i, CTheme::Instance().GetThemeColor(captureColors[i - INDIC_REGEXCAPTURE]));
-        m_scintilla.IndicSetStrokeWidth(i, 300);
-    }
+    static_assert(INDIC_REGEXCAPTURE == CaptureIndicators::first);
+    CaptureIndicators::configure(m_scintilla, [&theme](int color) { return theme.GetThemeColor(color); });
 
     for (uptr_t i = INDIC_CUSTOM_MARK_1; i <= INDIC_CUSTOM_MARK_4; ++i)
     {
@@ -1402,25 +1341,7 @@ void CScintillaWnd::SetupDefaultStyles() const
     m_scintilla.SetCodePage(CP_UTF8);
     m_scintilla.SetModEventMask(modEventMask);
 
-    auto controlCharColor = toRgba(theme.IsDarkTheme() ? RGB(255, 255, 240) : RGB(40, 40, 0), 200);
-    // set up unicode representations for control chars
-    for (int c = 0; c < 0x20; ++c)
-    {
-        const char sC[2] = {static_cast<char>(c), 0};
-        m_scintilla.SetRepresentation(sC, CStringUtils::Format("x%02X", c).c_str());
-        m_scintilla.SetRepresentationAppearance(sC, Scintilla::RepresentationAppearance::Blob | Scintilla::RepresentationAppearance::Colour);
-        m_scintilla.SetRepresentationColour(sC, controlCharColor);
-    }
-    for (int c = 0x80; c < 0xA0; ++c)
-    {
-        const char sC[3] = {'\xc2', static_cast<char>(c), 0};
-        m_scintilla.SetRepresentation(sC, CStringUtils::Format("x%02X", c).c_str());
-        m_scintilla.SetRepresentationAppearance(sC, Scintilla::RepresentationAppearance::Blob | Scintilla::RepresentationAppearance::Colour | Scintilla::RepresentationAppearance::Blob | Scintilla::RepresentationAppearance::Colour);
-        m_scintilla.SetRepresentationColour(sC, controlCharColor);
-    }
-    m_scintilla.SetRepresentation("\x7F", "x7F");
-    m_scintilla.SetRepresentationAppearance("\x7F", Scintilla::RepresentationAppearance::Blob | Scintilla::RepresentationAppearance::Colour | Scintilla::RepresentationAppearance::Blob | Scintilla::RepresentationAppearance::Colour);
-    m_scintilla.SetRepresentationColour("\x7F", controlCharColor);
+    configureControlCharacterDisplay(m_scintilla, theme.IsDarkTheme());
 
     if (theme.IsDarkTheme())
     {
@@ -1820,55 +1741,7 @@ void CScintillaWnd::MatchBraces(BraceMatch what)
 // find matching brace position
 void CScintillaWnd::GotoBrace() const
 {
-    static constexpr wchar_t brackets[] = L"[](){}";
-
-    auto                     lengthDoc  = m_scintilla.Length();
-    if (lengthDoc <= 1)
-        return;
-
-    sptr_t braceAtCaret  = -1;
-    sptr_t braceOpposite = -1;
-    WCHAR  charBefore    = '\0';
-    WCHAR  charAfter     = '\0';
-    bool   shift         = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
-
-    auto   caretPos      = m_scintilla.CurrentPos();
-    if (caretPos > 0)
-    {
-        charBefore = static_cast<WCHAR>(m_scintilla.CharAt(caretPos - 1));
-        if (charBefore && wcschr(brackets, charBefore)) // Priority goes to character before the caret.
-            braceAtCaret = caretPos - 1;
-    }
-
-    if (braceAtCaret < 0) // No brace found so check other side
-    {
-        charAfter = static_cast<WCHAR>(m_scintilla.CharAt(caretPos));
-        if (charAfter && wcschr(brackets, charAfter))
-            braceAtCaret = caretPos;
-    }
-    if (braceAtCaret >= 0)
-    {
-        braceOpposite = m_scintilla.BraceMatch(braceAtCaret, 0);
-        if (braceOpposite >= 0)
-        {
-            if (shift)
-            {
-                if (braceOpposite >= braceAtCaret)
-                    ++braceOpposite;
-                else
-                    ++braceAtCaret;
-            }
-            else if (braceAtCaret >= 0 && braceOpposite >= 0 && braceOpposite > braceAtCaret && braceOpposite == braceAtCaret + 1 && charBefore)
-            {
-                --braceOpposite;
-            }
-        }
-    }
-
-    if (braceOpposite >= 0)
-    {
-        m_scintilla.SetSel(shift ? braceAtCaret : braceOpposite, braceOpposite);
-    }
+    BraceNavigation::GoTo(m_scintilla, (GetKeyState(VK_SHIFT) & 0x8000) != 0);
 }
 
 void CScintillaWnd::MatchTags() const
@@ -2516,129 +2389,10 @@ std::vector<std::pair<sptr_t, sptr_t>> CScintillaWnd::GetAttributesPos(sptr_t st
 
 bool CScintillaWnd::AutoBraces(WPARAM wParam) const
 {
-    auto lexer = m_scintilla.Lexer();
-    switch (lexer)
-    {
-        case SCLEX_CONTAINER:
-        case SCLEX_NULL:
-        case SCLEX_PROPERTIES:
-        case SCLEX_ERRORLIST:
-        case SCLEX_MARKDOWN:
-        case SCLEX_TXT2TAGS:
-            return false;
-        default:
-            break;
-    }
-    if ((wParam == '(') ||
-        (wParam == '{') ||
-        (wParam == '[') ||
-        (wParam == '-'))
-    {
-        if (CIniSettings::Instance().GetInt64(L"View", L"autobrace", 1) == 0)
-            return false;
-        if (m_scintilla.Selections() > 1)
-            return false;
-        char braceBuf[2]      = {0};
-        braceBuf[0]           = static_cast<char>(wParam);
-        char braceCloseBuf[2] = {0};
-        switch (wParam)
-        {
-            case '(':
-                braceCloseBuf[0] = ')';
-                break;
-            case '{':
-                braceCloseBuf[0] = '}';
-                break;
-            case '[':
-                braceCloseBuf[0] = ']';
-                break;
-            default:
-                break;
-        }
-
-        // Get Selection
-        bool   bSelEmpty      = !!m_scintilla.SelectionEmpty();
-        sptr_t lineStartStart = 0;
-        sptr_t lineEndEnd     = 0;
-        if (!bSelEmpty && braceCloseBuf[0])
-        {
-            auto selStart  = m_scintilla.SelectionStart();
-            auto selEnd    = m_scintilla.SelectionEnd();
-            auto lineStart = m_scintilla.LineFromPosition(selStart);
-            auto lineEnd   = m_scintilla.LineFromPosition(selEnd);
-            if (m_scintilla.PositionFromLine(lineEnd) == selEnd)
-            {
-                --lineEnd;
-                selEnd = m_scintilla.LineEndPosition(lineEnd);
-            }
-            lineStartStart = m_scintilla.PositionFromLine(lineStart);
-            lineEndEnd     = m_scintilla.LineEndPosition(lineEnd);
-            if ((lineStartStart != selStart) || (lineEndEnd != selEnd) || (wParam == '(') || (wParam == '['))
-            {
-                // insert the brace before the selection and the closing brace after the selection
-                m_scintilla.SetSel(static_cast<uptr_t>(-1), selStart);
-                m_scintilla.BeginUndoAction();
-                m_scintilla.InsertText(selStart, braceBuf);
-                m_scintilla.InsertText(selEnd + 1, braceCloseBuf);
-                m_scintilla.SetSel(selStart + 1, selStart + 1);
-                m_scintilla.EndUndoAction();
-                return true;
-            }
-            else
-            {
-                // get info
-                auto tabIndent         = m_scintilla.TabWidth();
-                auto indentAmount      = m_scintilla.LineIndentation(lineStart > 0 ? lineStart - 1 : lineStart);
-                auto indentAmountFirst = m_scintilla.LineIndentation(lineStart);
-                if (indentAmount == 0)
-                    indentAmount = indentAmountFirst;
-                m_scintilla.BeginUndoAction();
-
-                // insert a new line at the end of the selected lines
-                m_scintilla.SetSel(lineEndEnd, lineEndEnd);
-                m_scintilla.NewLine();
-                // now insert the end-brace and indent it
-                m_scintilla.InsertText(static_cast<uptr_t>(-1), braceCloseBuf);
-                m_scintilla.SetLineIndentation(lineEnd + 1, indentAmount);
-
-                m_scintilla.SetSel(lineStartStart, lineStartStart);
-                // now insert the start-brace and a NewLine after it
-                m_scintilla.InsertText(static_cast<uptr_t>(-1), braceBuf);
-                m_scintilla.SetSel(lineStartStart + 1, lineStartStart + 1);
-                m_scintilla.NewLine();
-                // now indent the line with the start brace
-                m_scintilla.SetLineIndentation(lineStart, indentAmount);
-
-                // increase the indentation of all selected lines
-                if (indentAmount == indentAmountFirst)
-                {
-                    for (sptr_t line = lineStart + 1; line <= lineEnd + 1; ++line)
-                    {
-                        m_scintilla.SetLineIndentation(line, m_scintilla.LineIndentation(line) + tabIndent);
-                    }
-                }
-                m_scintilla.EndUndoAction();
-                return true;
-            }
-        }
-        else
-        {
-            if (wParam == '{')
-            {
-                // Auto-add the closing brace, then the closing brace
-                m_scintilla.BeginUndoAction();
-                // insert the opening brace first
-                m_scintilla.AddText(1, braceBuf);
-                // insert the closing brace
-                m_scintilla.AddText(1, braceCloseBuf);
-                // go back one char
-                m_scintilla.CharLeft();
-                m_scintilla.EndUndoAction();
-                return true;
-            }
-        }
-    }
-    return false;
+    if (wParam != '(' && wParam != '[' && wParam != '{')
+        return false;
+    return CIniSettings::Instance().GetInt64(L"View", L"autobrace", 1) != 0 &&
+           InsertAutoBrace(m_scintilla, static_cast<char>(wParam));
 }
 
 void CScintillaWnd::ReflectEvents(SCNotification* pScn)
