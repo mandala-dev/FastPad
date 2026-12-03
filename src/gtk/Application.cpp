@@ -15,7 +15,6 @@
 #include "../EditorHistory.h"
 #include "../WrapSettings.h"
 #include "Language.h"
-#include "../LanguageDetection.h"
 #include "Launch.h"
 #include "GitChanges.h"
 #include "Workspace.h"
@@ -243,20 +242,10 @@ void setFileLanguage(EditorTab& window)
 {
     applyEditorTheme(window.widget, window.editor);
     gchar* basename = window.file ? g_file_get_basename(window.file) : nullptr;
-    window.language = window.languageOverride.value_or(languageForFile(basename ? basename : ""));
-    if (!window.languageOverride && window.language.empty())
-    {
-        const auto line = window.editor.StringOfRange({0, window.editor.LineEndPosition(0)});
-        for (const auto& rule : defaultLexDetectStrings)
-        {
-            const auto offset = line.find(rule.firstLine);
-            if (offset == 0 || (rule.lang.front() == '+' && offset != line.npos))
-            {
-                window.language = std::string_view(rule.lang).substr(1);
-                break;
-            }
-        }
-    }
+    gchar* path = window.file ? g_file_get_path(window.file) : nullptr;
+    window.language = window.languageOverride ? *window.languageOverride :
+        detectDocumentLanguage(basename ? basename : "", path ? path : "", window.editor);
+    g_free(path);
     window.comment = configureLanguage(window.editor, window.language, editorUsesDarkTheme());
     window.completion->setLanguage(window.language);
     g_free(basename);
@@ -1884,7 +1873,7 @@ void editAction(GSimpleAction* action, GVariant*, gpointer data)
         tab.editor.Clear();
     else if (name == "syntax-language")
     {
-        auto languages = availableLanguages();
+        auto languages = availableLanguages(false);
         std::vector<ChoiceRow> rows{{"Automatic", "Use the file name"}, {"Plain Text", ""}};
         int initial = tab.languageOverride ? 1 : 0;
         for (auto language : languages)

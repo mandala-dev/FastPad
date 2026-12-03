@@ -13,26 +13,9 @@ std::string hexColor(int color)
     return buffer;
 }
 
-bool storeStyle(std::string_view language, int index, const SyntaxStyle* style, GError** error)
+std::string updateSetting(const std::string& data, const std::string& header, const std::string& key, const std::string& value)
 {
-    const auto directory = std::string(g_get_user_config_dir()) + "/revpad";
-    g_mkdir_with_parents(directory.c_str(), 0700);
-    auto* file = g_file_new_for_path((directory + "/userconfig").c_str());
-    char* bytes = nullptr;
-    char* etag = nullptr;
-    gsize length = 0;
-    bool exists = g_file_load_contents(file, nullptr, &bytes, &length, &etag, error);
-    if (!exists && !g_error_matches(*error, G_IO_ERROR, G_IO_ERROR_NOT_FOUND))
-    {
-        g_object_unref(file);
-        return false;
-    }
-    g_clear_error(error);
-    std::string data(bytes ? bytes : "", length);
-    g_free(bytes);
-    auto header = syntaxSectionHeader(language);
     auto section = header.substr(0, header.find('\n'));
-    auto key = "Style" + std::to_string(index) + "=";
     const char* newline = data.find("\r\n") == data.npos ? "\n" : "\r\n";
     std::string output;
     size_t pos = 0;
@@ -52,7 +35,7 @@ bool storeStyle(std::string_view language, int index, const SyntaxStyle* style, 
         if (active) insertion = output.size();
         pos = end;
     }
-    if (style)
+    if (!value.empty())
     {
         std::string record;
         if (insertion == data.npos)
@@ -62,11 +45,42 @@ bool storeStyle(std::string_view language, int index, const SyntaxStyle* style, 
                 if (c == '\n') record += newline; else record += c;
         }
         if (insertion && output[insertion - 1] != '\n') record.insert(0, newline);
-        record += key + style->name + ";" + hexColor(style->fore) + ";" + hexColor(style->back) + ";" + style->font +
-                  ";" + std::to_string(style->flags) + ";" + (style->size ? std::to_string(style->size) : "");
-        if (style->filled) record += ";;1";
+        record += key + value;
         output.insert(insertion, record + newline);
     }
+    return output;
+}
+
+bool storeStyle(const std::string& language, int index, const SyntaxStyle* style,
+                const LanguageMenuSettings& original, const LanguageMenuSettings& edited, GError** error)
+{
+    const auto directory = std::string(g_get_user_config_dir()) + "/revpad";
+    g_mkdir_with_parents(directory.c_str(), 0700);
+    auto* file = g_file_new_for_path((directory + "/userconfig").c_str());
+    char* bytes = nullptr;
+    char* etag = nullptr;
+    gsize length = 0;
+    bool exists = g_file_load_contents(file, nullptr, &bytes, &length, &etag, error);
+    if (!exists && !g_error_matches(*error, G_IO_ERROR, G_IO_ERROR_NOT_FOUND))
+    {
+        g_object_unref(file);
+        return false;
+    }
+    g_clear_error(error);
+    std::string data(bytes ? bytes : "", length);
+    g_free(bytes);
+    std::string value;
+    if (style)
+    {
+        value = style->name + ";" + hexColor(style->fore) + ";" + hexColor(style->back) + ";" + style->font +
+                ";" + std::to_string(style->flags) + ";" + (style->size ? std::to_string(style->size) : "");
+        if (style->filled) value += ";;1";
+    }
+    auto output = updateSetting(data, syntaxSectionHeader(language), "Style" + std::to_string(index) + "=", value);
+    if (style && original.extensions != edited.extensions)
+        output = updateSetting(output, "[language]\n", language + "=", edited.extensions);
+    if (style && original.hidden != edited.hidden)
+        output = updateSetting(output, "[hiddenLangs]\n", language + "=", edited.hidden ? "hidden" : "");
     bool ok = true;
     if (output != data && exists)
         ok = g_file_replace_contents(file, output.data(), output.size(), etag, FALSE, G_FILE_CREATE_PRIVATE, nullptr, nullptr, error);
@@ -89,6 +103,9 @@ struct Controls
     GtkEntry* font;
     GtkSpinButton* size;
     GtkToggleButton *bold, *italic, *underline;
+    GtkEntry* extensions;
+    GtkToggleButton* hidden;
+    LanguageMenuSettings original;
     std::map<int, SyntaxStyle> entries;
 
     std::string language() const
@@ -124,6 +141,9 @@ struct Controls
     void populate(int selected = -1)
     {
         gtk_combo_box_text_remove_all(styles);
+        original = languageMenuSettings(language());
+        gtk_entry_set_text(extensions, original.extensions.c_str());
+        gtk_toggle_button_set_active(hidden, original.hidden);
         entries = defaultSyntaxStyles(language());
         for (auto& [id, style] : userSyntaxStyles(language())) entries[id] = std::move(style);
         for (const auto& [id, style] : entries)
@@ -155,7 +175,7 @@ struct Controls
 
 bool configureSyntaxStyles(GtkWindow* parent, std::string_view currentLanguage)
 {
-    auto* dialog = gtk_dialog_new_with_buttons("Configure Styles", parent, GTK_DIALOG_MODAL, "_Reset Style", 1, "_Save Style", 2, "_Close", GTK_RESPONSE_CLOSE, nullptr);
+    auto* dialog = gtk_dialog_new_with_buttons("Configure Styles", parent, GTK_DIALOG_MODAL, "_Reset Style", 1, "_Save Changes", 2, "_Close", GTK_RESPONSE_CLOSE, nullptr);
     auto* grid = gtk_grid_new();
     gtk_grid_set_row_spacing(GTK_GRID(grid), 8);
     gtk_grid_set_column_spacing(GTK_GRID(grid), 12);
@@ -174,7 +194,12 @@ bool configureSyntaxStyles(GtkWindow* parent, std::string_view currentLanguage)
                   GTK_COLOR_BUTTON(field("_Foreground", gtk_color_button_new())), GTK_COLOR_BUTTON(field("_Background", gtk_color_button_new())),
                   GTK_ENTRY(field("Font famil_y", gtk_entry_new())), GTK_SPIN_BUTTON(field("Si_ze (0 inherits)", gtk_spin_button_new_with_range(0, 200, 1))),
                   GTK_TOGGLE_BUTTON(gtk_check_button_new_with_label("Bold")), GTK_TOGGLE_BUTTON(gtk_check_button_new_with_label("Italic")),
-                  GTK_TOGGLE_BUTTON(gtk_check_button_new_with_label("Underline")), {}};
+                  GTK_TOGGLE_BUTTON(gtk_check_button_new_with_label("Underline")),
+                  GTK_ENTRY(field("Additional _extensions", gtk_entry_new())),
+                  GTK_TOGGLE_BUTTON(field("Hide in syntax _menu", gtk_check_button_new())), {}, {}};
+    gtk_widget_set_name(GTK_WIDGET(form.extensions), "style-extensions");
+    gtk_widget_set_name(GTK_WIDGET(form.hidden), "style-hidden");
+    gtk_entry_set_placeholder_text(form.extensions, "Separate extensions with semicolons");
     gtk_widget_set_name(GTK_WIDGET(form.styles), "syntax-style");
     gtk_widget_set_name(GTK_WIDGET(form.font), "style-font");
     gtk_entry_set_placeholder_text(form.font, "Inherit editor font");
@@ -197,10 +222,23 @@ bool configureSyntaxStyles(GtkWindow* parent, std::string_view currentLanguage)
         int index = form.index();
         if (index < 0) continue;
         auto style = form.edited();
+        LanguageMenuSettings edited{gtk_entry_get_text(form.extensions), gtk_toggle_button_get_active(form.hidden) != FALSE};
+        if (edited.extensions != form.original.extensions)
+        {
+            auto** parts = g_strsplit_set(edited.extensions.c_str(), ";, ", -1);
+            edited.extensions.clear();
+            for (auto** part = parts; *part; ++part)
+            {
+                if (!**part) continue;
+                if (!edited.extensions.empty()) edited.extensions += ';';
+                edited.extensions += *part;
+            }
+            g_strfreev(parts);
+        }
         GError* error = nullptr;
         if (response == 2 && style.font.find_first_of(";\r\n") != style.font.npos)
             g_set_error_literal(&error, G_IO_ERROR, G_IO_ERROR_INVALID_ARGUMENT, "Font names cannot contain semicolons or line breaks.");
-        else if (storeStyle(form.language(), index, response == 1 ? nullptr : &style, &error))
+        else if (storeStyle(form.language(), index, response == 1 ? nullptr : &style, form.original, edited, &error))
         {
             changed = true;
             form.populate(index);

@@ -1252,6 +1252,27 @@ void run(const fs::path& home)
     check(editor(book).Lexer() == detectedLexer, "Automatic did not restore first-line detection");
     action("close");
 
+    auto mappedPath = root / "exact.revmap";
+    std::ofstream(snippetDir / "userconfig") << "\xef\xbb\xbf[language]\r\nPython=revmap;revsecondary\r\n"
+        "[autolanguage]\r\nXml=revmap;revauto\r\n[filelanguage]\r\nXml=some/path/NAMED.REVMAP\r\n"
+        "[pathlanguage]\r\n000=" << mappedPath.string() << "*Xml\r\n"
+        "[lang_Python]\r\nDetectionString+=usepython\r\nDetectionStringExts=xml\r\n"
+        "[hiddenLangs]\r\nPython=hidden\r\n";
+    for (const auto& [name, lexer] : std::initializer_list<std::pair<const char*, int>>{
+             {"EXAMPLE.REVMAP", 2}, {"example.revauto", detectedLexer}, {"named.revmap", detectedLexer},
+             {"exact.revmap", detectedLexer}, {"marked.xml", 2}})
+    {
+        auto file = root / name;
+        std::ofstream(file) << (file.extension() == ".xml" ? "# usepython" : "sample");
+        open(app, file);
+        check(editor(book).Lexer() == lexer, "Imported syntax associations selected the wrong lexer");
+        action("close");
+    }
+    auto menuLanguages = availableLanguages(false);
+    check(std::find(menuLanguages.begin(), menuLanguages.end(), "Python") == menuLanguages.end(),
+          "A hidden language was listed in the syntax selector");
+    fs::remove(snippetDir / "userconfig");
+
     auto unknownA = root / "first.revtest", unknownB = root / "second.REVTEST";
     std::ofstream(unknownA) << "def one(): pass";
     std::ofstream(unknownB) << "def two(): pass";
@@ -1286,6 +1307,11 @@ void run(const fs::path& home)
                 auto* styles = GTK_COMBO_BOX(childOfType(dialog, GTK_TYPE_COMBO_BOX, "syntax-style"));
                 gtk_combo_box_set_active_id(styles, "1");
                 gtk_entry_set_text(GTK_ENTRY(childOfType(dialog, GTK_TYPE_ENTRY, "style-font")), "Serif");
+                if (GPOINTER_TO_INT(data) == 2)
+                {
+                    gtk_entry_set_text(GTK_ENTRY(childOfType(dialog, GTK_TYPE_ENTRY, "style-extensions")), "revstyles,revsyntax");
+                    gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(childOfType(dialog, GTK_TYPE_CHECK_BUTTON, "style-hidden")), TRUE);
+                }
                 gtk_dialog_response(GTK_DIALOG(dialog), GPOINTER_TO_INT(data));
                 g_idle_add([](gpointer dialog) -> gboolean {
                     gtk_dialog_response(GTK_DIALOG(dialog), GTK_RESPONSE_CLOSE);
@@ -1299,6 +1325,8 @@ void run(const fs::path& home)
     };
     changeStyle(2);
     check(script.StyleGetFont(1) == "Serif" && !script.Modify(), "Saving a style did not refresh the open editor");
+    auto menuSettings = languageMenuSettings("Python");
+    check(menuSettings.hidden && menuSettings.extensions == "revstyles;revsyntax", "Style dialog did not save language associations");
     changeStyle(1);
     check(!script.StyleGetEOLFilled(1) && !script.StyleGetUnderline(1) && script.StyleGetFont(1) != "Serif",
           "Reset Style did not restore the language default");

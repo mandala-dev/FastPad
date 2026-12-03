@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Linux now reads filename, extension, local path, and first-line syntax associations from Windows-format userconfig. Configure Styles lets you assign additional extensions and hide a language from the syntax selector while keeping it available for automatic detection.
+
 - Linux now reads syntax style overrides from Windows-format userconfig files. Other → Misc → Configure Styles edits foreground and background colors, font family, size, bold, italic, and underline for a lexer style. Reset Style restores the built-in appearance.
 
 - Linux folder search lists each occurrence, including multiple matches on one line. Opening a result selects its text in the editor. The results window stays available when there are more matches. Shift-opening a result closes it.

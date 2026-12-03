@@ -1,5 +1,6 @@
 #include "Language.h"
 #include "../SyntaxPalette.h"
+#include "../LanguageDetection.h"
 #include "../EditorHistory.h"
 #include "ILexer.h"
 #include "Lexilla.h"
@@ -89,7 +90,7 @@ void registerCustomLexers()
     (void)registered;
 }
 
-std::string_view languageForFile(std::string_view filename)
+static std::string_view builtInLanguage(std::string_view filename)
 {
     std::string lower(filename);
     std::transform(lower.begin(), lower.end(), lower.begin(), [](char c) { return g_ascii_tolower(c); });
@@ -97,6 +98,145 @@ std::string_view languageForFile(std::string_view filename)
     auto dot = lower.find_last_of('.');
     if (language.empty() && dot != lower.npos)
         language = lookup(extensions, std::string_view(lower).substr(dot + 1));
+    return language;
+}
+
+namespace
+{
+std::string_view canonicalLanguage(std::string_view name)
+{
+    for (const auto& entry : lexers)
+        if (entry.key.size() == name.size() && !g_ascii_strncasecmp(entry.key.data(), name.data(), name.size()))
+            return entry.key;
+    return {};
+}
+
+std::string_view trimIni(std::string_view text)
+{
+    auto first = text.find_first_not_of(" \t\r");
+    if (first == text.npos) return {};
+    return text.substr(first, text.find_last_not_of(" \t\r") - first + 1);
+}
+
+template<typename Visitor>
+void readLanguageConfig(Visitor visit)
+{
+    std::ifstream input(std::string(g_get_user_config_dir()) + "/revpad/userconfig");
+    std::string section;
+    for (std::string raw; std::getline(input, raw);)
+    {
+        std::string_view line(raw);
+        if (line.starts_with("\xef\xbb\xbf")) line.remove_prefix(3);
+        line = trimIni(line);
+        if (line.empty() || line.front() == ';' || line.front() == '#') continue;
+        if (line.front() == '[' && line.back() == ']')
+        {
+            section = trimIni(line.substr(1, line.size() - 2));
+            std::transform(section.begin(), section.end(), section.begin(), g_ascii_tolower);
+            continue;
+        }
+        auto equals = line.find('=');
+        if (equals != line.npos)
+            visit(std::string_view(section), trimIni(line.substr(0, equals)), trimIni(line.substr(equals + 1)));
+    }
+}
+
+bool sameName(std::string_view a, std::string_view b)
+{
+    return a.size() == b.size() && (a.empty() || !g_ascii_strncasecmp(a.data(), b.data(), a.size()));
+}
+
+template<typename Visitor>
+void forEachPattern(std::string_view list, Visitor visit)
+{
+    while (!list.empty())
+    {
+        auto sep = list.find(';');
+        auto pattern = trimIni(list.substr(0, sep));
+        if (!pattern.empty()) visit(pattern);
+        if (sep == list.npos) break;
+        list.remove_prefix(sep + 1);
+    }
+}
+}
+
+std::string_view languageForFile(std::string_view filename)
+{
+    auto language = builtInLanguage(filename);
+    auto dot = filename.rfind('.');
+    if (!language.empty() || dot == filename.npos) return language;
+    auto extension = filename.substr(dot + 1);
+    readLanguageConfig([&](auto section, auto key, auto value) {
+        if (section != "language" || !language.empty()) return;
+        forEachPattern(value, [&](auto ext) {
+            if (sameName(ext, extension)) language = canonicalLanguage(key);
+        });
+    });
+    return language;
+}
+
+LanguageMenuSettings languageMenuSettings(std::string_view language)
+{
+    LanguageMenuSettings settings;
+    readLanguageConfig([&](auto section, auto key, auto value) {
+        if (!sameName(language, key)) return;
+        if (section == "language") settings.extensions = value;
+        if (section == "hiddenlangs") settings.hidden = true;
+    });
+    return settings;
+}
+
+std::string_view detectDocumentLanguage(std::string_view filename, std::string_view path, Scintilla::ScintillaCall& editor)
+{
+    std::string_view byPath, byName, byExtension, automatic;
+    auto dot = filename.rfind('.');
+    auto extension = dot == filename.npos ? std::string_view{} : filename.substr(dot + 1);
+    std::map<std::string_view, std::vector<std::pair<bool, std::string>>> rules;
+    bool checkContent = false;
+    readLanguageConfig([&](std::string_view section, std::string_view key, std::string_view value) {
+        if (section == "pathlanguage")
+        {
+            auto split = value.find('*');
+            if (split != value.npos && !path.empty() && sameName(path, value.substr(0, split)))
+                byPath = canonicalLanguage(value.substr(split + 1));
+        }
+        else if (section == "language" || section == "autolanguage" || section == "filelanguage")
+        {
+            auto lang = canonicalLanguage(key);
+            if (lang.empty()) return;
+            forEachPattern(value, [&](std::string_view pattern) {
+                if (section == "filelanguage" && sameName(filename, pattern.substr(pattern.find_last_of("/\\") + 1)))
+                    byName = lang;
+                else if (sameName(extension, pattern))
+                {
+                    if (section == "language" && byExtension.empty()) byExtension = lang;
+                    if (section == "autolanguage") automatic = lang;
+                }
+            });
+        }
+        else if (section.starts_with("lang_"))
+        {
+            auto lang = canonicalLanguage(section.substr(5));
+            if (lang.empty()) return;
+            if (sameName(key, "DetectionStringExts"))
+                forEachPattern(value, [&](auto ext) { if (sameName(ext, extension)) checkContent = true; });
+            else if (!value.empty() && (sameName(key, "DetectionString+") || sameName(key, "DetectionString-")))
+                rules[lang].emplace_back(key.back() == '+', value);
+        }
+    });
+    auto language = byPath;
+    if (language.empty()) language = byName;
+    if (language.empty()) language = builtInLanguage(filename);
+    if (language.empty()) language = byExtension;
+    if (language.empty()) language = automatic;
+    if (!language.empty() && !checkContent) return language;
+    auto line = editor.StringOfRange({0, editor.LineEndPosition(0)});
+    for (const auto& rule : defaultLexDetectStrings)
+        if (rule.lang.front() == '+' ? line.find(rule.firstLine) != line.npos : line.starts_with(rule.firstLine))
+            return std::string_view(rule.lang).substr(1);
+    for (const auto& [lang, markers] : rules)
+        for (const auto& [anywhere, marker] : markers)
+            if (anywhere ? line.find(marker) != line.npos : line.starts_with(marker)) return lang;
     return language;
 }
 
@@ -123,25 +263,17 @@ std::map<int, SyntaxStyle> defaultSyntaxStyles(std::string_view language)
 
 std::map<int, SyntaxStyle> userSyntaxStyles(std::string_view language)
 {
-    std::ifstream input(std::string(g_get_user_config_dir()) + "/revpad/userconfig");
     std::map<int, SyntaxStyle> result;
-    if (!input) return result;
-    auto defaults = defaultSyntaxStyles(language);
-    std::string section = "[" + std::string(syntaxSection(language)) + "]";
-    bool active = false;
-    for (std::string line; std::getline(input, line);)
-    {
-        if (line.starts_with("\xef\xbb\xbf")) line.erase(0, 3);
-        if (line.ends_with('\r')) line.pop_back();
-        if (line.starts_with('[')) active = !g_ascii_strcasecmp(line.c_str(), section.c_str());
-        if (!active || g_ascii_strncasecmp(line.c_str(), "Style", 5)) continue;
-        size_t equals = line.find('=');
-        if (equals == line.npos) continue;
-        int index = integer(std::string_view(line).substr(5, equals - 5), 10, -1);
+    std::map<int, SyntaxStyle> defaults;
+    auto owner = syntaxSection(language);
+    readLanguageConfig([&](auto section, auto key, auto value) {
+        if (!sameName(owner, section) || key.size() <= 5 || !sameName(key.substr(0, 5), "style")) return;
+        int index = integer(key.substr(5), 10, -1);
+        if (defaults.empty()) defaults = defaultSyntaxStyles(language);
         auto it = defaults.find(index);
-        if (it == defaults.end()) continue;
+        if (it == defaults.end()) return;
         auto style = it->second;
-        auto** parts = g_strsplit(line.c_str() + equals + 1, ";", -1);
+        auto** parts = g_strsplit(std::string(value).c_str(), ";", -1);
         auto count = g_strv_length(parts);
         if (count > 0 && *parts[0]) style.name = parts[0];
         if (count > 1) style.fore = configuredColor(parts[1], style.fore);
@@ -153,7 +285,7 @@ std::map<int, SyntaxStyle> userSyntaxStyles(std::string_view language)
         if (count > 7) style.filled = *parts[7] != 0;
         g_strfreev(parts);
         result[index] = std::move(style);
-    }
+    });
     return result;
 }
 
@@ -222,7 +354,7 @@ CommentStyle configureLanguage(Scintilla::ScintillaCall& editor, std::string_vie
     return {};
 }
 
-std::vector<std::string_view> availableLanguages()
+std::vector<std::string_view> availableLanguages(bool includeHidden)
 {
     std::set<std::string> installed;
     for (int i = 0; i < GetLexerCount(); ++i)
@@ -235,6 +367,10 @@ std::vector<std::string_view> availableLanguages()
     for (auto entry : lexers)
         if (!entry.key.empty() && installed.contains(entry.value))
             names.insert(entry.key);
+    if (!includeHidden)
+        readLanguageConfig([&](auto section, auto key, auto) {
+            if (section == "hiddenlangs") names.erase(canonicalLanguage(key));
+        });
     return {names.begin(), names.end()};
 }
 
