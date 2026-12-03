@@ -18,7 +18,7 @@ void configure(Scintilla::ScintillaCall& editor, ThemeColor themeColor)
 {
     for (size_t group = 0; group < colors.size(); ++group)
     {
-        auto indicator = first + group;
+        const int indicator = first + static_cast<int>(group);
         editor.IndicSetStyle(indicator, Scintilla::IndicatorStyle::Box);
         editor.IndicSetFore(indicator, themeColor(colors[group]));
         editor.IndicSetStrokeWidth(indicator, 300);

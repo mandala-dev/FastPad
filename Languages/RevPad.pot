@@ -447,7 +447,7 @@ msgstr ""
 msgid "Code"
 msgstr ""
 
-#. Resource IDs: (60709)
+#. Resource IDs: (60712)
 msgid "Code Review"
 msgstr ""
 
@@ -935,7 +935,7 @@ msgstr ""
 msgid "File"
 msgstr ""
 
-#. Resource IDs: (60706)
+#. Resource IDs: (60709)
 msgid "File Dependencies"
 msgstr ""
 
@@ -1009,7 +1009,7 @@ msgstr ""
 msgid "Find All in Folder"
 msgstr ""
 
-#. Resource IDs: (60703)
+#. Resource IDs: (60706)
 msgid "Find C/C++ References"
 msgstr ""
 
@@ -1121,7 +1121,7 @@ msgid "Get captures of a regular expression from the current tab"
 msgstr ""
 
 #. Resource IDs: (60693)
-msgid "Git"
+msgid "Git Changes"
 msgstr ""
 
 #. Resource IDs: (145, 60326, 60328)
@@ -1517,7 +1517,7 @@ msgstr ""
 msgid "Next Bookmark"
 msgstr ""
 
-#. Resource IDs: (60696)
+#. Resource IDs: (60697)
 msgid "Next Git Change"
 msgstr ""
 
@@ -1602,7 +1602,7 @@ msgstr ""
 msgid "Open Files"
 msgstr ""
 
-#. Resource IDs: (4001, 60027, 60698)
+#. Resource IDs: (4001, 60027, 60701)
 msgid "Open Recent"
 msgstr ""
 
@@ -1705,7 +1705,7 @@ msgstr ""
 msgid "Path"
 msgstr ""
 
-#. Resource IDs: (60704)
+#. Resource IDs: (60707)
 msgid "Peek C/C++ Definition"
 msgstr ""
 
@@ -1745,7 +1745,7 @@ msgstr ""
 msgid "Previous Bookmark"
 msgstr ""
 
-#. Resource IDs: (60697)
+#. Resource IDs: (60699)
 msgid "Previous Git Change"
 msgstr ""
 
@@ -1773,7 +1773,7 @@ msgstr ""
 msgid "RELOAD"
 msgstr ""
 
-#. Resource IDs: (60699)
+#. Resource IDs: (60702)
 msgid "RF"
 msgstr ""
 
@@ -1877,11 +1877,11 @@ msgstr ""
 msgid "RevPad Text Editor"
 msgstr ""
 
-#. Resource IDs: (60705, 65535)
+#. Resource IDs: (60708, 65535)
 msgid "Review"
 msgstr ""
 
-#. Resource IDs: (60710)
+#. Resource IDs: (60713)
 msgid "Review workspace C/C++ code for duplicate functions, magic numbers, and Cppcheck findings"
 msgstr ""
 
@@ -2104,7 +2104,7 @@ msgstr ""
 msgid "Show clipboard history"
 msgstr ""
 
-#. Resource IDs: (60707)
+#. Resource IDs: (60710)
 msgid "Show incoming and outgoing C/C++ includes (F8)"
 msgstr ""
 
@@ -2300,7 +2300,7 @@ msgstr ""
 msgid "Toggle Bookmark"
 msgstr ""
 
-#. Resource IDs: (60702)
+#. Resource IDs: (60705)
 msgid "Toggle Line Comment"
 msgstr ""
 
@@ -2528,6 +2528,10 @@ msgstr ""
 
 #. Resource IDs: (1095, 60160)
 msgid "Windows (CRLF)"
+msgstr ""
+
+#. Resource IDs: (60715)
+msgid "Workspace"
 msgstr ""
 
 #. Resource IDs: (60115, 60117)
