@@ -42,8 +42,8 @@ void toggleBlockComment(Scintilla::ScintillaCall& editor, const CommentStyle& co
     }
     else
     {
-        editor.InsertText(end, comment.end);
-        editor.InsertText(start, comment.begin);
+        editor.InsertText(end, comment.end.c_str());
+        editor.InsertText(start, comment.begin.c_str());
         start += opening;
         end += opening;
     }
@@ -279,9 +279,9 @@ void editCommand(Scintilla::ScintillaCall& editor, std::string_view command, con
     else if (command == "block-comment") toggleBlockComment(editor, comment);
     else if (command == "toggle-comment")
     {
-        if (*comment.line)
+        if (!comment.line.empty())
             toggleLineComments(editor, comment.line, "", comment.atStart, false);
-        else if (*comment.begin && *comment.end)
+        else if (!comment.begin.empty() && !comment.end.empty())
             toggleLineComments(editor, comment.begin, comment.end, comment.atStart, false);
     }
     else if (command == "clear-bookmarks")

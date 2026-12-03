@@ -1,10 +1,11 @@
 #pragma once
 
+#include <string>
 #include <string_view>
 
 namespace Scintilla { class ScintillaCall; }
 
-struct CommentStyle { const char *line = "", *begin = "", *end = ""; int atStart = 0; };
+struct CommentStyle { std::string line, begin, end; int atStart = 0; };
 
 CommentStyle configureLanguage(Scintilla::ScintillaCall& editor, std::string_view language, bool dark = true);
 
@@ -27,4 +28,5 @@ std::vector<std::string_view> availableLanguages(bool includeHidden = true);
 std::vector<std::string> languageWords(std::string_view language);
 std::vector<Snippet> languageSnippets(std::string_view language);
 
-const char* functionPattern(std::string_view language);
+struct FunctionDefinition { std::string pattern; std::vector<std::string> trim; };
+FunctionDefinition functionDefinition(std::string_view language);

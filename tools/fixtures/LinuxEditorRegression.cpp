@@ -1273,6 +1273,55 @@ void run(const fs::path& home)
           "A hidden language was listed in the syntax selector");
     fs::remove(snippetDir / "userconfig");
 
+    auto lexerFile = snippetDir / "project.bplex";
+    std::ofstream(lexerFile) << "[language]\r\nPython=revlexer\r\n[SCLEX_PYTHON]\r\nProp_fold=0\r\n"
+        "[lang_Python]\r\nCommentLine=--~\r\nKeywords1=projectkeyword\r\nautocompletion=projectcompletion\r\n"
+        "FunctionRegex=^routine [a-z]+\\(\\)~\r\nFunctionRegexTrim=routine ~\r\n";
+    auto projectFile = root / "example.revlexer";
+    std::ofstream(projectFile) << "projectkeyword\nroutine zeta()\nroutine alpha()\n";
+    open(app, projectFile);
+    auto projectEditor = editor(book);
+    projectEditor.Colourise(0, -1);
+    check(projectEditor.Lexer() == 2 && projectEditor.StyleAt(0) == 5 && projectEditor.PropertyInt("fold", 1) == 0,
+          "The project language definition did not apply its keywords and lexer property");
+    auto projectWords = languageWords("Python");
+    check(std::find(projectWords.begin(), projectWords.end(), "projectcompletion") != projectWords.end(),
+          "The project language definition did not supply its completion words");
+    projectEditor.GotoPos(0);
+    action("toggle-comment");
+    check(projectEditor.StringOfRange({0, 2}) == "--", "Custom line comments were ignored");
+    projectEditor.Undo();
+    bool projectFunctions = false;
+    g_idle_add([](gpointer data) -> gboolean {
+        auto* windows = gtk_window_list_toplevels();
+        for (auto* it = windows; it; it = it->next)
+        {
+            if (!GTK_IS_DIALOG(it->data) || !gtk_widget_get_visible(GTK_WIDGET(it->data))) continue;
+            auto* dialog = GTK_DIALOG(it->data);
+            auto* tree = GTK_TREE_VIEW(childOfType(GTK_WIDGET(dialog), GTK_TYPE_TREE_VIEW));
+            if (tree)
+            {
+                auto* model = gtk_tree_view_get_model(tree);
+                GtkTreeIter first;
+                if (gtk_tree_model_get_iter_first(model, &first))
+                {
+                    char* label = nullptr;
+                    gtk_tree_model_get(model, &first, 0, &label, -1);
+                    *static_cast<bool*>(data) = g_strcmp0(label, "alpha()") == 0;
+                    g_free(label);
+                }
+            }
+            gtk_dialog_response(dialog, GTK_RESPONSE_ACCEPT);
+        }
+        g_list_free(windows);
+        return G_SOURCE_REMOVE;
+    }, &projectFunctions);
+    action("functions");
+    check(projectFunctions && projectEditor.CurrentPos() == projectEditor.PositionFromLine(2),
+          "Custom function matching, name ordering, or source navigation failed");
+    action("close");
+    fs::remove(lexerFile);
+
     auto unknownA = root / "first.revtest", unknownB = root / "second.REVTEST";
     std::ofstream(unknownA) << "def one(): pass";
     std::ofstream(unknownB) << "def two(): pass";

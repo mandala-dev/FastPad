@@ -4,4 +4,5 @@
 
 namespace Scintilla { class ScintillaCall; }
 
-void showFunctions(GtkWindow* parent, Scintilla::ScintillaCall& editor, const char* pattern);
+struct FunctionDefinition;
+void showFunctions(GtkWindow* parent, Scintilla::ScintillaCall& editor, const FunctionDefinition& definition);

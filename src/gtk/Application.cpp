@@ -170,9 +170,9 @@ void syncViewActions(EditorTab& tab)
     }
     for (auto key : {"comment", "uncomment", "toggle-comment"})
         g_simple_action_set_enabled(G_SIMPLE_ACTION(g_action_map_lookup_action(G_ACTION_MAP(tab.frame), key)),
-                                   !locked && (*tab.comment.line || (*tab.comment.begin && *tab.comment.end)));
+                                   !locked && (!tab.comment.line.empty() || (!tab.comment.begin.empty() && !tab.comment.end.empty())));
     auto* blockComment = g_action_map_lookup_action(G_ACTION_MAP(tab.frame), "block-comment");
-    g_simple_action_set_enabled(G_SIMPLE_ACTION(blockComment), !locked && *tab.comment.begin && *tab.comment.end);
+    g_simple_action_set_enabled(G_SIMPLE_ACTION(blockComment), !locked && !tab.comment.begin.empty() && !tab.comment.end.empty());
     set("theme", editorUsesDarkTheme());
     set("auto-save", Preferences::get().flag("auto-save", false));
     set("font-smoothing", Preferences::get().flag("font-smoothing", false));
@@ -1897,7 +1897,7 @@ void editAction(GSimpleAction* action, GVariant*, gpointer data)
     else if (name == "functions")
     {
         auto from = location(tab);
-        showFunctions(GTK_WINDOW(tab.frame), tab.editor, functionPattern(tab.language));
+        showFunctions(GTK_WINDOW(tab.frame), tab.editor, functionDefinition(tab.language));
         trail(tab.frame).record(std::move(from), location(tab));
     }
     else if (name == "sort-lines")

@@ -1,63 +1,54 @@
 #include "Functions.h"
+#include "Language.h"
 #include "RevealPosition.h"
 #include "../EditorHistory.h"
+#include "../FunctionSignature.h"
+#include "ScintillaStructures.h"
 
 namespace
 {
-void populate(GtkListStore* store, Scintilla::ScintillaCall& editor, GRegex* regex, GError** error)
+void populate(GtkListStore* store, Scintilla::ScintillaCall& editor, const FunctionDefinition& definition, GError** error)
 {
-    std::string source(static_cast<const char*>(editor.CharacterPointer()), editor.Length());
-    if (!g_utf8_validate(source.data(), source.size(), nullptr))
+    struct Found { std::string name, label; Scintilla::Position position; };
+    std::vector<Found> functions;
+    Scintilla::TextToFindFull search{{0, editor.Length()}, definition.pattern.c_str(), {}};
+    auto flags = Scintilla::FindOption::RegExp | Scintilla::FindOption::Cxx11RegEx;
+    while (search.chrg.cpMin <= search.chrg.cpMax)
     {
-        g_set_error_literal(error, G_CONVERT_ERROR, G_CONVERT_ERROR_ILLEGAL_SEQUENCE,
-            "The function list requires a document containing valid UTF-8 text.");
-        return;
-    }
-    GMatchInfo* match = nullptr;
-    g_regex_match_full(regex, source.data(), source.size(), 0, G_REGEX_MATCH_DEFAULT, &match, error);
-    while (match && g_match_info_matches(match))
-    {
-        int start, end;
-        g_match_info_fetch_pos(match, 0, &start, &end);
-        while (start < end && g_ascii_isspace(source[start]))
-            ++start;
-        std::string signature;
-        for (auto i = start; i < end; ++i)
+        if (editor.FindTextFull(flags, &search) < 0)
         {
-            if (g_ascii_isspace(source[i]))
-            {
-                if (!signature.empty() && signature.back() != ' ')
-                    signature += ' ';
-            }
-            else
-                signature += source[i];
-        }
-        while (!signature.empty() && (signature.back() == ' ' || signature.back() == '{'))
-            signature.pop_back();
-        if (!signature.empty())
-            gtk_list_store_insert_with_values(store, nullptr, -1, 0, signature.c_str(),
-                1, static_cast<int>(editor.LineFromPosition(start) + 1), 2, start, -1);
-        if (!g_match_info_next(match, error))
+            if (editor.statusLastCall == Scintilla::Status::RegEx)
+                g_set_error_literal(error, G_IO_ERROR, G_IO_ERROR_INVALID_ARGUMENT, "Invalid function regular expression.");
             break;
+        }
+        auto start = search.chrgText.cpMin;
+        const auto end = search.chrgText.cpMax;
+        while (start < end && std::string_view("\r\n;} \t").find(editor.CharAt(start)) != std::string_view::npos) ++start;
+        auto signature = editor.StringOfRange({start, end});
+        FunctionSignature::Normalize(signature, definition.trim);
+        Found found{{}, {}, start};
+        if (FunctionSignature::ParseSignature(signature, found.name, found.label))
+            functions.push_back(std::move(found));
+        if (end == search.chrg.cpMax) break;
+        search.chrg.cpMin = editor.PositionAfter(end);
     }
-    g_match_info_free(match);
-}
+    std::stable_sort(functions.begin(), functions.end(), [](const Found& a, const Found& b) {
+        auto sortName = [](const std::string& name) { return name.c_str() + (name.front() == '~'); };
+        return g_ascii_strcasecmp(sortName(a.name), sortName(b.name)) < 0;
+    });
+    for (const auto& func : functions)
+        gtk_list_store_insert_with_values(store, nullptr, -1, 0, func.label.c_str(),
+            1, static_cast<int>(editor.LineFromPosition(func.position) + 1), 2, static_cast<gint64>(func.position), -1);
 }
 
-void showFunctions(GtkWindow* parent, Scintilla::ScintillaCall& editor, const char* pattern)
+}
+
+void showFunctions(GtkWindow* parent, Scintilla::ScintillaCall& editor, const FunctionDefinition& definition)
 {
-    auto* store = gtk_list_store_new(3, G_TYPE_STRING, G_TYPE_INT, G_TYPE_INT);
+    const char* pattern = definition.pattern.c_str();
+    auto* store = gtk_list_store_new(3, G_TYPE_STRING, G_TYPE_INT, G_TYPE_INT64);
     GError* error = nullptr;
-    if (*pattern)
-    {
-        auto flags = static_cast<GRegexCompileFlags>(G_REGEX_CASELESS | G_REGEX_MULTILINE | G_REGEX_NEWLINE_ANYCRLF);
-        auto* regex = g_regex_new(pattern, flags, G_REGEX_MATCH_DEFAULT, &error);
-        if (regex)
-        {
-            populate(store, editor, regex, &error);
-            g_regex_unref(regex);
-        }
-    }
+    if (*pattern) populate(store, editor, definition, &error);
     GtkTreeIter first;
     if (!gtk_tree_model_get_iter_first(GTK_TREE_MODEL(store), &first))
     {
@@ -94,7 +85,7 @@ void showFunctions(GtkWindow* parent, Scintilla::ScintillaCall& editor, const ch
         if (gtk_dialog_run(GTK_DIALOG(dialog)) == GTK_RESPONSE_ACCEPT &&
             gtk_tree_selection_get_selected(selection, nullptr, &selected))
         {
-            int position;
+            gint64 position;
             gtk_tree_model_get(GTK_TREE_MODEL(store), &selected, 2, &position, -1);
             revealPosition(editor, position);
         }

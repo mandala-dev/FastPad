@@ -69,7 +69,11 @@ for section in config.sections():
             add("commentStyles", section[5:], line, begin, end, int(values.get("CommentLineAtStart", "0") == "1"))
         for key, value in values.items():
             if key.lower() == "functionregex" and value:
-                add("functions", section[5:], value)
+                add("functions", section[5:], value.rstrip("~"))
+            if key.lower() == "functionregextrim" and value:
+                add("functionTrim", section[5:], value.rstrip("~"))
+            if key.lower() == "autocompletion" and value:
+                add("completionWords", section[5:], value)
             match = re.fullmatch(r"Keywords(\d+)", key, re.I)
             if match and value:
                 add("keywords", section[5:], int(match[1])-1, value)
@@ -82,7 +86,7 @@ for section in snippets.sections():
         if key.startswith("snippet_") and value:
             add("snippets", section, key[8:], value)
 
-types = {"darkSubstitutions": "ColorPair", "lexerIds": "Mapping", "lexerSections": "Mapping", "functions": "Mapping", "extensions": "Mapping", "filenames": "Mapping", "lexers": "Mapping",
+types = {"functionTrim": "Mapping", "completionWords": "Mapping", "darkSubstitutions": "ColorPair", "lexerIds": "Mapping", "lexerSections": "Mapping", "functions": "Mapping", "extensions": "Mapping", "filenames": "Mapping", "lexers": "Mapping",
          "properties": "Property", "styles": "Style", "keywords": "IndexedValue", "commentStyles": "CommentEntry", "snippets": "Property"}
 with Path(sys.argv[4]).open("w", encoding="utf-8") as output:
     for name, rows in tables.items():

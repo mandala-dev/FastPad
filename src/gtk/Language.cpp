@@ -11,6 +11,7 @@
 #include <cmath>
 #include <sstream>
 #include <fstream>
+#include <filesystem>
 #include <map>
 #include <set>
 #include <glib.h>
@@ -19,7 +20,7 @@ extern Lexilla::LexerModule lmAhk, lmLog, lmSnippets;
 
 namespace
 {
-struct CommentEntry { std::string_view language; CommentStyle style; };
+struct CommentEntry { std::string_view language; const char *line, *begin, *end; int atStart; };
 struct Mapping { std::string_view key; const char* value; };
 struct Property { std::string_view lexer; const char* key; const char* value; };
 struct ColorPair { int original, dark; };
@@ -119,9 +120,9 @@ std::string_view trimIni(std::string_view text)
 }
 
 template<typename Visitor>
-void readLanguageConfig(Visitor visit)
+void readLanguageFile(const std::filesystem::path& path, Visitor& visit)
 {
-    std::ifstream input(std::string(g_get_user_config_dir()) + "/revpad/userconfig");
+    std::ifstream input(path);
     std::string section;
     for (std::string raw; std::getline(input, raw);)
     {
@@ -139,6 +140,19 @@ void readLanguageConfig(Visitor visit)
         if (equals != line.npos)
             visit(std::string_view(section), trimIni(line.substr(0, equals)), trimIni(line.substr(equals + 1)));
     }
+}
+
+template<typename Visitor>
+void readLanguageConfig(Visitor visit)
+{
+    auto directory = std::filesystem::path(g_get_user_config_dir()) / "revpad";
+    std::vector<std::filesystem::path> definitions;
+    std::error_code error;
+    for (std::filesystem::directory_iterator it(directory, error), end; !error && it != end; it.increment(error))
+        if (it->path().extension() == ".bplex") definitions.push_back(it->path());
+    std::sort(definitions.begin(), definitions.end());
+    for (const auto& path : definitions) readLanguageFile(path, visit);
+    readLanguageFile(directory / "userconfig", visit);
 }
 
 bool sameName(std::string_view a, std::string_view b)
@@ -289,6 +303,50 @@ std::map<int, SyntaxStyle> userSyntaxStyles(std::string_view language)
     return result;
 }
 
+namespace
+{
+struct LanguageOptions
+{
+    CommentStyle comments;
+    std::map<int, std::string> words;
+    std::map<std::string, std::string> properties;
+    std::string completion, pattern, trim;
+};
+
+LanguageOptions optionsFor(std::string_view language)
+{
+    LanguageOptions result;
+    result.completion = lookup(completionWords, language);
+    result.pattern = lookup(functions, language);
+    result.trim = lookup(functionTrim, language);
+    for (const auto& entry : keywords)
+        if (entry.owner == language) result.words[entry.index] = entry.value;
+    for (const auto& entry : commentStyles)
+        if (entry.language == language)
+            result.comments = {entry.line, entry.begin, entry.end, entry.atStart};
+    auto lexerSection = syntaxSection(language);
+    readLanguageConfig([&](auto section, auto key, auto value) {
+        if (sameName(section, lexerSection) && key.size() > 5 && sameName(key.substr(0, 5), "prop_"))
+            result.properties[std::string(key.substr(5))] = value;
+        if (!section.starts_with("lang_") || !sameName(section.substr(5), language)) return;
+        auto withoutTilde = value.substr(0, value.find_last_not_of('~') + 1);
+        if (sameName(key, "CommentLine")) result.comments.line = withoutTilde;
+        else if (sameName(key, "CommentStreamStart")) result.comments.begin = withoutTilde;
+        else if (sameName(key, "CommentStreamEnd")) result.comments.end = withoutTilde;
+        else if (sameName(key, "CommentLineAtStart")) result.comments.atStart = integer(value, 10, 0) != 0;
+        else if (sameName(key, "FunctionRegex")) result.pattern = withoutTilde;
+        else if (sameName(key, "FunctionRegexTrim")) result.trim = withoutTilde;
+        else if (sameName(key, "autocompletion")) result.completion = value;
+        else if (key.size() > 8 && sameName(key.substr(0, 8), "keywords"))
+        {
+            int number = integer(key.substr(8), 10, 0);
+            if (number > 0) result.words[number - 1] = value;
+        }
+    });
+    return result;
+}
+}
+
 CommentStyle configureLanguage(Scintilla::ScintillaCall& editor, std::string_view language, bool dark)
 {
     const char* lexer = lookup(lexers, language);
@@ -298,9 +356,9 @@ CommentStyle configureLanguage(Scintilla::ScintillaCall& editor, std::string_vie
     for (const auto& property : properties)
         if (property.lexer == lexer)
             editor.SetProperty(property.key, property.value);
-    for (const auto& keyword : keywords)
-        if (keyword.owner == language)
-            editor.SetKeyWords(keyword.index, keyword.value);
+    auto options = optionsFor(language);
+    for (const auto& [key, value] : options.properties) editor.SetProperty(key.c_str(), value.c_str());
+    for (const auto& [index, words] : options.words) editor.SetKeyWords(index, words.c_str());
     bool cppDark = dark && language == "C/C++" && std::string_view(lexer) == "cpp";
     auto overrides = userSyntaxStyles(language);
     for (const auto& style : styles)
@@ -348,10 +406,7 @@ CommentStyle configureLanguage(Scintilla::ScintillaCall& editor, std::string_vie
     if (!*lexer)
         editor.StyleSetFore(0, dark ? 0xD9D1C9 : 0);
     editor.Colourise(0, -1);
-    for (const auto& entry : commentStyles)
-        if (entry.language == language)
-            return entry.style;
-    return {};
+    return options.comments;
 }
 
 std::vector<std::string_view> availableLanguages(bool includeHidden)
@@ -377,14 +432,13 @@ std::vector<std::string_view> availableLanguages(bool includeHidden)
 std::vector<std::string> languageWords(std::string_view language)
 {
     std::vector<std::string> result;
-    for (const auto& entry : keywords)
-        if (entry.owner == language)
-        {
-            std::istringstream input(entry.value);
-            std::string word;
-            while (input >> word)
-                result.push_back(std::move(word));
-        }
+    auto options = optionsFor(language);
+    auto append = [&](const std::string& list) {
+        std::istringstream input(list);
+        for (std::string word; input >> word;) result.push_back(std::move(word));
+    };
+    append(options.completion);
+    for (const auto& entry : options.words) append(entry.second);
     std::sort(result.begin(), result.end());
     result.erase(std::unique(result.begin(), result.end()), result.end());
     return result;
@@ -432,7 +486,12 @@ std::vector<Snippet> languageSnippets(std::string_view language)
     return result;
 }
 
-const char* functionPattern(std::string_view language)
+FunctionDefinition functionDefinition(std::string_view language)
 {
-    return lookup(functions, language);
+    auto options = optionsFor(language);
+    FunctionDefinition definition{std::move(options.pattern), {}};
+    std::istringstream list(options.trim);
+    for (std::string token; std::getline(list, token, ',');)
+        if (!token.empty()) definition.trim.push_back(std::move(token));
+    return definition;
 }

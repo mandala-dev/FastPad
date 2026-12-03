@@ -17,6 +17,7 @@
 
 #include "stdafx.h"
 #include "CmdFunctions.h"
+#include "../FunctionSignature.h"
 #include "PropertySet.h"
 #include "RevPad.h"
 #include "StringUtils.h"
@@ -36,83 +37,6 @@ struct FunctionInfo
     std::string sortName;
     std::string displayName;
 };
-
-// Turns "Hello/* there */world" into "Helloworld"
-static void StripComments(std::string& f)
-{
-    constexpr char   commentBegin[]  = {"/*"};
-    constexpr char   commentEnd[]    = {"*/"};
-    constexpr size_t commentBeginLen = std::size(commentBegin) - 1;
-    constexpr size_t commentEndLen   = std::size(commentEnd) - 1;
-
-    for (size_t commentBeginPos = 0;;)
-    {
-        commentBeginPos = f.find(commentBegin, commentBeginPos);
-        if (commentBeginPos == std::string::npos)
-            break;
-        size_t commentEndPos = f.find(commentEnd,
-                                      commentBeginPos + commentBeginLen);
-        if (commentEndPos == std::string::npos)
-            break;
-        f.erase(f.begin() + commentBeginPos,
-                f.begin() + commentEndPos + commentEndLen);
-    }
-}
-
-static void Normalize(std::string& f, const std::vector<std::string>& functionRegexTrim)
-{
-    // Remove certain chars and replace adjacent whitespace inside the string.
-    // Remember to patch up the size to reflect what we remove.
-    StripComments(f);
-    auto e = std::remove_if(f.begin(), f.end(), [](auto c) {
-        return c == '\r' || c == '{';
-    });
-    f.erase(e, f.end());
-    std::replace_if(
-        f.begin(), f.end(), [](auto c) {
-            return c == '\n' || c == '\t';
-        },
-        ' ');
-    auto newEnd = std::unique(f.begin(), f.end(), [](auto lhs, auto rhs) -> bool {
-        return (lhs == ' ' && rhs == ' ');
-    });
-    f.erase(newEnd, f.end());
-    for (const auto& token : functionRegexTrim)
-        SearchRemoveAll(f, token);
-    CStringUtils::trim(f);
-}
-
-static bool ParseSignature(const std::string& sig, std::string& name, std::string& nameAndArgs)
-{
-    static constexpr char   skip[]  = "\t :,.";
-    static constexpr size_t skipLen = sizeof(skip) - 1;
-
-    // Look for a ( of perhaps void x::f(whatever)
-    if (size_t bracePos = sig.find('('); bracePos != std::string::npos)
-    {
-        size_t wPos = sig.find_last_of(skip, bracePos - 1, skipLen);
-        size_t sPos = (wPos == std::string::npos) ? 0 : wPos + 1;
-
-        // Functions returning pointer or reference will feature these symbols
-        // before the name. Ignore them. This logic is a bit C language based.
-        while (sPos < bracePos && (sig[sPos] == '*' || sig[sPos] == '&' || sig[sPos] == '^'))
-            ++sPos;
-        name.assign(sig, sPos, bracePos - sPos);
-        nameAndArgs.assign(sig, sPos);
-    }
-    else
-    {
-        // Some languages have functions without (), or pseudo-functions like
-        // properties in c#. Deal with those here.
-        size_t wPos = sig.find_last_of(skip, std::string::npos, skipLen);
-        size_t sPos = (wPos == std::string::npos) ? 0 : wPos + 1;
-
-        name.assign(sig, sPos, wPos);
-        nameAndArgs.assign(sig, sPos);
-    }
-    CStringUtils::trim(name);
-    return !name.empty();
-}
 
 static bool ParseName(const std::string& sig, std::string& name)
 {
@@ -293,10 +217,10 @@ void CCmdFunctions::PopulateFunctions(IUICollectionPtr& collection)
                       foundStart, foundEnd, sig, lineNum);
              searchStart = foundEnd + 1)
         {
-            Normalize(sig, langData->functionRegexTrim);
+            FunctionSignature::Normalize(sig, langData->functionRegexTrim);
             std::string name;
             std::string nameAndArgs;
-            if (ParseSignature(sig, name, nameAndArgs))
+            if (FunctionSignature::ParseSignature(sig, name, nameAndArgs))
                 functions.emplace_back(lineNum, std::move(name), std::move(nameAndArgs));
         }
     }
@@ -646,7 +570,7 @@ void CCmdFunctions::ThreadFunc()
                     if (!match->matched)
                         continue;
                     auto sig = CUnicodeUtils::StdGetUTF8(match->str());
-                    Normalize(sig, work.m_trimTokens);
+                    FunctionSignature::Normalize(sig, work.m_trimTokens);
                     if (std::string name; ParseName(sig, name))
                     {
                         acMap[name] = AutoCompleteType::Code;

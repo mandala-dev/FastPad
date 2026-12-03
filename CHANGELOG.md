@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Linux loads .bplex configuration files for existing lexers. Lexer properties, keyword lists, comment delimiters, completion words, and function patterns can be customized. The Functions list uses the Windows Scintilla regex flags, displays normalized signatures, and sorts by function name.
+
 - Linux now reads filename, extension, local path, and first-line syntax associations from Windows-format userconfig. Configure Styles lets you assign additional extensions and hide a language from the syntax selector while keeping it available for automatic detection.
 
 - Linux now reads syntax style overrides from Windows-format userconfig files. Other → Misc → Configure Styles edits foreground and background colors, font family, size, bold, italic, and underline for a lexer style. Reset Style restores the built-in appearance.
