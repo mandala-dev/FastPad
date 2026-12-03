@@ -1916,6 +1916,28 @@ void checkCommandLine(const fs::path& home)
     respondToCreate(GTK_RESPONSE_ACCEPT);
     invoke("new.txt", nullptr, nullptr, 0);
     check(fs::is_regular_file(home / "new.txt") && gtk_notebook_get_n_pages(book) == 3, "Confirmed file creation failed");
+    invoke("/NewIfMissing", "pending.cpp", nullptr, 0);
+    check(!fs::exists(home / "pending.cpp") && gtk_notebook_get_n_pages(book) == 4 &&
+          editor(book).Lexer() == 3 && std::string_view(gtk_window_get_title(frame)).find("pending.cpp") != std::string_view::npos,
+          "Opening a missing file as a new document did not create a named unsaved C++ tab");
+    invoke("--newifmissing", "pending.cpp", nullptr, 0);
+    check(gtk_notebook_get_n_pages(book) == 4 && !fs::exists(home / "pending.cpp"), "Repeated invocation duplicated a pending tab");
+    bool offeredName = false;
+    g_idle_add(+[](gpointer data) -> gboolean {
+        auto* windows = gtk_window_list_toplevels();
+        for (auto* item = windows; item; item = item->next)
+        {
+            if (!GTK_IS_FILE_CHOOSER_DIALOG(item->data)) continue;
+            auto* name = gtk_file_chooser_get_current_name(GTK_FILE_CHOOSER(item->data));
+            *static_cast<bool*>(data) = g_strcmp0(name, "pending.cpp") == 0;
+            g_free(name);
+            gtk_dialog_response(GTK_DIALOG(item->data), GTK_RESPONSE_CANCEL);
+        }
+        g_list_free(windows);
+        return G_SOURCE_REMOVE;
+    }, &offeredName);
+    g_action_group_activate_action(G_ACTION_GROUP(frame), "save", nullptr);
+    check(offeredName && !fs::exists(home / "pending.cpp"), "First save did not offer the pending filename");
     invoke("--line=0", "with spaces.cpp", nullptr, 2);
     gtk_widget_destroy(GTK_WIDGET(frame));
     g_object_unref(launcher);

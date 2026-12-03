@@ -23,6 +23,8 @@ int main(int argc, char** argv)
             arg = "--path=" + arg.substr(6);
         else if (options && g_ascii_strcasecmp(arg.c_str(), "/multiple") == 0)
             arg = "--multiple";
+        else if (options && g_ascii_strcasecmp(arg.c_str(), "/newifmissing") == 0)
+            arg = "--newifmissing";
         arguments.push_back(std::move(arg));
     }
     std::vector<char*> normalized;

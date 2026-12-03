@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The Linux launcher supports `/newifmissing` and `--newifmissing`. A missing path opens as a named unsaved tab and prompts for its destination on first save.
+
 - The Linux launcher accepts `--multiple` and the Windows spelling `/multiple` to open an independent editor instance.
 
 - In XML and HTML files, typing `</` in the Linux editor offers the enclosing tag name. The editor also completes local filenames in absolute paths and paths starting with `~/`.

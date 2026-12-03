@@ -86,6 +86,7 @@ struct EditorTab
     Encoding savedEncoding = Encoding::Utf8;
     bool spellingDirty = true;
     bool unsavedCopy = false;
+    bool needsSaveAs = false;
     bool modified() { return unsavedCopy || editor.Modify() || encoding != savedEncoding; }
 
     ~EditorTab()
@@ -341,6 +342,9 @@ void updatePosition(EditorTab& window)
     gtk_widget_set_tooltip_text(window.positionLabel, size.c_str());
 }
 
+// Saved ETags begin with the nonempty disk ETag, followed by a newline and digest.
+constexpr char pendingDocumentTag[] = "\nnew-document";
+
 bool snapshot(EditorTab& tab)
 {
     GError* error = nullptr;
@@ -352,7 +356,10 @@ bool snapshot(EditorTab& tab)
     else
     {
         gchar* uri = tab.file ? g_file_get_uri(tab.file) : nullptr;
-        Draft draft{tab.draftPath, uri ? uri : "", tab.etag ? std::string(tab.etag) + "\n" + tab.digest : "", tab.recoveredName,
+        std::string revision;
+        if (tab.needsSaveAs) revision = pendingDocumentTag;
+        else if (tab.etag) revision = std::string(tab.etag) + "\n" + tab.digest;
+        Draft draft{tab.draftPath, uri ? uri : "", revision, tab.recoveredName,
             std::string(static_cast<const char*>(tab.editor.CharacterPointer()), tab.editor.Length()),
             tab.encoding, tab.editor.CurrentPos()};
         g_free(uri);
@@ -916,13 +923,22 @@ bool saveDocument(EditorTab& window, bool saveAs, bool automatic = false)
     window.saving = true;
     struct Reset { bool& saving; ~Reset() { saving = false; } } reset{window.saving};
     GFile* destination = nullptr;
-    if (saveAs || !window.file)
+    if (saveAs || window.needsSaveAs || !window.file)
     {
         auto* dialog = gtk_file_chooser_dialog_new("Save As", GTK_WINDOW(window.frame),
             GTK_FILE_CHOOSER_ACTION_SAVE, "_Cancel", GTK_RESPONSE_CANCEL, "_Save", GTK_RESPONSE_ACCEPT, nullptr);
         auto* chooser = GTK_FILE_CHOOSER(dialog);
         gtk_file_chooser_set_do_overwrite_confirmation(chooser, TRUE);
-        if (window.file)
+        if (window.needsSaveAs)
+        {
+            auto* parent = g_file_get_parent(window.file);
+            if (parent) gtk_file_chooser_set_current_folder_file(chooser, parent, nullptr);
+            g_clear_object(&parent);
+            auto* name = g_file_get_basename(window.file);
+            gtk_file_chooser_set_current_name(chooser, name);
+            g_free(name);
+        }
+        else if (window.file)
             gtk_file_chooser_set_file(chooser, window.file, nullptr);
         else
             setChooserFolder(chooser, window);
@@ -966,7 +982,7 @@ bool saveDocument(EditorTab& window, bool saveAs, bool automatic = false)
     if (window.eolExplicit)
         rules.eol = window.editor.EOLMode();
     auto edits = prepareSave(contents, rules, rules.eol.value_or(window.editor.EOLMode()), window.editor);
-    auto outputEncoding = !window.file && !window.encodingExplicit && rules.encoding ?
+    auto outputEncoding = (!window.file || window.needsSaveAs) && !window.encodingExplicit && rules.encoding ?
         *rules.encoding : window.encoding;
     if (expected && !window.watch->matchesDisk())
         g_set_error_literal(&error, G_IO_ERROR, G_IO_ERROR_WRONG_ETAG, "The file changed on disk. Reload it or use Save As.");
@@ -1001,6 +1017,7 @@ bool saveDocument(EditorTab& window, bool saveAs, bool automatic = false)
     window.editor.SetReadOnly(protectedTab);
     window.autoSaveError.clear();
     window.unsavedCopy = false;
+    window.needsSaveAs = false;
     window.encoding = window.savedEncoding = outputEncoding;
     if (window.encodingExplicit || window.reloadEncoding)
         window.reloadEncoding = outputEncoding;
@@ -1030,7 +1047,7 @@ bool saveDocument(EditorTab& window, bool saveAs, bool automatic = false)
 
 void autoSave(EditorTab& tab)
 {
-    if (tab.file && !tab.closing && !tab.saving && tab.modified() &&
+    if (tab.file && !tab.needsSaveAs && !tab.closing && !tab.saving && tab.modified() &&
         Preferences::get().flag("auto-save", false) && !gtk_widget_in_destruction(tab.frame))
         saveDocument(tab, false, true);
 }
@@ -1351,7 +1368,8 @@ void syncReopen(GtkWidget* frame)
     g_simple_action_set_enabled(G_SIMPLE_ACTION(action), !closedTabs(frame).empty());
 }
 
-void openDocument(GtkApplication* app, GFile* file, const Draft* draft, bool askIfMissing = false);
+enum class MissingFile { Report, Ask, NewTab };
+void openDocument(GtkApplication* app, GFile* file, const Draft* draft, MissingFile missing = MissingFile::Report);
 
 void reopen(GSimpleAction*, GVariant*, gpointer data)
 {
@@ -2360,7 +2378,7 @@ bool askCreateFile(GtkApplication* app, GFile* file)
     return false;
 }
 
-void openDocument(GtkApplication* app, GFile* file, const Draft* draft, bool askIfMissing)
+void openDocument(GtkApplication* app, GFile* file, const Draft* draft, MissingFile missing)
 {
     auto* active = gtk_application_get_active_window(app);
     if (!draft && file && g_file_query_file_type(file, G_FILE_QUERY_INFO_NONE, nullptr) == G_FILE_TYPE_DIRECTORY)
@@ -2401,14 +2419,21 @@ void openDocument(GtkApplication* app, GFile* file, const Draft* draft, bool ask
     std::string digest;
     if (file)
         loadText(file, text, encoding, &etag, &error, &digest);
-    if (askIfMissing && g_error_matches(error, G_IO_ERROR, G_IO_ERROR_NOT_FOUND))
+    bool pendingDraft = draft && !alreadyOpen && draft->etag == pendingDocumentTag;
+    bool newTab = (missing == MissingFile::NewTab || pendingDraft) && g_error_matches(error, G_IO_ERROR, G_IO_ERROR_NOT_FOUND);
+    if (newTab)
+    {
+        g_clear_error(&error);
+        encoding = draft ? draft->encoding : defaultEncoding();
+    }
+    if (missing == MissingFile::Ask && g_error_matches(error, G_IO_ERROR, G_IO_ERROR_NOT_FOUND))
     {
         g_clear_error(&error);
         if (!askCreateFile(app, file)) return;
         loadText(file, text, encoding, &etag, &error, &digest);
     }
     bool detached = false;
-    if (draft && file)
+    if (draft && file && !newTab)
     {
         auto separator = draft->etag.find('\n');
         detached = alreadyOpen || error || !etag || draft->etag.substr(0, separator) != etag ||
@@ -2433,6 +2458,7 @@ void openDocument(GtkApplication* app, GFile* file, const Draft* draft, bool ask
 
     auto* window = new EditorTab{active ? GTK_WIDGET(active) : createWindow(app), scintilla_object_new(), {},
                               file && !detached ? G_FILE(g_object_ref(file)) : nullptr, etag, draft ? draft->encoding : encoding};
+    window->unsavedCopy = window->needsSaveAs = newTab;
     window->savedEncoding = encoding;
     window->encodingExplicit = draft != nullptr;
     if (draft)
@@ -2494,7 +2520,7 @@ void openDocument(GtkApplication* app, GFile* file, const Draft* draft, bool ask
         return tab.completion->key(key->keyval, static_cast<GdkModifierType>(key->state));
     }), window);
     window->editor.SetCodePage(SC_CP_UTF8);
-    window->editor.SetEOLMode(file || draft ? detectEndOfLine(draft ? draft->text : text) : defaultEol());
+    window->editor.SetEOLMode((file && !newTab) || draft ? detectEndOfLine(draft ? draft->text : text) : defaultEol());
     applyIndentSettings(window->editor, fileRules(window->file));
     if (!text.empty())
     {
@@ -2739,7 +2765,7 @@ gint commandLine(GApplication* application, GApplicationCommandLine* command, gp
     auto* app = GTK_APPLICATION(application);
     auto openPath = [&](const char* path) {
         auto* file = g_application_command_line_create_file_for_arg(command, path);
-        openDocument(app, file, nullptr, true);
+        openDocument(app, file, nullptr, g_variant_dict_contains(options, "newifmissing") ? MissingFile::NewTab : MissingFile::Ask);
         auto* frame = gtk_application_get_active_window(app);
         auto* tab = frame ? currentTab(frame) : nullptr;
         if (line && tab && tab->file && g_file_equal(file, tab->file))
@@ -2781,6 +2807,8 @@ GtkApplication* createRevPadApplication()
         "Open a file or directory", "PATH");
     g_application_add_main_option(G_APPLICATION(app), "line", 0, G_OPTION_FLAG_NONE, G_OPTION_ARG_STRING,
         "Go to a one-based line in each opened file", "NUMBER");
+    g_application_add_main_option(G_APPLICATION(app), "newifmissing", 0, G_OPTION_FLAG_NONE, G_OPTION_ARG_NONE,
+        "Open a named unsaved tab for a missing file", nullptr);
     g_application_add_main_option(G_APPLICATION(app), "multiple", 0, G_OPTION_FLAG_NONE, G_OPTION_ARG_NONE,
         "Open a separate RevPad instance", nullptr);
     g_application_add_main_option(G_APPLICATION(app), "version", 0, G_OPTION_FLAG_NONE, G_OPTION_ARG_NONE,
