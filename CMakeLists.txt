@@ -8,6 +8,8 @@ endif()
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(GTK3 REQUIRED IMPORTED_TARGET gtk+-3.0 gmodule-no-export-2.0)
 
+find_path(HUNSPELL_INCLUDE_DIR hunspell.h PATH_SUFFIXES hunspell REQUIRED)
+find_library(HUNSPELL_LIBRARY NAMES hunspell-1.7 hunspell REQUIRED)
 pkg_check_modules(JSONC REQUIRED IMPORTED_TARGET json-c)
 pkg_check_modules(TINYXML REQUIRED IMPORTED_TARGET tinyxml2)
 
@@ -150,6 +152,7 @@ add_library(revpad_app STATIC
     src/IncludeGraph.cpp
     src/gtk/ChoiceList.cpp
     src/gtk/TabSwitcher.cpp
+    src/gtk/SpellCheck.cpp
     src/gtk/UserShortcuts.cpp
     src/gtk/Ribbon.cpp
     src/gtk/Preferences.cpp
@@ -171,6 +174,8 @@ add_library(revpad_app STATIC
 target_compile_definitions(revpad_app PRIVATE REVPAD_VERSION="${revpad_version}")
 target_compile_features(revpad_app PUBLIC cxx_std_20)
 target_include_directories(revpad_app PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
+target_include_directories(revpad_app PRIVATE ${HUNSPELL_INCLUDE_DIR})
+target_link_libraries(revpad_app PRIVATE ${HUNSPELL_LIBRARY})
 target_link_libraries(revpad_app PUBLIC scintilla_gtk PRIVATE lexilla revpad_encoding_detection editorconfig PkgConfig::JSONC PkgConfig::TINYXML)
 
 add_executable(revpad src/gtk/Main.cpp)

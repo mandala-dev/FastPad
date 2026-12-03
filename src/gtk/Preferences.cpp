@@ -145,6 +145,20 @@ void Preferences::setSession(const EditorSession& session)
     flush();
 }
 
+std::string Preferences::spellLanguage() const
+{
+    auto* value = g_key_file_get_string(config, "editor", "spell-language", nullptr);
+    std::string result = value ? value : "";
+    g_free(value);
+    return result;
+}
+
+void Preferences::setSpellLanguage(const char* language)
+{
+    g_key_file_set_string(config, "editor", "spell-language", language);
+    flush();
+}
+
 std::string Preferences::font() const
 {
     auto* value = g_key_file_get_string(config, "editor", "font", nullptr);

@@ -1,5 +1,6 @@
 #include "../../src/gtk/Application.h"
 #include "../../src/gtk/Language.h"
+#include "../../src/gtk/SpellCheck.h"
 #include "../../src/gtk/Drafts.h"
 #include "../../src/gtk/Print.h"
 #include "../../src/gtk/Preferences.h"
@@ -146,6 +147,20 @@ void run(const fs::path& home)
 {
     auto root = home / "repo";
     fs::create_directories(root / "src");
+    auto dictionaryDir = home / "dictionaries";
+    fs::create_directories(dictionaryDir);
+    std::ofstream(dictionaryDir / "revpad_test.aff") << "SET UTF-8\n";
+    std::ofstream(dictionaryDir / "revpad_test.dic") << "2\nanswer\nhello\n";
+    auto searchPath = dictionaryDir.string();
+    if (auto* existing = g_getenv("DICPATH")) searchPath += G_SEARCHPATH_SEPARATOR_S + std::string(existing);
+    g_setenv("DICPATH", searchPath.c_str(), TRUE);
+    if (setSpellingLanguage("en_US"))
+    {
+        auto corrections = spellingSuggestions("mispelled");
+        check(std::find(corrections.begin(), corrections.end(), "misspelled") != corrections.end(),
+              "The installed English dictionary did not suggest the correction");
+    }
+    Preferences::get().setSpellLanguage("revpad_test");
     auto snippetDir = fs::path(g_get_user_config_dir()) / "revpad";
     fs::create_directories(snippetDir);
     std::ofstream(snippetDir / "autocomplete.ini") << "\xef\xbb\xbf[C/C++]\r\n; user overrides\r\n"
@@ -201,6 +216,41 @@ void run(const fs::path& home)
     auto action = [&](const char* command) { g_action_group_activate_action(G_ACTION_GROUP(frame), command, nullptr); };
     check(sci.EOLMode() == Scintilla::EndOfLine::CrLf && sci.TabWidth() == 3 && sci.Indent() == 3, "Formatting was not detected");
     check(sci.StyleAt(0) == 5 && sci.MarginWidthN(0) > 0, "C++ syntax or line numbers missing");
+    auto chooseOption = [&](const char* command, const char* option) {
+        g_idle_add([](gpointer data) -> gboolean {
+            auto* windows = gtk_window_list_toplevels();
+            for (auto* item = windows; item; item = item->next)
+            {
+                if (!GTK_IS_DIALOG(item->data) || !gtk_widget_get_visible(GTK_WIDGET(item->data)))
+                    continue;
+                auto* search = GTK_ENTRY(childOfType(GTK_WIDGET(item->data), GTK_TYPE_SEARCH_ENTRY));
+                if (search)
+                    gtk_entry_set_text(search, static_cast<const char*>(data));
+                gtk_dialog_response(GTK_DIALOG(item->data), GTK_RESPONSE_ACCEPT);
+            }
+            g_list_free(windows);
+            return G_SOURCE_REMOVE;
+        }, const_cast<char*>(option));
+        action(command);
+    };
+    action("spell-check");
+    sci.SetText("badword // hello wrongword ACRONYM id123");
+    sci.Colourise(0, -1);
+    waitFor([&] { return sci.IndicatorValueAt(spellingIndicator, 17) != 0; }, "Spell checker did not mark a misspelling");
+    check(!sci.IndicatorValueAt(spellingIndicator, 12) && !sci.IndicatorValueAt(spellingIndicator, 38), "Spelling marked a dictionary word or numbered identifier");
+    action("spell-comments");
+    check(!sci.IndicatorValueAt(spellingIndicator, 0) && sci.IndicatorValueAt(spellingIndicator, 17), "Comment-only spelling included code or skipped comments");
+    action("spell-uppercase");
+    check(!sci.IndicatorValueAt(spellingIndicator, 28), "Uppercase spelling setting ignored");
+    sci.GotoPos(17);
+    chooseOption("spell-correct", "Add to Dictionary");
+    check(!sci.IndicatorValueAt(spellingIndicator, 17), "Added word is still underlined");
+    check(fs::exists(fs::path(g_get_user_data_dir()) / "revpad/spelling/revpad_test.txt"), "Personal dictionary was not saved");
+    action("spell-check");
+    check(!sci.IndicatorValueAt(spellingIndicator, 17), "Disabling spelling left an underline");
+    action("spell-comments");
+    action("spell-uppercase");
+    sci.Undo();
     action("regex-capture");
     auto* capture = gtk_window_list_toplevels();
     GtkWidget* captureDialog = nullptr;
@@ -1089,23 +1139,6 @@ void run(const fs::path& home)
     std::ofstream(markup) << "  <a/>\r\n\r\n  <b/>\r\n";
     open(app, markup);
     auto xml = editor(book);
-    auto chooseLanguage = [&](const char* language) {
-        g_idle_add([](gpointer data) -> gboolean {
-            auto* windows = gtk_window_list_toplevels();
-            for (auto* item = windows; item; item = item->next)
-            {
-                if (!GTK_IS_DIALOG(item->data) || !gtk_widget_get_visible(GTK_WIDGET(item->data)))
-                    continue;
-                auto* search = GTK_ENTRY(childOfType(GTK_WIDGET(item->data), GTK_TYPE_SEARCH_ENTRY));
-                if (search)
-                    gtk_entry_set_text(search, static_cast<const char*>(data));
-                gtk_dialog_response(GTK_DIALOG(item->data), GTK_RESPONSE_ACCEPT);
-            }
-            g_list_free(windows);
-            return G_SOURCE_REMOVE;
-        }, const_cast<char*>(language));
-        action("syntax-language");
-    };
     xml.SetSel(2, 6);
     action("comment");
     check(xml.StringOfRange({0, xml.LineEndPosition(0)}) == "  <!--<a/>-->" &&
@@ -1115,13 +1148,13 @@ void run(const fs::path& home)
     xml.Undo();
     xml.Undo();
     auto detectedLexer = xml.Lexer();
-    chooseLanguage("Python");
+    chooseOption("syntax-language", "Python");
     check(xml.Lexer() == 2 && !xml.Modify(), "Manual language selection altered file contents or missed Python");
     xml.GotoLine(0);
     action("toggle-comment");
     check(xml.StringOfRange({0, 4}) == "  #<", "Manual language selection did not update comment commands");
     xml.Undo();
-    chooseLanguage("Automatic");
+    chooseOption("syntax-language", "Automatic");
     check(xml.Lexer() == detectedLexer, "Automatic language selection did not restore the XML lexer");
     xml.SelectAll();
     action("toggle-comment");
@@ -1143,9 +1176,9 @@ void run(const fs::path& home)
     std::ofstream(extensionless) << "<?xml version='1.0'?>";
     open(app, extensionless);
     check(editor(book).Lexer() == detectedLexer, "Extensionless XML did not select the XML lexer");
-    chooseLanguage("Python");
+    chooseOption("syntax-language", "Python");
     check(editor(book).Lexer() == 2, "First-line detection displaced the manual override");
-    chooseLanguage("Automatic");
+    chooseOption("syntax-language", "Automatic");
     check(editor(book).Lexer() == detectedLexer, "Automatic did not restore first-line detection");
     action("close");
 
@@ -1153,11 +1186,11 @@ void run(const fs::path& home)
     std::ofstream(unknownA) << "def one(): pass";
     std::ofstream(unknownB) << "def two(): pass";
     open(app, unknownA);
-    chooseLanguage("Python");
+    chooseOption("syntax-language", "Python");
     action("close");
     open(app, unknownB);
     check(editor(book).Lexer() == 2 && !editor(book).Modify(), "Unknown extension did not inherit its saved syntax language");
-    chooseLanguage("Automatic");
+    chooseOption("syntax-language", "Automatic");
     action("close");
     open(app, unknownA);
     check(editor(book).Lexer() != 2, "Clearing an extension override did not restore automatic detection");

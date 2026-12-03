@@ -2,6 +2,7 @@
 #include "../AutoBraces.h"
 #include "RevealPosition.h"
 #include "Appearance.h"
+#include "SpellCheck.h"
 #include "Theme.h"
 #include "icons/Icon.inc"
 #include <algorithm>
@@ -82,6 +83,7 @@ struct EditorTab
     bool eolExplicit = false;
     std::optional<Encoding> reloadEncoding;
     Encoding savedEncoding = Encoding::Utf8;
+    bool spellingDirty = true;
     bool unsavedCopy = false;
     bool modified() { return unsavedCopy || editor.Modify() || encoding != savedEncoding; }
 
@@ -174,6 +176,9 @@ void syncViewActions(EditorTab& tab)
     set("auto-save", Preferences::get().flag("auto-save", false));
     set("font-smoothing", Preferences::get().flag("font-smoothing", false));
     set("auto-braces", Preferences::get().flag("auto-braces", true));
+    set("spell-check", Preferences::get().flag("spell-check", false));
+    set("spell-comments", Preferences::get().flag("spell-comments", false));
+    set("spell-uppercase", Preferences::get().flag("spell-uppercase", true));
     set("automatic-completion", Preferences::get().flag("automatic-completion", true));
     set("system-theme", Preferences::get().flag("system-theme", false));
     set("indentation-guides", tab.editor.IndentationGuides() != Scintilla::IndentView::None);
@@ -416,6 +421,7 @@ void notify(ScintillaObject*, gint, SCNotification* event, gpointer data)
     auto& window = *static_cast<EditorTab*>(data);
     if (event->nmhdr.code == SCN_MODIFIED && (event->modificationType & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT)))
     {
+        window.spellingDirty = true;
         window.marks.invalidate();
         scheduleDraft(window);
         window.completion->modified(event->position, event->length, (event->modificationType & SC_MOD_INSERTTEXT) != 0);
@@ -468,6 +474,11 @@ void notify(ScintillaObject*, gint, SCNotification* event, gpointer data)
         if (currentTab(window.frame) == &window)
             syncHistory(window);
         updatePosition(window);
+        if ((window.spellingDirty || (event->updated & SC_UPDATE_V_SCROLL)) && Preferences::get().flag("spell-check", false))
+        {
+            window.spellingDirty = false;
+            checkVisibleSpelling(window.editor, true, Preferences::get().flag("spell-uppercase", true), Preferences::get().flag("spell-comments", false));
+        }
         if (event->updated & SC_UPDATE_SELECTION)
             highlightBrace(window.editor);
     }
@@ -1935,6 +1946,76 @@ void editAction(GSimpleAction* action, GVariant*, gpointer data)
         prefs.setFlag("auto-save", !prefs.flag("auto-save", false));
     else if (name == "auto-braces")
         prefs.setFlag("auto-braces", !prefs.flag("auto-braces", true));
+    else if (name == "spell-correct")
+    {
+        auto& editor = tab.editor;
+        if (!prefs.flag("spell-check", false)) return;
+        auto at = editor.CurrentPos();
+        if (!editor.IndicatorValueAt(spellingIndicator, at) && at > 0) --at;
+        if (!editor.IndicatorValueAt(spellingIndicator, at)) return;
+        auto start = editor.IndicatorStart(spellingIndicator, at), end = editor.IndicatorEnd(spellingIndicator, at);
+        auto word = editor.StringOfRange({start, end});
+        auto suggestions = editor.ReadOnly() ? std::vector<std::string>{} : spellingSuggestions(word);
+        std::vector<ChoiceRow> rows;
+        for (const auto& suggestion : suggestions) rows.push_back({suggestion, ""});
+        rows.push_back({"Ignore for This Session", ""});
+        rows.push_back({"Add to Dictionary", ""});
+        int choice = chooseRow(GTK_WINDOW(tab.frame), "Check Spelling", word.c_str(), "_Apply", rows);
+        if (choice < 0) return;
+        if (static_cast<size_t>(choice) < suggestions.size())
+        {
+            if (editor.StringOfRange({start, end}) != word || editor.ReadOnly()) return;
+            editor.SetTargetRange(start, end);
+            editor.ReplaceTarget(suggestions[choice]);
+        }
+        else if (!acceptSpelling(word, static_cast<size_t>(choice) == suggestions.size() + 1))
+        {
+            auto* dialog = gtk_message_dialog_new(GTK_WINDOW(tab.frame), GTK_DIALOG_MODAL, GTK_MESSAGE_ERROR,
+                GTK_BUTTONS_CLOSE, "Could not save this word in the personal dictionary.");
+            gtk_dialog_run(GTK_DIALOG(dialog));
+            gtk_widget_destroy(dialog);
+        }
+        auto* book = notebook(tab.frame);
+        for (int i = 0; i < gtk_notebook_get_n_pages(book); ++i)
+            checkVisibleSpelling(tabAt(book, i)->editor, true, prefs.flag("spell-uppercase", true), prefs.flag("spell-comments", false));
+    }
+    else if (name == "spell-check" || name == "spell-uppercase" || name == "spell-comments" || name == "spell-language")
+    {
+        if (name == "spell-language" || (name == "spell-check" && !prefs.flag("spell-check", false)))
+        {
+            auto languages = spellingLanguages();
+            if (languages.empty())
+            {
+                auto* dialog = gtk_message_dialog_new(GTK_WINDOW(tab.frame), GTK_DIALOG_MODAL, GTK_MESSAGE_INFO,
+                    GTK_BUTTONS_CLOSE, "Install a Hunspell dictionary to check spelling.");
+                gtk_dialog_run(GTK_DIALOG(dialog));
+                gtk_widget_destroy(dialog);
+                return;
+            }
+            if (name == "spell-language")
+            {
+                std::vector<ChoiceRow> rows;
+                int initial = 0;
+                for (const auto& language : languages)
+                {
+                    if (language == spellingLanguage()) initial = rows.size();
+                    rows.push_back({language, ""});
+                }
+                int index = chooseRow(GTK_WINDOW(tab.frame), "Spelling Language", "Find a dictionary", "_Apply", rows, initial);
+                if (index < 0 || !setSpellingLanguage(languages[index])) return;
+                prefs.setSpellLanguage(languages[index].c_str());
+            }
+        }
+        if (name != "spell-language")
+            prefs.setFlag(name.data(), !prefs.flag(name.data(), name == "spell-uppercase"));
+        auto* book = notebook(tab.frame);
+        for (int i = 0; i < gtk_notebook_get_n_pages(book); ++i)
+        {
+            auto* doc = tabAt(book, i);
+            checkVisibleSpelling(doc->editor, prefs.flag("spell-check", false), prefs.flag("spell-uppercase", true), prefs.flag("spell-comments", false));
+            doc->spellingDirty = true;
+        }
+    }
     else if (name == "automatic-completion")
     {
         bool enabled = !prefs.flag("automatic-completion", true);
@@ -2149,7 +2230,7 @@ GtkWidget* createWindow(GtkApplication* app)
         {"fold-level-9", editAction},
         {"bookmark", editAction}, {"clear-bookmarks", editAction}, {"previous-bookmark", editAction}, {"next-bookmark", editAction},
         {"toggle-overtype", editAction}, {"select-zoom", selectZoom, "i"}, {"zoom-in", editAction}, {"zoom-out", editAction}, {"zoom-reset", editAction},
-        {"follow-file", editAction, nullptr, "false"}, {"read-only", editAction, nullptr, "false"}, {"configure-shortcuts", configureShortcuts}, {"syntax-language", editAction}, {"functions", editAction}, {"document-format", editAction}, {"new-defaults", editAction}, {"auto-save", editAction, nullptr, "false"}, {"auto-braces", editAction, nullptr, "true"}, {"automatic-completion", editAction, nullptr, "true"}, {"completion", editAction}, {"snippet", editAction}, {"multi-edit", editAction}, {"font", editAction}, {"font-smoothing", editAction, nullptr, "false"}, {"right-margin", editAction}, {"indentation-guides", editAction, nullptr, "true"}, {"line-numbers", editAction, nullptr, "true"}, {"theme", editAction, nullptr, "true"}, {"system-theme", editAction, nullptr, "false"}, {"wrap-indent", editAction, nullptr, "false"}, {"wrap", editAction, nullptr, "false"}, {"whitespace", editAction, nullptr, "false"}, {"eol", editAction, nullptr, "false"}, {"brace", editAction}, {"select-braces", editAction},
+        {"follow-file", editAction, nullptr, "false"}, {"read-only", editAction, nullptr, "false"}, {"configure-shortcuts", configureShortcuts}, {"syntax-language", editAction}, {"functions", editAction}, {"document-format", editAction}, {"new-defaults", editAction}, {"auto-save", editAction, nullptr, "false"}, {"spell-check", editAction, nullptr, "false"}, {"spell-language", editAction}, {"spell-correct", editAction}, {"spell-comments", editAction, nullptr, "false"}, {"spell-uppercase", editAction, nullptr, "true"}, {"auto-braces", editAction, nullptr, "true"}, {"automatic-completion", editAction, nullptr, "true"}, {"completion", editAction}, {"snippet", editAction}, {"multi-edit", editAction}, {"font", editAction}, {"font-smoothing", editAction, nullptr, "false"}, {"right-margin", editAction}, {"indentation-guides", editAction, nullptr, "true"}, {"line-numbers", editAction, nullptr, "true"}, {"theme", editAction, nullptr, "true"}, {"system-theme", editAction, nullptr, "false"}, {"wrap-indent", editAction, nullptr, "false"}, {"wrap", editAction, nullptr, "false"}, {"whitespace", editAction, nullptr, "false"}, {"eol", editAction, nullptr, "false"}, {"brace", editAction}, {"select-braces", editAction},
         {"peek", lookupSymbol}, {"back", historyJump}, {"forward", historyJump}, {"dependencies", dependencies}, {"review", codeReview}, {"corresponding", lookupSymbol}, {"definition", lookupSymbol}, {"references", lookupSymbol}, {"find-folder", searchFolder}, {"reveal-file", workspaceAction}, {"workspace", workspaceAction}, {"open-folder", workspaceAction}, {"select-tab", tabCommand, "i"}, {"tab-list", tabCommand}, {"close-all", tabCommand}, {"close-others", tabCommand}, {"close", tabCommand}, {"next-tab", tabCommand}, {"previous-tab", tabCommand},
                                     {"show-git-changes", editAction, nullptr, "true"}, {"next-change", navigateChange}, {"previous-change", navigateChange}, {"new", newDocument}, {"new-copy", newDocument}, {"goto", goToLine}, {"open", chooseFile}, {"save", save}, {"save-as", save}, {"undo", history}, {"redo", history},
                                     {"regex-capture", findAction}, {"replace", findAction}, {"replace-one", findAction}, {"replace-all", findAction}, {"find", findAction}, {"find-selected-next", findAction}, {"find-selected-previous", findAction}, {"find-next", findAction}, {"find-previous", findAction}};
@@ -2599,6 +2680,8 @@ void onStartup(GtkApplication* app, gpointer)
         gtk_window_set_default_icon(icon);
         g_object_unref(icon);
     }
+    auto spelling = Preferences::get().spellLanguage();
+    if (!spelling.empty()) setSpellingLanguage(spelling);
     registerShortcuts(app);
 }
 

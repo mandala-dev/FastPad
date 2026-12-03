@@ -37,6 +37,8 @@ public:
     void setPageSetup(GtkPageSetup* setup);
     EditorSession session() const;
     void setSession(const EditorSession& session);
+    std::string spellLanguage() const;
+    void setSpellLanguage(const char* language);
     std::string font() const;
     void setFont(const char* description);
     bool flag(const char* key, bool fallback) const;

@@ -1,4 +1,5 @@
 #include "EditorMenu.h"
+#include "SpellCheck.h"
 #include "../EditorHistory.h"
 
 namespace
@@ -17,6 +18,11 @@ void popup(GtkWidget* widget, Scintilla::ScintillaCall& editor, GdkEvent* event)
     };
     auto separator = [&] { gtk_menu_shell_append(GTK_MENU_SHELL(menu), gtk_separator_menu_item_new()); };
     const bool writable = !editor.ReadOnly();
+    if (editor.IndicatorValueAt(spellingIndicator, editor.CurrentPos()))
+    {
+        item("Check Spelling", "win.spell-correct");
+        separator();
+    }
     item("Undo", "win.undo", writable && editor.CanUndo());
     item("Redo", "win.redo", writable && editor.CanRedo());
     separator();

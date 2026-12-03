@@ -94,6 +94,11 @@ constexpr Command commands[] = {
     {"line-ends", "Edit at Line Ends", "<Alt><Shift>i", "Main", "Other operations"},
     {"select-all", "Select All", "", "Main", "Other operations"},
     {"wrap-indent", "Indent Wrapped Lines", "", "Main", "Other operations"},
+    {"spell-check", "Spell Checker", "", "Main", "Spell Check", "SpellCheckL.png"},
+    {"spell-language", "Spelling Language", "", "Main", "Spell Check"},
+    {"spell-correct", "Check Spelling at Caret", "", "Main", "Spell Check"},
+    {"spell-comments", "Only Comments, Strings and Text", "", "Main", "Spell Check"},
+    {"spell-uppercase", "Include Uppercase", "", "Main", "Spell Check"},
     {"open-folder", "Open Folder", "", "Other", "Workspace", "OpenL.png"},
     {"restore-session", "Load Last Session", "", "Other", "Workspace", "SessionLoadL.png"},
     {"restore-on-start", "Load Session on Start", "", "Other", "Workspace", "SessionAutoL.png"},
@@ -222,7 +227,7 @@ void installRibbonStyle()
 GtkWidget* ribbonButton(const Command& command, bool primary)
 {
     std::string_view name = command.action;
-    bool toggle = name == "auto-braces" || name == "show-git-changes" || name == "automatic-completion" || name == "restore-on-start" ||
+    bool toggle = name == "spell-check" || name == "auto-braces" || name == "show-git-changes" || name == "automatic-completion" || name == "restore-on-start" ||
                   name == "theme" || name == "system-theme" || name == "line-numbers" || name == "indentation-guides" ||
                   name == "wrap-indent" || name == "wrap" || name == "whitespace" || name == "eol";
     const char* label = command.shortTitle ? command.shortTitle : command.title;
