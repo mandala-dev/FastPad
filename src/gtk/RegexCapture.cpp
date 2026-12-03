@@ -223,7 +223,7 @@ void showRegexCapture(GtkWidget* widget, Scintilla::ScintillaCall& editor)
         scintilla_object_send_message(sci, SCI_GETDIRECTSTATUSFUNCTION, 0, 0)),
         scintilla_object_send_message(sci, SCI_GETDIRECTPOINTER, 0, 0));
     state->output.SetCodePage(SC_CP_UTF8);
-    applyEditorTheme(state->output);
+    applyEditorTheme(output, state->output);
     state->output.SetMarginTypeN(0, Scintilla::MarginType::Number);
     state->output.SetMarginWidthN(0, state->output.TextWidth(33, "99999 "));
     state->output.SetUndoCollection(false);

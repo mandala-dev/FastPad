@@ -527,10 +527,14 @@ void run(const fs::path& home)
     auto* menu = GTK_MENU(menus->data);
     auto* items = gtk_container_get_children(GTK_CONTAINER(menu));
     GtkWidget* pathItem = nullptr;
+    GtkWidget* deleteItem = nullptr;
     for (auto* entry = items; entry; entry = entry->next)
         if (g_strcmp0(gtk_menu_item_get_label(GTK_MENU_ITEM(entry->data)), "Open Path at Cursor") == 0)
             pathItem = GTK_WIDGET(entry->data);
+        else if (g_strcmp0(gtk_menu_item_get_label(GTK_MENU_ITEM(entry->data)), "Delete") == 0)
+            deleteItem = GTK_WIDGET(entry->data);
     g_list_free(items);
+    check(deleteItem && gtk_widget_is_sensitive(deleteItem), "Delete was disabled at an empty selection");
     check(pathItem && gtk_widget_is_sensitive(pathItem), "Editor menu is missing its open-path action");
     gtk_menu_shell_activate_item(GTK_MENU_SHELL(menu), pathItem, TRUE);
     check(gtk_notebook_get_n_pages(book) == 2 && editor(book).Length() == 9,
@@ -906,9 +910,13 @@ void run(const fs::path& home)
     action("close-others");
     check(gtk_notebook_get_n_pages(book) == 1 && editor(book).Length() == sci.Length(),
           "Close Other Tabs closed the selected document");
-    Preferences::get().setFont("DejaVu Sans Mono 12");
+    Preferences::get().setFont("DejaVu Sans Mono Bold Italic 12");
+    action("font-smoothing");
+    check(sci.FontQuality() == Scintilla::FontQuality::QualityLcdOptimized &&
+          cairo_font_options_get_antialias(gtk_widget_get_font_options(editorWidget)) == CAIRO_ANTIALIAS_SUBPIXEL,
+          "Font smoothing did not reach the GTK renderer");
     action("theme");
-    check(sci.StyleGetFont(STYLE_DEFAULT) == "DejaVu Sans Mono" && sci.StyleGetSizeFractional(0) == 1200,
+    check(sci.StyleGetBold(STYLE_DEFAULT) && sci.StyleGetItalic(STYLE_DEFAULT) && sci.StyleGetFont(STYLE_DEFAULT) == "DejaVu Sans Mono" && sci.StyleGetSizeFractional(0) == 1200,
           "Editor font did not propagate to lexer styles");
     check(sci.StyleGetFore(5) == 0xFF0000 && sci.StyleGetBold(5), "Light C++ keyword styling was lost");
     check(sci.StyleGetBack(0) == 0xFFFFFF, "Light theme was not applied");
@@ -1119,6 +1127,17 @@ void run(const fs::path& home)
           "Python language palette or weight was lost in dark mode");
     script.SetText("# 🌙\r\ndef first():\r\n    pass\r\ndef second(arg):\r\n    pass\r\n");
     script.GotoLine(2);
+    SCNotification foldClick{};
+    foldClick.nmhdr.code = SCN_MARGINCLICK;
+    foldClick.margin = 2;
+    foldClick.position = script.PositionFromLine(1);
+    auto* scriptWidget = childOfType(gtk_notebook_get_nth_page(book, gtk_notebook_get_current_page(book)), SCINTILLA_TYPE_OBJECT);
+    foldClick.modifiers = SCMOD_CTRL;
+    g_signal_emit_by_name(scriptWidget, SCINTILLA_NOTIFY, 0, &foldClick);
+    check(!script.LineVisible(2) && script.LineVisible(4), "Ctrl-click folded outside the selected definition");
+    foldClick.modifiers = SCMOD_SHIFT;
+    g_signal_emit_by_name(scriptWidget, SCINTILLA_NOTIFY, 0, &foldClick);
+    check(script.LineVisible(2), "Shift-click did not expand the selected definition");
     action("fold-current");
     check(!script.LineVisible(2) && script.LineVisible(4), "Toggle Current Fold hid the wrong function");
     g_idle_add([](gpointer) -> gboolean {
@@ -1142,6 +1161,13 @@ void run(const fs::path& home)
     check(!script.LineVisible(2) && !script.LineVisible(4), "Folding level zero missed a Python function");
     action("fold-level-0");
     check(script.LineVisible(2) && script.LineVisible(4), "Folding level zero did not expand again");
+    action("fold-all");
+    check(!script.LineVisible(2) && !script.LineVisible(4), "Toggle All Folds missed a definition");
+    action("folding-off");
+    check(script.LineVisible(2) && script.LineVisible(4) && !script.MarginWidthN(2) && !sci.MarginWidthN(2),
+          "Hiding the folding margin left hidden lines or a visible margin in another tab");
+    action("folding-on");
+    check(script.MarginWidthN(2) > 0 && sci.MarginWidthN(2) > 0, "Folding margin did not return");
     action("fold-collapse");
     check(!script.LineVisible(2), "Collapse All did not collapse definitions");
     action("fold-expand");
@@ -1462,6 +1488,7 @@ void checkRecovery()
     check(recovered.WrapIndentMode() == Scintilla::WrapIndentMode::Indent, "Wrap indentation did not persist");
     check(recovered.EdgeColumn() == 88 && recovered.EdgeMode() == Scintilla::EdgeVisualStyle::Line,
           "Right margin did not survive restart");
+    check(recovered.FontQuality() == Scintilla::FontQuality::QualityLcdOptimized, "Font smoothing did not persist across restart");
     check(recovered.StyleGetFont(0) == "DejaVu Sans Mono" && recovered.StyleGetSizeFractional(0) == 1200,
           "Editor font did not persist across restart");
     check(recovered.Modify() && recovered.Length() == 21 && std::string(gtk_window_get_title(frame)).find("Recovered") != std::string::npos,

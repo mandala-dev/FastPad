@@ -16,16 +16,19 @@ void popup(GtkWidget* widget, Scintilla::ScintillaCall& editor, GdkEvent* event)
         gtk_menu_shell_append(GTK_MENU_SHELL(menu), button);
     };
     auto separator = [&] { gtk_menu_shell_append(GTK_MENU_SHELL(menu), gtk_separator_menu_item_new()); };
-    const bool selected = !editor.SelectionEmpty();
     const bool writable = !editor.ReadOnly();
     item("Undo", "win.undo", writable && editor.CanUndo());
     item("Redo", "win.redo", writable && editor.CanRedo());
     separator();
+    item("Select All", "win.select-all");
+    item("Delete", "win.delete-selection", writable);
+    separator();
     item("Cut", "win.cut", writable);
     item("Copy", "win.copy");
     item("Paste", "win.paste", writable && editor.CanPaste());
-    item("Delete", "win.delete-selection", writable && selected);
-    item("Select All", "win.select-all");
+    separator();
+    item("Uppercase", "win.uppercase", writable);
+    item("Lowercase", "win.lowercase", writable);
     separator();
     item("Open Path at Cursor", "win.open-path");
     item("Go to Definition", "win.definition");
@@ -45,6 +48,22 @@ void popup(GtkWidget* widget, Scintilla::ScintillaCall& editor, GdkEvent* event)
     auto* clear = gtk_menu_item_new_with_label("Clear All Styles");
     gtk_actionable_set_action_name(GTK_ACTIONABLE(clear), "win.clear-marks");
     gtk_menu_shell_append(GTK_MENU_SHELL(markMenu), clear);
+    auto* folds = g_menu_new();
+    g_menu_append(folds, "Toggle All Folds", "win.fold-all");
+    g_menu_append(folds, "Show Folding Margin", "win.folding-on");
+    g_menu_append(folds, "Hide Folding Margin", "win.folding-off");
+    auto* levels = g_menu_new();
+    for (int level = 0; level <= 9; ++level)
+    {
+        auto number = std::to_string(level);
+        g_menu_append(levels, ("Toggle Level " + number).c_str(), ("win.fold-level-" + number).c_str());
+    }
+    g_menu_append_section(folds, nullptr, G_MENU_MODEL(levels));
+    g_object_unref(levels);
+    auto* foldGroup = gtk_menu_item_new_with_label("Folding");
+    gtk_menu_item_set_submenu(GTK_MENU_ITEM(foldGroup), gtk_menu_new_from_model(G_MENU_MODEL(folds)));
+    g_object_unref(folds);
+    gtk_menu_shell_append(GTK_MENU_SHELL(menu), foldGroup);
     gtk_widget_show_all(menu);
     g_signal_connect_swapped(menu, "selection-done", G_CALLBACK(gtk_widget_destroy), menu);
     if (event)

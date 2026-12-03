@@ -10,6 +10,8 @@ void editCommand(Scintilla::ScintillaCall& editor, std::string_view command, con
 inline constexpr int bookmarkMargin = 3;
 void toggleBookmark(Scintilla::ScintillaCall& editor, Scintilla::Line line);
 bool hasBookmarks(Scintilla::ScintillaCall& editor);
+void clickFoldingMargin(Scintilla::ScintillaCall& editor, Scintilla::Line line, int modifiers);
+void applyFoldingMargin(Scintilla::ScintillaCall& editor);
 void configureEditing(Scintilla::ScintillaCall& editor);
 void indentNewLine(Scintilla::ScintillaCall& editor, int character);
 std::vector<int> bookmarkLines(Scintilla::ScintillaCall& editor);

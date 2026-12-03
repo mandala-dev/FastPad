@@ -5,8 +5,14 @@
 #include "Scintilla.h"
 #include <algorithm>
 
-void applyEditorTheme(Scintilla::ScintillaCall& editor)
+void applyEditorTheme(GtkWidget* widget, Scintilla::ScintillaCall& editor)
 {
+    bool smoothing = Preferences::get().flag("font-smoothing", false);
+    auto* options = cairo_font_options_create();
+    cairo_font_options_set_antialias(options, smoothing ? CAIRO_ANTIALIAS_SUBPIXEL : CAIRO_ANTIALIAS_NONE);
+    gtk_widget_set_font_options(widget, options);
+    cairo_font_options_destroy(options);
+    editor.SetFontQuality(smoothing ? Scintilla::FontQuality::QualityLcdOptimized : Scintilla::FontQuality::QualityNonAntialiased);
     // Scintilla stores colours in ABGR byte order.
     const bool dark = editorUsesDarkTheme();
     const int background = dark ? 0x141312 : 0xFFFFFF;
@@ -16,6 +22,8 @@ void applyEditorTheme(Scintilla::ScintillaCall& editor)
     const char* family = pango_font_description_get_family(font);
     if (family)
         editor.StyleSetFont(STYLE_DEFAULT, family);
+    editor.StyleSetBold(STYLE_DEFAULT, pango_font_description_get_weight(font) >= PANGO_WEIGHT_BOLD);
+    editor.StyleSetItalic(STYLE_DEFAULT, pango_font_description_get_style(font) != PANGO_STYLE_NORMAL);
     auto size = pango_font_description_get_size(font);
     if (size > 0)
         editor.StyleSetSizeFractional(STYLE_DEFAULT, static_cast<int>(100.0 * size / PANGO_SCALE));
@@ -51,7 +59,7 @@ bool chooseEditorFont(GtkWindow* parent)
     auto* dialog = gtk_font_chooser_dialog_new("Editor Font", parent);
     auto* chooser = GTK_FONT_CHOOSER(dialog);
 #if GTK_CHECK_VERSION(3, 24, 0)
-    gtk_font_chooser_set_level(chooser, GTK_FONT_CHOOSER_LEVEL_SIZE);
+    gtk_font_chooser_set_level(chooser, static_cast<GtkFontChooserLevel>(GTK_FONT_CHOOSER_LEVEL_STYLE | GTK_FONT_CHOOSER_LEVEL_SIZE));
 #endif
     gtk_font_chooser_set_font(chooser, Preferences::get().font().c_str());
     gtk_font_chooser_set_preview_text(chooser, "int main() { return 0; }");

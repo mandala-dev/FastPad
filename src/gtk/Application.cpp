@@ -157,7 +157,7 @@ void syncViewActions(EditorTab& tab)
     set("follow-file", tab.following);
     auto* protect = g_action_map_lookup_action(G_ACTION_MAP(tab.frame), "read-only");
     g_simple_action_set_enabled(G_SIMPLE_ACTION(protect), !tab.following);
-    for (auto key : {"cut", "cut-formatted", "paste", "paste-history", "duplicate", "move-up", "move-down", "remove-empty", "uppercase",
+    for (auto key : {"delete-selection", "cut", "cut-formatted", "paste", "paste-history", "duplicate", "move-up", "move-down", "remove-empty", "uppercase",
                      "lowercase", "join-lines", "split-lines", "sort-lines", "trim", "tabs-to-spaces", "spaces-to-tabs", "toggle-comment", "document-format", "snippet", "completion", "replace-one", "replace-all"})
     {
         auto* action = g_action_map_lookup_action(G_ACTION_MAP(tab.frame), key);
@@ -167,6 +167,7 @@ void syncViewActions(EditorTab& tab)
     g_simple_action_set_enabled(G_SIMPLE_ACTION(blockComment), !locked && *tab.comment.begin && *tab.comment.end);
     set("theme", editorUsesDarkTheme());
     set("auto-save", Preferences::get().flag("auto-save", false));
+    set("font-smoothing", Preferences::get().flag("font-smoothing", false));
     set("auto-braces", Preferences::get().flag("auto-braces", true));
     set("automatic-completion", Preferences::get().flag("automatic-completion", true));
     set("system-theme", Preferences::get().flag("system-theme", false));
@@ -212,7 +213,7 @@ void updateLineNumbers(Scintilla::ScintillaCall& editor)
 
 void setFileLanguage(EditorTab& window)
 {
-    applyEditorTheme(window.editor);
+    applyEditorTheme(window.widget, window.editor);
     gchar* basename = window.file ? g_file_get_basename(window.file) : nullptr;
     window.language = window.languageOverride.value_or(languageForFile(basename ? basename : ""));
     window.comment = configureLanguage(window.editor, window.language, editorUsesDarkTheme());
@@ -395,6 +396,8 @@ void notify(ScintillaObject*, gint, SCNotification* event, gpointer data)
         openUris(window.frame, uris);
         g_strfreev(uris);
     }
+    if (event->nmhdr.code == SCN_MARGINCLICK && event->margin == 2)
+        clickFoldingMargin(window.editor, window.editor.LineFromPosition(event->position), event->modifiers);
     if (event->nmhdr.code == SCN_MARGINCLICK && event->margin == bookmarkMargin && !event->modifiers)
     {
         toggleBookmark(window.editor, window.editor.LineFromPosition(event->position));
@@ -1907,6 +1910,18 @@ void editAction(GSimpleAction* action, GVariant*, gpointer data)
             highlightBrace(editor);
         }
     }
+    else if (name == "font-smoothing")
+    {
+        prefs.setFlag("font-smoothing", !prefs.flag("font-smoothing", false));
+        refreshAppearance(gtk_window_get_application(GTK_WINDOW(tab.frame)));
+    }
+    else if (name == "folding-on" || name == "folding-off")
+    {
+        prefs.setFlag("folding-margin", name == "folding-on");
+        auto* book = notebook(tab.frame);
+        for (int i = 0; i < gtk_notebook_get_n_pages(book); ++i)
+            applyFoldingMargin(tabAt(book, i)->editor);
+    }
     else if (name == "line-numbers")
     {
         prefs.setFlag("line-numbers", !prefs.flag("line-numbers", true));
@@ -2028,7 +2043,7 @@ GtkWidget* createWindow(GtkApplication* app)
         {"duplicate", editAction}, {"line-ends", editAction}, {"remove-empty", editAction}, {"move-up", editAction}, {"move-down", editAction},
         {"uppercase", editAction}, {"lowercase", editAction}, {"block-comment", editAction}, {"toggle-comment", editAction},
         {"join-lines", editAction}, {"split-lines", editAction}, {"sort-lines", editAction}, {"trim", editAction}, {"tabs-to-spaces", editAction}, {"spaces-to-tabs", editAction},
-        {"fold-current", editAction}, {"fold-collapse", editAction}, {"fold-expand", editAction},
+        {"folding-on", editAction}, {"folding-off", editAction}, {"fold-all", editAction}, {"fold-current", editAction}, {"fold-collapse", editAction}, {"fold-expand", editAction},
         {"fold-level-0", editAction},
         {"fold-level-1", editAction},
         {"fold-level-2", editAction},
@@ -2041,7 +2056,7 @@ GtkWidget* createWindow(GtkApplication* app)
         {"fold-level-9", editAction},
         {"bookmark", editAction}, {"clear-bookmarks", editAction}, {"previous-bookmark", editAction}, {"next-bookmark", editAction},
         {"toggle-overtype", editAction}, {"select-zoom", selectZoom, "i"}, {"zoom-in", editAction}, {"zoom-out", editAction}, {"zoom-reset", editAction},
-        {"follow-file", editAction, nullptr, "false"}, {"read-only", editAction, nullptr, "false"}, {"syntax-language", editAction}, {"functions", editAction}, {"document-format", editAction}, {"new-defaults", editAction}, {"auto-save", editAction, nullptr, "false"}, {"auto-braces", editAction, nullptr, "true"}, {"automatic-completion", editAction, nullptr, "true"}, {"completion", editAction}, {"snippet", editAction}, {"multi-edit", editAction}, {"font", editAction}, {"right-margin", editAction}, {"indentation-guides", editAction, nullptr, "true"}, {"line-numbers", editAction, nullptr, "true"}, {"theme", editAction, nullptr, "true"}, {"system-theme", editAction, nullptr, "false"}, {"wrap-indent", editAction, nullptr, "false"}, {"wrap", editAction, nullptr, "false"}, {"whitespace", editAction, nullptr, "false"}, {"eol", editAction, nullptr, "false"}, {"brace", editAction}, {"select-braces", editAction},
+        {"follow-file", editAction, nullptr, "false"}, {"read-only", editAction, nullptr, "false"}, {"syntax-language", editAction}, {"functions", editAction}, {"document-format", editAction}, {"new-defaults", editAction}, {"auto-save", editAction, nullptr, "false"}, {"auto-braces", editAction, nullptr, "true"}, {"automatic-completion", editAction, nullptr, "true"}, {"completion", editAction}, {"snippet", editAction}, {"multi-edit", editAction}, {"font", editAction}, {"font-smoothing", editAction, nullptr, "false"}, {"right-margin", editAction}, {"indentation-guides", editAction, nullptr, "true"}, {"line-numbers", editAction, nullptr, "true"}, {"theme", editAction, nullptr, "true"}, {"system-theme", editAction, nullptr, "false"}, {"wrap-indent", editAction, nullptr, "false"}, {"wrap", editAction, nullptr, "false"}, {"whitespace", editAction, nullptr, "false"}, {"eol", editAction, nullptr, "false"}, {"brace", editAction}, {"select-braces", editAction},
         {"peek", lookupSymbol}, {"back", historyJump}, {"forward", historyJump}, {"dependencies", dependencies}, {"review", codeReview}, {"corresponding", lookupSymbol}, {"definition", lookupSymbol}, {"references", lookupSymbol}, {"find-folder", searchFolder}, {"reveal-file", workspaceAction}, {"workspace", workspaceAction}, {"open-folder", workspaceAction}, {"select-tab", tabCommand, "i"}, {"tab-list", tabCommand}, {"close-all", tabCommand}, {"close-others", tabCommand}, {"close", tabCommand}, {"next-tab", tabCommand}, {"previous-tab", tabCommand},
                                     {"show-git-changes", editAction, nullptr, "true"}, {"next-change", navigateChange}, {"previous-change", navigateChange}, {"new", newDocument}, {"new-copy", newDocument}, {"goto", goToLine}, {"open", chooseFile}, {"save", save}, {"save-as", save}, {"undo", history}, {"redo", history},
                                     {"regex-capture", findAction}, {"replace", findAction}, {"replace-one", findAction}, {"replace-all", findAction}, {"find", findAction}, {"find-selected-next", findAction}, {"find-selected-previous", findAction}, {"find-next", findAction}, {"find-previous", findAction}};

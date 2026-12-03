@@ -2,6 +2,7 @@
 #include "RevealPosition.h"
 #include "../BraceNavigation.h"
 #include "Language.h"
+#include "Preferences.h"
 #include "../LineComments.h"
 #include "Whitespace.h"
 #include "../LineCommands.h"
@@ -50,6 +51,13 @@ void toggleBlockComment(Scintilla::ScintillaCall& editor, const CommentStyle& co
     editor.EndUndoAction();
 }
 
+void toggleFoldHeader(Scintilla::ScintillaCall& editor, Scintilla::Line line)
+{
+    auto last = editor.LastChild(line, static_cast<Scintilla::FoldLevel>(-1));
+    auto label = "{ " + std::to_string(last - line + 1) + " lines }";
+    editor.ToggleFoldShowText(line, label.c_str());
+}
+
 void fold(Scintilla::ScintillaCall& editor, std::string_view command)
 {
     using namespace Scintilla;
@@ -61,7 +69,7 @@ void fold(Scintilla::ScintillaCall& editor, std::string_view command)
         if ((editor.FoldLevel(line) & FoldLevel::HeaderFlag) == FoldLevel::None)
             line = editor.FoldParent(line);
         if (line >= 0)
-            editor.ToggleFold(line);
+            toggleFoldHeader(editor, line);
         return;
     }
     if (command == "fold-expand")
@@ -75,6 +83,7 @@ void fold(Scintilla::ScintillaCall& editor, std::string_view command)
                                                static_cast<int>(FoldAction::ContractEveryLevel)));
         return;
     }
+    bool all = command == "fold-all";
     auto depth = static_cast<size_t>(command.back() - '0');
     std::vector<int> ancestors;
     std::optional<FoldAction> action;
@@ -86,11 +95,12 @@ void fold(Scintilla::ScintillaCall& editor, std::string_view command)
         int level = static_cast<int>(info & FoldLevel::NumberMask);
         while (!ancestors.empty() && ancestors.back() >= level)
             ancestors.pop_back();
-        if (ancestors.size() == depth)
+        if (all || ancestors.size() == depth)
         {
             if (!action)
                 action = editor.FoldExpanded(line) ? FoldAction::Contract : FoldAction::Expand;
-            editor.FoldLine(line, *action);
+            if (editor.FoldExpanded(line) == (*action == FoldAction::Contract))
+                toggleFoldHeader(editor, line);
         }
         ancestors.push_back(level);
     }
@@ -108,6 +118,37 @@ void moveBookmark(Scintilla::ScintillaCall& editor, bool previous)
 }
 }
 
+void clickFoldingMargin(Scintilla::ScintillaCall& editor, Scintilla::Line line, int modifiers)
+{
+    using namespace Scintilla;
+    if ((modifiers & (SCMOD_CTRL | SCMOD_SHIFT)) == (SCMOD_CTRL | SCMOD_SHIFT))
+    {
+        fold(editor, "fold-all");
+        return;
+    }
+    if (editor.EndStyled() < editor.Length()) editor.Colourise(0, -1);
+    auto level = editor.FoldLevel(line);
+    if ((level & FoldLevel::HeaderFlag) == FoldLevel::None) return;
+    if (modifiers & SCMOD_SHIFT)
+        editor.ExpandChildren(line, level);
+    else if (modifiers & SCMOD_CTRL)
+    {
+        auto last = editor.LastChild(line, static_cast<FoldLevel>(-1));
+        for (; line <= last; ++line)
+            if ((editor.FoldLevel(line) & FoldLevel::HeaderFlag) != FoldLevel::None && editor.FoldExpanded(line))
+                toggleFoldHeader(editor, line);
+    }
+    else
+        toggleFoldHeader(editor, line);
+}
+
+void applyFoldingMargin(Scintilla::ScintillaCall& editor)
+{
+    bool show = Preferences::get().flag("folding-margin", true);
+    if (!show) editor.FoldAll(Scintilla::FoldAction::Expand);
+    editor.SetMarginWidthN(2, show ? 12 : 0);
+}
+
 void configureEditing(Scintilla::ScintillaCall& editor)
 {
     editor.SetMultiPaste(Scintilla::MultiPaste::Each);
@@ -121,7 +162,7 @@ void configureEditing(Scintilla::ScintillaCall& editor)
     editor.MarkerSetBack(bookmark, 0x4C4CDC);
     editor.SetMarginTypeN(2, Scintilla::MarginType::Symbol);
     editor.SetMarginMaskN(2, SC_MASK_FOLDERS);
-    editor.SetMarginWidthN(2, 12);
+    applyFoldingMargin(editor);
     editor.SetDefaultFoldDisplayText("…");
     editor.FoldDisplayTextSetStyle(Scintilla::FoldDisplayTextStyle::Standard);
     editor.SetMarginSensitiveN(2, true);
@@ -135,7 +176,7 @@ void configureEditing(Scintilla::ScintillaCall& editor)
         editor.MarkerDefine(id, symbol);
         editor.MarkerSetBack(id, 0x898885);
     }
-    editor.SetAutomaticFold(static_cast<Scintilla::AutomaticFold>(SC_AUTOMATICFOLD_SHOW | SC_AUTOMATICFOLD_CLICK | SC_AUTOMATICFOLD_CHANGE));
+    editor.SetAutomaticFold(static_cast<Scintilla::AutomaticFold>(SC_AUTOMATICFOLD_SHOW | SC_AUTOMATICFOLD_CHANGE));
 }
 
 void indentNewLine(Scintilla::ScintillaCall& editor, int character)

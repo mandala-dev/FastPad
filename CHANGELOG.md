@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The Linux font chooser supports bold and italic faces. Other → Font → Font Smoothing controls editor text antialiasing and remembers the setting across restarts.
+
+- The Linux editor context menu now includes case conversion and folding controls. Delete works at the caret. Hiding the folding margin expands collapsed lines and saves the preference for future tabs.
+
 - Linux session restoration now preserves Undo and Redo for saved files and recovery drafts, including grouped edits and each document’s save point. RevPad checks the buffer contents before restoring its history.
 
 - Closing the Linux window now preserves unsaved edits as recovery drafts by default. Other → Workspace → Auto-save on Close controls this for named files. Untitled drafts are always retained on exit. Session restoration also runs when opening files from the command line, and preserves tab order, selections, folded sections and horizontal scrolling.

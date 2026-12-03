@@ -4,7 +4,7 @@
 
 namespace Scintilla { class ScintillaCall; }
 
-void applyEditorTheme(Scintilla::ScintillaCall& editor);
+void applyEditorTheme(GtkWidget* widget, Scintilla::ScintillaCall& editor);
 bool chooseEditorFont(GtkWindow* parent);
 void applyIndentationGuides(Scintilla::ScintillaCall& editor);
 void applyRightMargin(Scintilla::ScintillaCall& editor);
