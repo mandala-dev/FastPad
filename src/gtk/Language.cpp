@@ -51,6 +51,8 @@ int configuredColor(std::string_view value, int fallback)
     return rgb < 0 ? fallback : ((rgb >> 16) | (rgb & 0xff00) | ((rgb & 0xff) << 16));
 }
 
+}
+
 int darkColor(int color)
 {
     for (const auto& pair : darkSubstitutions)
@@ -64,6 +66,8 @@ int darkColor(int color)
     return convert(r) | (convert(g) << 8) | (convert(b) << 16);
 }
 
+namespace
+{
 int darkForeground(int foreground, int background, int flags)
 {
     if (background == 0xffffff)

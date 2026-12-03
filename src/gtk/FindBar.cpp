@@ -1,4 +1,5 @@
 #include "FindBar.h"
+#include "../ReplacementEscapes.h"
 #include "RevealPosition.h"
 #include "../EditorHistory.h"
 
@@ -165,7 +166,8 @@ void FindBar::replace(bool all)
     std::string_view text = gtk_entry_get_text(GTK_ENTRY(query));
     if (text.empty())
         return;
-    std::string_view with = gtk_entry_get_text(GTK_ENTRY(replacement));
+    std::string with = gtk_entry_get_text(GTK_ENTRY(replacement));
+    if (regexEnabled()) with = expandReplacementEscapes(with);
     setFlags();
     if (!all)
     {

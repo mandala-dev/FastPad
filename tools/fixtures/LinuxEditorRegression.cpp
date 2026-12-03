@@ -297,6 +297,7 @@ void run(const fs::path& home)
     char captured[64]{};
     scintilla_object_send_message(captureOutput, SCI_GETTEXT, sizeof(captured), reinterpret_cast<sptr_t>(captured));
     check(g_str_equal(captured, "answer=int $") && sci.IndicatorValueAt(20, 4) &&
+          sci.IndicGetStrokeWidth(20) == 300 &&
           Preferences::get().history("regex-capture", "patterns").front() == "(int) (answer)", "Capture formatting, highlighting or history failed");
     gtk_entry_set_text(captureQuery, "(?:)");
     gtk_dialog_response(GTK_DIALOG(captureDialog), GTK_RESPONSE_APPLY);
@@ -1675,6 +1676,10 @@ void run(const fs::path& home)
     gtk_entry_set_text(replacement, "\\2\\1");
     action("replace-all");
     check(buffer() == "aféc\r\nsecond\r\n", "Regex replacement lost capture groups");
+    note.Undo();
+    gtk_entry_set_text(replacement, R"(\2\x21\d063\b00100001\o077\u002B\1)");
+    action("replace-all");
+    check(buffer() == "afé!?!?+c\r\nsecond\r\n", "Regex replacement did not expand Windows byte escapes alongside captured groups");
     note.Undo();
     gtk_entry_set_text(query, "^");
     gtk_entry_set_text(replacement, ">");

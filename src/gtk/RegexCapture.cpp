@@ -4,68 +4,31 @@
 #include "Appearance.h"
 #include "Scintilla.h"
 #include "ScintillaWidget.h"
-#include <charconv>
+#include "../ReplacementEscapes.h"
+#include "../CaptureIndicators.h"
 #include <algorithm>
 #include <string>
 
 namespace
 {
-constexpr int firstIndicator = 18;
-constexpr int colors[] = {0xd39872, 0x79b9db, 0x9ac885, 0xc499d9, 0x79d4cc,
-                          0xa2a2eb, 0xd9bf78, 0xb6b6b6, 0xabc8e8, 0xc5c188};
-
-std::string unescape(std::string_view value)
-{
-    std::string result;
-    for (size_t i = 0; i < value.size(); ++i)
-    {
-        if (value[i] != '\\' || i + 1 == value.size())
-        {
-            result += value[i];
-            continue;
-        }
-        char code = value[++i];
-        switch (code)
-        {
-        case 'n': result += '\n'; break;
-        case 'r': result += '\r'; break;
-        case 't': result += '\t'; break;
-        case '0': result += '\0'; break;
-        case '\\': result += '\\'; break;
-        default:
-            int base = code == 'b' ? 2 : code == 'o' ? 8 : code == 'd' ? 10 : 16;
-            size_t digits = code == 'b' ? 8 : code == 'o' || code == 'd' ? 3 : code == 'x' ? 2 : code == 'u' ? 4 : 0;
-            if (digits && value.size() - i - 1 >= digits)
-            {
-                auto* first = value.data() + i + 1;
-                unsigned byte = 0;
-                auto parsed = std::from_chars(first, first + digits, byte, base);
-                if (parsed.ec == std::errc{} && parsed.ptr == first + digits)
-                {
-                    result += static_cast<char>(byte);
-                    i += digits;
-                    break;
-                }
-            }
-            result += '\\';
-            result += code;
-        }
-    }
-    return result;
-}
-
 struct Capture
 {
     Scintilla::ScintillaCall& editor;
-    GtkWidget *query, *format, *ignoreCase, *dotAll, *addLine, *status;
+    GtkWidget *query, *format, *ignoreCase, *dotAll, *addLine, *status, *outputWidget;
     Scintilla::ScintillaCall output;
+
+    void updateMargin()
+    {
+        std::string digits(std::max<size_t>(3, std::to_string(output.LineCount()).size()), '9');
+        output.SetMarginWidthN(0, output.TextWidth(STYLE_LINENUMBER, digits.c_str()) + 8);
+    }
 
     void clear()
     {
         auto previous = editor.IndicatorCurrent();
-        for (size_t i = 0; i < std::size(colors); ++i)
+        for (size_t i = 0; i < CaptureIndicators::colors.size(); ++i)
         {
-            editor.SetIndicatorCurrent(firstIndicator + i);
+            editor.SetIndicatorCurrent(CaptureIndicators::first + i);
             editor.IndicatorClearRange(0, editor.Length());
         }
         editor.SetIndicatorCurrent(previous);
@@ -98,7 +61,7 @@ struct Capture
                 gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo), item.c_str());
             gtk_entry_set_text(GTK_ENTRY(gtk_bin_get_child(GTK_BIN(combo))), value.c_str());
         }
-        replacement = unescape(replacement);
+        replacement = expandReplacementEscapes(replacement);
         auto checked = [](GtkWidget* button) { return gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(button)); };
         auto flags = static_cast<GRegexCompileFlags>((checked(ignoreCase) ? G_REGEX_CASELESS : 0) |
                                                      (checked(dotAll) ? G_REGEX_DOTALL : 0));
@@ -140,13 +103,11 @@ struct Capture
             if (checked(addLine))
                 result += editor.EOLMode() == Scintilla::EndOfLine::CrLf ? "\r\n" :
                           editor.EOLMode() == Scintilla::EndOfLine::Cr ? "\r" : "\n";
-            for (int i = 0; i < std::min<int>(std::size(colors), g_match_info_get_match_count(match)); ++i)
+            for (int i = 0; i < std::min<int>(CaptureIndicators::colors.size(), g_match_info_get_match_count(match)); ++i)
             {
                 int start, stop;
                 if (!g_match_info_fetch_pos(match, i, &start, &stop) || start < 0 || start == stop) continue;
-                editor.SetIndicatorCurrent(firstIndicator + i);
-                editor.IndicSetStyle(firstIndicator + i, Scintilla::IndicatorStyle::Box);
-                editor.IndicSetFore(firstIndicator + i, colors[i]);
+                editor.SetIndicatorCurrent(CaptureIndicators::first + i);
                 editor.IndicatorFillRange(start, stop - start);
             }
             if (result.size() >= 5 * 1024 * 1024)
@@ -161,6 +122,7 @@ struct Capture
         editor.SetIndicatorCurrent(previous);
         output.AppendText(result.size(), result.data());
         output.SetReadOnly(true);
+        updateMargin();
         output.GotoPos(0);
         auto message = std::to_string(count) + (count == 1 ? " match" : " matches");
         gtk_label_set_text(GTK_LABEL(status), error ? error->message : message.c_str());
@@ -169,6 +131,15 @@ struct Capture
         if (regex) g_regex_unref(regex);
     }
 };
+}
+
+void refreshRegexCapture(GtkWidget* widget)
+{
+    auto* dialog = static_cast<GtkWidget*>(g_object_get_data(G_OBJECT(widget), "regex-capture"));
+    if (!dialog) return;
+    auto* capture = static_cast<Capture*>(g_object_get_data(G_OBJECT(dialog), "capture"));
+    applyEditorTheme(capture->outputWidget, capture->output);
+    capture->updateMargin();
 }
 
 void showRegexCapture(GtkWidget* widget, Scintilla::ScintillaCall& editor)
@@ -223,9 +194,9 @@ void showRegexCapture(GtkWidget* widget, Scintilla::ScintillaCall& editor)
         scintilla_object_send_message(sci, SCI_GETDIRECTSTATUSFUNCTION, 0, 0)),
         scintilla_object_send_message(sci, SCI_GETDIRECTPOINTER, 0, 0));
     state->output.SetCodePage(SC_CP_UTF8);
-    applyEditorTheme(output, state->output);
+    state->outputWidget = output;
+    refreshRegexCapture(widget);
     state->output.SetMarginTypeN(0, Scintilla::MarginType::Number);
-    state->output.SetMarginWidthN(0, state->output.TextWidth(33, "99999 "));
     state->output.SetUndoCollection(false);
     state->output.SetReadOnly(true);
     gtk_box_pack_start(GTK_BOX(box), output, TRUE, TRUE, 0);

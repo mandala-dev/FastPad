@@ -5,6 +5,8 @@
 
 namespace Scintilla { class ScintillaCall; }
 
+int darkColor(int color);
+
 struct CommentStyle { std::string line, begin, end; int atStart = 0; };
 
 CommentStyle configureLanguage(Scintilla::ScintillaCall& editor, std::string_view language, bool dark = true);

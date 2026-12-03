@@ -16,6 +16,7 @@
 //
 #include "stdafx.h"
 #include "ControlCharacterDisplay.h"
+#include "CaptureIndicators.h"
 #include "AutoBraces.h"
 #include "ScintillaWnd.h"
 #include "BraceNavigation.h"
@@ -1276,22 +1277,8 @@ void CScintillaWnd::SetupDefaultStyles() const
         m_scintilla.MarkerSetBack(SC_MARKNUM_HISTORY_REVERTED_TO_MODIFIED, CTheme::Instance().GetThemeColor(0xFF8000, true));
     }
 
-    std::vector captureColors = {RGB(80, 0, 0),
-                                 RGB(0, 80, 0),
-                                 RGB(0, 0, 80),
-                                 RGB(0, 80, 80),
-                                 RGB(80, 80, 0),
-                                 RGB(80, 0, 80),
-                                 RGB(80, 80, 80),
-                                 RGB(80, 40, 40),
-                                 RGB(40, 80, 40),
-                                 RGB(40, 40, 80)};
-    for (uptr_t i = INDIC_REGEXCAPTURE; i < INDIC_REGEXCAPTURE_END; ++i)
-    {
-        m_scintilla.IndicSetStyle(i, Scintilla::IndicatorStyle::Box);
-        m_scintilla.IndicSetFore(i, CTheme::Instance().GetThemeColor(captureColors[i - INDIC_REGEXCAPTURE]));
-        m_scintilla.IndicSetStrokeWidth(i, 300);
-    }
+    static_assert(INDIC_REGEXCAPTURE == CaptureIndicators::first);
+    CaptureIndicators::configure(m_scintilla, [&theme](int color) { return theme.GetThemeColor(color); });
 
     for (uptr_t i = INDIC_CUSTOM_MARK_1; i <= INDIC_CUSTOM_MARK_4; ++i)
     {

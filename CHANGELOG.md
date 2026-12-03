@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Linux regex replacements accept the same numeric byte escapes as Windows alongside captured groups. Capture Regex uses the Windows highlight colors and outline widths in both themes.
+
 - Linux supports `--wait` and `/wait` for external-editor workflows. The caller resumes when all requested tabs close, including when RevPad was already open.
 
 - The Linux launcher supports `/newifmissing` and `--newifmissing`. A missing path opens as a named unsaved tab and prompts for its destination on first save.

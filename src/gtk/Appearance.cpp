@@ -1,5 +1,7 @@
 #include "Appearance.h"
 #include "Theme.h"
+#include "Language.h"
+#include "../CaptureIndicators.h"
 #include "Preferences.h"
 #include "../EditorHistory.h"
 #include "../ControlCharacterDisplay.h"
@@ -17,6 +19,7 @@ void applyEditorTheme(GtkWidget* widget, Scintilla::ScintillaCall& editor)
     // Scintilla stores colours in ABGR byte order.
     const bool dark = editorUsesDarkTheme();
     configureControlCharacterDisplay(editor, dark);
+    CaptureIndicators::configure(editor, [dark](int color) { return dark ? darkColor(color) : color; });
     const int background = dark ? 0x141312 : 0xFFFFFF;
     editor.StyleSetBack(STYLE_DEFAULT, background);
     editor.StyleSetFore(STYLE_DEFAULT, dark ? 0xD9D1C9 : 0x151515);

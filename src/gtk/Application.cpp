@@ -1841,6 +1841,7 @@ void refreshAppearance(GtkApplication* app)
         {
             auto* doc = tabAt(book, i);
             setFileLanguage(*doc);
+            refreshRegexCapture(doc->widget);
             updateLineNumbers(doc->editor);
             updateZoom(*doc);
         }
