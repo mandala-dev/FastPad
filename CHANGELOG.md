@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.7
+
 - The Apple Silicon macOS preview shares the GTK 3 editor with Linux. It opens text and source files from Finder, provides a macOS menu bar and Command-key shortcuts, and supports syntax-highlighted clipboard content.
 
 - The Linux ribbon wraps multiword button and group captions onto two lines and aligns large icons across groups. Compact commands use two rows. As the window narrows, secondary commands move into their group menus to keep the review controls visible.
@@ -202,6 +204,8 @@
 - The Linux preview now starts in dark mode, with a dark editor, contrasting caret and selection, and dark GTK controls on themes that provide a dark variant.
 
 - Added a Linux GTK 3 editor preview with file opening and Undo and Redo ribbon actions and shortcuts.
+
+The downloads include Cppcheck 2.22.0 by the Cppcheck team. [Cppcheck source used in v1.7](https://github.com/cppcheck-opensource/cppcheck/tree/a436ca35ed1887bee789765122b65ed2d7a7e045) ? [RevPad v1.7 build script](https://github.com/mandala-dev/RevPad/blob/v1.7/tools/BuildReview.ps1)
 
 ## v1.6
 

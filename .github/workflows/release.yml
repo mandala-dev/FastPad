@@ -1,22 +1,45 @@
-name: Draft RevPad 1.5 release
-
+name: Coordinate RevPad release
 on:
   push:
-    tags: ['v1.5']
-
+    tags: ['v*']
 permissions:
   contents: write
-
 jobs:
-  package:
-    runs-on: windows-2022
+  draft:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          submodules: recursive
-      - name: Build packages and attach them to a draft release
-        shell: cmd
-        run: create-release.bat
+      - name: Open coordinated draft
         env:
           GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          tag=$GITHUB_REF_NAME
+          version=${tag#v}
+          test "$(head -1 version.txt | tr -d '\r')" = "$version.0.0"
+          notes="$RUNNER_TEMP/notes.md"
+          awk -v heading="## $tag" '/^## / {active=($0==heading); next} active' CHANGELOG.md > "$notes"
+          grep -q '[^[:space:]]' "$notes"
+          {
+            echo
+            echo '## Release coordination'
+            echo "Tagged commit: $(git rev-parse HEAD)"
+            echo
+            echo 'Windows:'
+            for arch in x64 x86 arm64; do
+              echo "- RevPad-$version-$arch.msi"
+              echo "- RevPad-$version-$arch-portable.zip"
+            done
+            echo "- RevPad-$version-x64-Setup.exe"
+            echo '- RevPad-clangd-23.1.0-x64.msi'
+            echo '- clangd-windows-23.1.0.zip'
+            echo '- version.txt'
+            echo
+            echo "Linux x64: RevPad-$version-linux-x64.tar.gz"
+            echo "macOS Apple Silicon: RevPad-$version-macos-arm64.zip"
+          } >> "$notes"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            test "$(gh release view "$tag" --json isDraft --jq .isDraft)" = true
+          else
+            gh release create "$tag" --verify-tag --draft --title "RevPad $version" --notes-file "$notes"
+          fi
