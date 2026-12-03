@@ -1,7 +1,9 @@
 #include "FolderSearch.h"
 #include "Preferences.h"
 
-#include <charconv>
+#include <algorithm>
+#include <json-c/json.h>
+#include <tuple>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -9,7 +11,7 @@
 
 namespace
 {
-struct Match { std::string path, text; int line, column; };
+struct Match { std::string path, text; int line, column, length; };
 struct Query
 {
     std::string folder, text, glob, exclusions;
@@ -26,6 +28,8 @@ struct Search
     GtkWidget* status;
     GtkListStore* results;
     GtkWidget *regex, *matchCase, *wholeWord, *glob, *exclusions, *recursive, *filenames;
+    GtkTreeView* list;
+    OpenSearchMatch open;
     GCancellable* cancel{};
 
     void stop()
@@ -40,16 +44,57 @@ struct Search
     ~Search() { stop(); }
 };
 
-bool readNumber(std::string_view& line, int& number)
+std::string resultBytes(json_object* field)
 {
-    auto colon = line.find(':');
-    if (colon == line.npos)
-        return false;
-    auto parsed = std::from_chars(line.data(), line.data() + colon, number);
-    if (parsed.ec != std::errc{} || parsed.ptr != line.data() + colon || number < 1)
-        return false;
-    line.remove_prefix(colon + 1);
-    return true;
+    if (auto* text = json_object_object_get(field, "text"))
+        return {json_object_get_string(text), static_cast<size_t>(json_object_get_string_len(text))};
+    auto* bytes = json_object_object_get(field, "bytes");
+    if (!bytes) return {};
+    gsize length = 0;
+    auto* decoded = g_base64_decode(json_object_get_string(bytes), &length);
+    std::string result(reinterpret_cast<char*>(decoded), length);
+    g_free(decoded);
+    return result;
+}
+
+std::string previewMarkup(std::string_view line, size_t start, size_t end)
+{
+    // Keep the match visible even on minified lines, with enough context on each side.
+    size_t first = start > 240 ? start - 240 : 0;
+    while (first < start && (static_cast<unsigned char>(line[first]) & 0xc0) == 0x80) ++first;
+    size_t last = std::min(line.size(), std::max(first + 480, end + 80));
+    while (last < line.size() && (static_cast<unsigned char>(line[last]) & 0xc0) == 0x80) ++last;
+    auto escape = [&](size_t from, size_t to) {
+        auto* valid = g_utf8_make_valid(line.data() + from, to - from);
+        auto* markup = g_markup_escape_text(valid, -1);
+        std::string result(markup);
+        g_free(valid);
+        g_free(markup);
+        return result;
+    };
+    return (first ? "… " : "") + escape(first, start) + "<b>" + escape(start, end) + "</b>" +
+           escape(end, last) + (last < line.size() ? " …" : "");
+}
+
+void readMatches(Query& query, const char* record)
+{
+    std::unique_ptr<json_object, decltype(&json_object_put)> json(json_tokener_parse(record), json_object_put);
+    if (g_strcmp0(json_object_get_string(json_object_object_get(json.get(), "type")), "match")) return;
+    auto* data = json_object_object_get(json.get(), "data");
+    auto path = resultBytes(json_object_object_get(data, "path"));
+    auto line = resultBytes(json_object_object_get(data, "lines"));
+    auto row = json_object_get_int(json_object_object_get(data, "line_number"));
+    auto* matches = json_object_object_get(data, "submatches");
+    if (!matches || path.empty() || row < 1) return;
+    line.erase(line.find_last_not_of("\r\n") + 1);
+    for (size_t i = 0; i < json_object_array_length(matches) && query.matches.size() < 2000; ++i)
+    {
+        auto* match = json_object_array_get_idx(matches, i);
+        int start = json_object_get_int(json_object_object_get(match, "start"));
+        int end = json_object_get_int(json_object_object_get(match, "end"));
+        if (start < 0 || end < start || static_cast<size_t>(end) > line.size()) continue;
+        query.matches.push_back({path, previewMarkup(line, start, end), row, start, end - start});
+    }
 }
 
 std::vector<std::string> splitPatterns(const std::string& list)
@@ -92,8 +137,7 @@ void run(GTask* task, gpointer, gpointer data, GCancellable* cancel)
         args.insert(args.end(), {"--files", "--null"});
     else
     {
-        args.insert(args.end(), {"--no-heading", "--with-filename", "--null", "--line-number", "--column",
-                                 "--color", "never", "--max-columns", "300", "--max-columns-preview"});
+        args.push_back("--json");
         args.push_back(query.matchCase ? "--case-sensitive" : "--ignore-case");
         if (!query.regex) args.push_back("--fixed-strings");
         if (query.wholeWord) args.push_back("--word-regexp");
@@ -110,28 +154,22 @@ void run(GTask* task, gpointer, gpointer data, GCancellable* cancel)
     auto* stream = g_data_input_stream_new(g_subprocess_get_stdout_pipe(process));
     while (!g_cancellable_is_cancelled(cancel))
     {
-        gsize pathLength = 0;
-        auto* path = g_data_input_stream_read_upto(stream, "\0", 1, &pathLength, cancel, &error);
-        if (!path)
-            break;
-        // read_upto leaves the NUL separator buffered.
-        g_data_input_stream_read_byte(stream, cancel, &error);
-        if (!error && query.filenames)
-            query.matches.push_back({std::string(path, pathLength), "", 1, 1});
-        auto* line = error || query.filenames ? nullptr : g_data_input_stream_read_line(stream, nullptr, cancel, &error);
-        if (line)
+        if (query.filenames)
         {
-            std::string_view fields(line);
-            int row = 0, col = 0;
-            if (readNumber(fields, row) && readNumber(fields, col))
-            {
-                gchar* valid = g_utf8_make_valid(fields.data(), fields.size());
-                query.matches.push_back({std::string(path, pathLength), valid, row, col});
-                g_free(valid);
-            }
+            gsize length = 0;
+            auto* path = g_data_input_stream_read_upto(stream, "\0", 1, &length, cancel, &error);
+            if (!path) break;
+            g_data_input_stream_read_byte(stream, cancel, &error);
+            if (!error) query.matches.push_back({std::string(path, length), "", 1, 0, 0});
+            g_free(path);
         }
-        g_free(path);
-        g_free(line);
+        else
+        {
+            auto* record = g_data_input_stream_read_line(stream, nullptr, cancel, &error);
+            if (!record) break;
+            readMatches(query, record);
+            g_free(record);
+        }
         if (error || query.matches.size() == 2000)
         {
             query.truncated = !error;
@@ -143,6 +181,13 @@ void run(GTask* task, gpointer, gpointer data, GCancellable* cancel)
     else if (g_subprocess_wait(process, cancel, &error) &&
              (!g_subprocess_get_if_exited(process) || g_subprocess_get_exit_status(process) > 1))
         g_set_error_literal(&error, G_IO_ERROR, G_IO_ERROR_FAILED, "Search failed. Check the pattern, file filter, and folder permissions.");
+    std::sort(query.matches.begin(), query.matches.end(), [](const Match& a, const Match& b) {
+        auto key = [](const Match& m) {
+            std::string_view path(m.path);
+            return std::tuple{path.substr(path.rfind('/') + 1), path, m.line, m.column};
+        };
+        return key(a) < key(b);
+    });
     g_object_unref(stream);
     g_object_unref(process);
     if (error)
@@ -165,13 +210,13 @@ void finished(GObject* object, GAsyncResult* result, gpointer)
         gchar* path = g_build_filename(query.folder.c_str(), match.path.c_str(), nullptr);
         gchar* display = g_filename_display_name(match.path.c_str());
         gtk_list_store_insert_with_values(search->results, nullptr, -1, 0, display, 1, match.line,
-            2, match.text.c_str(), 3, path, 4, match.column, -1);
+            2, match.text.c_str(), 3, path, 4, match.column, 5, match.length, -1);
         g_free(display);
         g_free(path);
     }
-    std::string status = std::to_string(query.matches.size()) + (query.filenames ? " matching files" : " matching lines");
+    std::string status = std::to_string(query.matches.size()) + (query.filenames ? " matching files" : " matches");
     if (query.truncated)
-        status = query.filenames ? "Showing the first 2000 matching files" : "Showing the first 2000 matching lines";
+        status = query.filenames ? "Showing the first 2000 matching files" : "Showing the first 2000 matches";
     if (error)
     {
         status += std::string(" — ") + error->message;
@@ -236,7 +281,15 @@ void start(GtkWidget*, gpointer data)
 
 void findInFolder(GtkWindow* parent, GFile* folder, bool namesOnly, const std::string& selection, OpenSearchMatch open)
 {
-    auto* dialog = gtk_dialog_new_with_buttons("Find in Folder", parent, GTK_DIALOG_MODAL,
+    if (auto* previous = static_cast<Search*>(g_object_get_data(G_OBJECT(parent), "folder-search-window")))
+    {
+        gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(previous->filenames), namesOnly);
+        if (!selection.empty()) gtk_entry_set_text(GTK_ENTRY(previous->entry), selection.c_str());
+        gtk_window_present(GTK_WINDOW(previous->dialog));
+        gtk_widget_grab_focus(namesOnly ? previous->glob : previous->entry);
+        return;
+    }
+    auto* dialog = gtk_dialog_new_with_buttons("Find in Folder", parent, GTK_DIALOG_DESTROY_WITH_PARENT,
         "_Close", GTK_RESPONSE_CLOSE, "_Open Match", GTK_RESPONSE_ACCEPT, nullptr);
     gtk_window_set_default_size(GTK_WINDOW(dialog), 800, 480);
     auto* layout = gtk_dialog_get_content_area(GTK_DIALOG(dialog));
@@ -290,47 +343,58 @@ void findInFolder(GtkWindow* parent, GFile* folder, bool namesOnly, const std::s
     auto* status = gtk_label_new("");
     gtk_widget_set_halign(status, GTK_ALIGN_START);
     gtk_container_add(GTK_CONTAINER(layout), status);
-    auto* results = gtk_list_store_new(5, G_TYPE_STRING, G_TYPE_INT, G_TYPE_STRING, G_TYPE_STRING, G_TYPE_INT);
+    auto* results = gtk_list_store_new(6, G_TYPE_STRING, G_TYPE_INT, G_TYPE_STRING, G_TYPE_STRING, G_TYPE_INT, G_TYPE_INT);
     auto* list = gtk_tree_view_new_with_model(GTK_TREE_MODEL(results));
     g_object_unref(results);
     const char* titles[] = {"File", "Line", "Text"};
     for (int i = 0; i < 3; ++i)
         gtk_tree_view_insert_column_with_attributes(GTK_TREE_VIEW(list), -1, titles[i],
-            gtk_cell_renderer_text_new(), "text", i, nullptr);
+            gtk_cell_renderer_text_new(), i == 2 ? "markup" : "text", i, nullptr);
     auto* scroll = gtk_scrolled_window_new(nullptr, nullptr);
     gtk_container_add(GTK_CONTAINER(scroll), list);
     gtk_box_pack_start(GTK_BOX(layout), scroll, TRUE, TRUE, 0);
-    Search search{dialog, entry, chooser, status, results, regex, matchCase, wholeWord, glob, exclusions, recursive, filenames};
-    g_object_set_data(G_OBJECT(dialog), "folder-search", &search);
-    g_signal_connect(go, "clicked", G_CALLBACK(start), &search);
-    g_signal_connect(exclusions, "activate", G_CALLBACK(start), &search);
-    g_signal_connect(glob, "activate", G_CALLBACK(start), &search);
-    g_signal_connect(entry, "activate", G_CALLBACK(start), &search);
+    auto* search = new Search{dialog, entry, chooser, status, results, regex, matchCase, wholeWord, glob, exclusions, recursive, filenames, GTK_TREE_VIEW(list), open};
+    g_object_set_data(G_OBJECT(parent), "folder-search-window", search);
+    g_object_set_data(G_OBJECT(dialog), "folder-search", search);
+    g_signal_connect(dialog, "destroy", G_CALLBACK(+[](GtkWidget* widget, gpointer data) {
+        g_object_set_data(G_OBJECT(data), "folder-search-window", nullptr);
+        delete static_cast<Search*>(g_object_steal_data(G_OBJECT(widget), "folder-search"));
+    }), parent);
+    g_signal_connect(go, "clicked", G_CALLBACK(start), search);
+    g_signal_connect(exclusions, "activate", G_CALLBACK(start), search);
+    g_signal_connect(glob, "activate", G_CALLBACK(start), search);
+    g_signal_connect(entry, "activate", G_CALLBACK(start), search);
     g_signal_connect(list, "row-activated", G_CALLBACK(+[](GtkTreeView*, GtkTreePath*, GtkTreeViewColumn*, gpointer dialog) {
         gtk_dialog_response(GTK_DIALOG(dialog), GTK_RESPONSE_ACCEPT);
     }), dialog);
+    g_signal_connect(dialog, "response", G_CALLBACK(+[](GtkDialog* dialog, gint response, gpointer data) {
+        auto& search = *static_cast<Search*>(data);
+        if (response != GTK_RESPONSE_ACCEPT)
+        {
+            gtk_widget_destroy(GTK_WIDGET(dialog));
+            return;
+        }
+        GtkTreeIter iter;
+        auto* selection = gtk_tree_view_get_selection(search.list);
+        if (!gtk_tree_selection_get_selected(selection, nullptr, &iter)) return;
+        char* path = nullptr;
+        int line;
+        int column;
+        int length;
+        auto* model = GTK_TREE_MODEL(search.results);
+        gtk_tree_model_get(model, &iter, 3, &path, 1, &line, 4, &column, 5, &length, -1);
+        GFile* file = g_file_new_for_path(path);
+        g_free(path);
+        GdkModifierType modifiers{};
+        gtk_get_current_event_state(&modifiers);
+        bool close = gtk_tree_model_iter_n_children(model, nullptr) == 1 || (modifiers & GDK_SHIFT_MASK);
+        auto* parent = gtk_window_get_transient_for(GTK_WINDOW(dialog));
+        auto* app = gtk_window_get_application(parent);
+        auto openMatch = search.open;
+        if (close) gtk_widget_destroy(GTK_WIDGET(dialog));
+        openMatch(app, file, line, column, length);
+        g_object_unref(file);
+    }), search);
     gtk_widget_show_all(dialog);
     gtk_widget_grab_focus(namesOnly ? glob : entry);
-    GFile* file = nullptr;
-    int line = 0, column = 0;
-    if (gtk_dialog_run(GTK_DIALOG(dialog)) == GTK_RESPONSE_ACCEPT)
-    {
-        GtkTreeIter iter;
-        auto* selection = gtk_tree_view_get_selection(GTK_TREE_VIEW(list));
-        if (gtk_tree_selection_get_selected(selection, nullptr, &iter))
-        {
-            char* path = nullptr;
-            gtk_tree_model_get(GTK_TREE_MODEL(results), &iter, 3, &path, 1, &line, 4, &column, -1);
-            file = g_file_new_for_path(path);
-            g_free(path);
-        }
-    }
-    search.stop();
-    g_object_set_data(G_OBJECT(dialog), "folder-search", nullptr);
-    gtk_widget_destroy(dialog);
-    if (file)
-    {
-        open(gtk_window_get_application(parent), file, line, column);
-        g_object_unref(file);
-    }
 }

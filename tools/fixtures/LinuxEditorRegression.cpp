@@ -1080,7 +1080,7 @@ void run(const fs::path& home)
     waitFor([&] { return !hasSibling("renamed.tmp"); }, "File tree missed a deletion");
 
     auto needle = root / "search.txt";
-    std::ofstream(needle) << "🌙 café test42\n";
+    std::ofstream(needle) << "🌙 café test42 test81\n";
     std::ofstream(root / "skip.md") << "🌙 café test42\n";
     auto nested = root / "nested-search";
     fs::create_directories(nested / "Omit");
@@ -1119,9 +1119,9 @@ void run(const fs::path& home)
             }
             return gtk_tree_model_iter_n_children(model, nullptr) == expected;
         };
-        bool scopes = searchCount(3);
+        bool scopes = searchCount(4);
         gtk_toggle_button_set_active(recursive, FALSE);
-        scopes &= searchCount(2);
+        scopes &= searchCount(3);
         gtk_toggle_button_set_active(filenames, TRUE);
         gtk_entry_set_text(glob, "*.revsearch");
         gtk_entry_set_text(query, "");
@@ -1129,6 +1129,19 @@ void run(const fs::path& home)
         gtk_toggle_button_set_active(filenames, FALSE);
         gtk_entry_set_text(query, "test[0-9]+");
         gtk_entry_set_text(glob, "*.txt");
+        scopes &= searchCount(2);
+        GtkTreeIter second;
+        if (gtk_tree_model_iter_nth_child(model, &second, nullptr, 1))
+        {
+            gtk_tree_selection_select_iter(gtk_tree_view_get_selection(tree), &second);
+            gtk_dialog_response(GTK_DIALOG(dialog), GTK_RESPONSE_ACCEPT);
+            auto* parent = gtk_window_get_transient_for(GTK_WINDOW(dialog));
+            auto* book = GTK_NOTEBOOK(childOfType(GTK_WIDGET(parent), GTK_TYPE_NOTEBOOK));
+            auto doc = editor(book);
+            scopes &= gtk_widget_get_visible(dialog) &&
+                      doc.StringOfRange({doc.SelectionStart(), doc.SelectionEnd()}) == "test81";
+        }
+        gtk_entry_set_text(query, "test42");
         scopes &= searchCount(1);
         GtkTreeIter iter;
         bool found = scopes && gtk_tree_model_get_iter_first(model, &iter);
@@ -1139,7 +1152,9 @@ void run(const fs::path& home)
         return G_SOURCE_REMOVE;
     }, &searched);
     action("find-folder");
-    check(searched && editor(book).CurrentPos() == std::string("🌙 café ").size(),
+    waitFor([&] { return searched; }, "Folder search did not return results");
+    check(editor(book).SelectionStart() == std::string("🌙 café ").size() &&
+          editor(book).StringOfRange({editor(book).SelectionStart(), editor(book).SelectionEnd()}) == "test42",
           "Folder regex, file filtering, or UTF-8 result navigation failed");
     auto filters = Preferences::get().history("folder-search", "patterns");
     check(filters.size() == 3 && filters.front() == "*.txt" && Preferences::get().excludedSearchFolders() == ".git;.svn;omit",

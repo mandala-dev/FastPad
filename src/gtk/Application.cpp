@@ -603,14 +603,16 @@ void searchFolder(GSimpleAction* action, GVariant*, gpointer data)
     auto selection = tab->editor.StringOfRange({tab->editor.SelectionStart(), tab->editor.SelectionEnd()});
     if (selection.find_first_of("\r\n") != selection.npos) selection.clear();
     bool namesOnly = g_str_equal(g_action_get_name(G_ACTION(action)), "find-file");
-    findInFolder(GTK_WINDOW(frame), folder, namesOnly, selection, [](GtkApplication* app, GFile* file, int line, int column) {
+    findInFolder(GTK_WINDOW(frame), folder, namesOnly, selection, [](GtkApplication* app, GFile* file, int line, int column, int length) {
         showWindow(app, file);
         auto* tab = currentTab(gtk_application_get_active_window(app));
         if (tab && tab->file && g_file_equal(file, tab->file))
         {
             auto row = std::min<Scintilla::Line>(line, tab->editor.LineCount()) - 1;
             auto start = tab->editor.PositionFromLine(row);
-            revealPosition(tab->editor, std::min(start + column - 1, tab->editor.LineEndPosition(row)));
+            auto end = tab->editor.LineEndPosition(row);
+            auto match = std::min(start + column, end);
+            revealSelection(tab->editor, match, std::min(match + length, end));
         }
     });
     g_object_unref(folder);

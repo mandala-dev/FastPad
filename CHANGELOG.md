@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Linux folder search lists each occurrence, including multiple matches on one line. Opening a result selects its text in the editor. The results window stays available when there are more matches. Shift-opening a result closes it.
+
 - Linux Find in Folder can list files by name, search only the selected directory, and match multiple filename patterns separated by semicolons. Searches include hidden and Git-ignored files and remember excluded folder names (initially .git and .svn).
 
 - Main → Code → Configure Code Snippets on Linux lets you create, edit, and delete language-specific snippets. Changes are saved in the Windows autocomplete.ini format and apply to open tabs.
