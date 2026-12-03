@@ -227,16 +227,30 @@ void installRibbonStyle()
     g_object_unref(provider);
 }
 
-GtkWidget* ribbonButton(const Command& command, bool primary)
+std::string ribbonCaption(std::string text)
+{
+    // Break at the word boundary nearest the middle of the caption.
+    auto split = text.npos;
+    size_t distance = text.size();
+    for (size_t i = 0; i < text.size(); ++i)
+    {
+        if (text[i] != ' ' || text[i + 1] == '/') continue;
+        size_t left = i, right = text.size() - i - 1;
+        size_t difference = left > right ? left - right : right - left;
+        if (difference < distance) { split = i; distance = difference; }
+    }
+    if (split != text.npos) text[split] = '\n';
+    return text;
+}
+
+GtkWidget* ribbonButton(const Command& command, bool primary, GtkSizeGroup* primaryLabels)
 {
     std::string_view name = command.action;
     bool toggle = name == "spell-check" || name == "auto-braces" || name == "show-git-changes" || name == "automatic-completion" || name == "restore-on-start" ||
                   name == "theme" || name == "system-theme" || name == "line-numbers" || name == "indentation-guides" ||
                   name == "wrap-indent" || name == "wrap" || name == "whitespace" || name == "eol";
     const char* label = command.shortTitle ? command.shortTitle : command.title;
-    auto* button = name == "run" ? gtk_menu_button_new() : toggle ? gtk_toggle_button_new_with_label(label) : gtk_button_new_with_label(label);
-    if (name == "run")
-        gtk_button_set_label(GTK_BUTTON(button), label);
+    auto* button = name == "run" ? gtk_menu_button_new() : toggle ? gtk_toggle_button_new() : gtk_button_new();
     GtkWidget* image;
     if (g_str_has_suffix(command.icon, ".png"))
     {
@@ -252,9 +266,18 @@ GtkWidget* ribbonButton(const Command& command, bool primary)
     }
     else
         image = gtk_image_new_from_icon_name(command.icon, primary ? GTK_ICON_SIZE_LARGE_TOOLBAR : GTK_ICON_SIZE_MENU);
-    gtk_button_set_image(GTK_BUTTON(button), image);
-    gtk_button_set_image_position(GTK_BUTTON(button), primary ? GTK_POS_TOP : GTK_POS_LEFT);
-    gtk_button_set_always_show_image(GTK_BUTTON(button), TRUE);
+    auto* content = gtk_box_new(primary ? GTK_ORIENTATION_VERTICAL : GTK_ORIENTATION_HORIZONTAL, 3);
+    gtk_widget_set_halign(content, primary ? GTK_ALIGN_CENTER : GTK_ALIGN_START);
+    gtk_widget_set_valign(content, GTK_ALIGN_CENTER);
+    gtk_widget_set_size_request(image, primary ? 32 : 16, primary ? 32 : 16);
+    auto* caption = gtk_label_new(ribbonCaption(label).c_str());
+    gtk_label_set_justify(GTK_LABEL(caption), primary ? GTK_JUSTIFY_CENTER : GTK_JUSTIFY_LEFT);
+    gtk_label_set_yalign(GTK_LABEL(caption), 0);
+    if (primary) gtk_size_group_add_widget(primaryLabels, caption);
+    gtk_box_pack_start(GTK_BOX(content), image, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(content), caption, FALSE, FALSE, 0);
+    gtk_container_add(GTK_CONTAINER(button), content);
+    atk_object_set_name(gtk_widget_get_accessible(button), command.title);
     gtk_button_set_relief(GTK_BUTTON(button), GTK_RELIEF_NONE);
     gtk_style_context_add_class(gtk_widget_get_style_context(button), "revpad-command");
     if (name == "run")
@@ -273,7 +296,6 @@ GtkWidget* ribbonButton(const Command& command, bool primary)
     if (!key.empty())
         tip += " (" + key + ")";
     gtk_widget_set_tooltip_text(button, tip.c_str());
-    atk_object_set_name(gtk_widget_get_accessible(button), command.title);
     if (name == "save" || name == "find")
     {
         auto* split = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
@@ -307,7 +329,7 @@ GtkWidget* ribbonButton(const Command& command, bool primary)
     return button;
 }
 
-GtkWidget* ribbonGroup(const Command* first, const Command* end)
+GtkWidget* ribbonGroup(const Command* first, const Command* end, GtkSizeGroup* primaryLabels, GtkSizeGroup* footers)
 {
     auto* group = gtk_box_new(GTK_ORIENTATION_VERTICAL, 1);
     auto* grid = gtk_grid_new();
@@ -326,11 +348,12 @@ GtkWidget* ribbonGroup(const Command* first, const Command* end)
             continue;
         }
         bool primary = largeGroup || index == 0;
-        gtk_grid_attach(GTK_GRID(grid), ribbonButton(*command, primary),
+        gtk_grid_attach(GTK_GRID(grid), ribbonButton(*command, primary, primaryLabels),
                         primary ? index : 1 + (index - 1) / 3, primary ? 0 : (index - 1) % 3, 1, primary ? 3 : 1);
         ++index;
     }
-    GtkWidget* caption = gtk_label_new(first->group);
+    GtkWidget* caption = gtk_label_new(ribbonCaption(first->group).c_str());
+    gtk_label_set_justify(GTK_LABEL(caption), GTK_JUSTIFY_CENTER);
     if (g_menu_model_get_n_items(G_MENU_MODEL(menu)))
     {
         auto* button = gtk_menu_button_new();
@@ -348,6 +371,7 @@ GtkWidget* ribbonGroup(const Command* first, const Command* end)
     }
     g_object_unref(menu);
     gtk_style_context_add_class(gtk_widget_get_style_context(caption), "revpad-caption");
+    gtk_size_group_add_widget(footers, caption);
     gtk_box_pack_end(GTK_BOX(group), caption, FALSE, FALSE, 0);
     return group;
 }
@@ -367,6 +391,8 @@ GtkWidget* createRibbon()
     gtk_box_pack_start(GTK_BOX(layout), switcher, FALSE, FALSE, 0);
     gtk_box_pack_start(GTK_BOX(layout), stack, FALSE, FALSE, 0);
 
+    auto* primaryLabels = gtk_size_group_new(GTK_SIZE_GROUP_VERTICAL);
+    auto* footers = gtk_size_group_new(GTK_SIZE_GROUP_VERTICAL);
     GtkWidget* page = nullptr;
     std::string_view currentTab;
     for (auto* command = std::begin(commands); command != std::end(commands);)
@@ -392,9 +418,11 @@ GtkWidget* createRibbon()
         while (command != std::end(commands) && g_strcmp0(command->tab, first->tab) == 0 &&
                g_strcmp0(command->group, first->group) == 0)
             ++command;
-        gtk_box_pack_start(GTK_BOX(page), ribbonGroup(first, command), FALSE, FALSE, 0);
+        gtk_box_pack_start(GTK_BOX(page), ribbonGroup(first, command, primaryLabels, footers), FALSE, FALSE, 0);
     }
     gtk_box_pack_start(GTK_BOX(layout), gtk_separator_new(GTK_ORIENTATION_HORIZONTAL), FALSE, FALSE, 0);
+    g_object_unref(primaryLabels);
+    g_object_unref(footers);
     return layout;
 }
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The Linux ribbon wraps multiword button and group captions onto two lines and aligns large icons and compact command columns across groups.
+
 - Linux regex replacements accept the same numeric byte escapes as Windows alongside captured groups. Capture Regex uses the Windows highlight colors and outline widths in both themes.
 
 - Linux supports `--wait` and `/wait` for external-editor workflows. The caller resumes when all requested tabs close, including when RevPad was already open.
