@@ -152,7 +152,7 @@ void run(const fs::path& home)
         "SNIPPET_class=replacement\\n^0^\r\nsnippet_for=\r\nsnippet_custom=hello\r\n"
         "[Python]\r\nsnippet_custom=other\r\n";
     std::ofstream(snippetDir / "shortcuts.ini") << "\xef\xbb\xbf[shortcuts]\r\n"
-        "cmdNothing=Alt,VK_F8\r\ncmdLineWrap=Alt,VK_F8\r\ncmdLineWrap=Ctrl,K,J\r\nSCI_LINEDOWN=Alt,VK_F6\r\n";
+        "cmdNothing=Alt,VK_F8\r\ncmdLineWrap=Alt,VK_F8\r\ncmdLineWrap=Ctrl,K,J\r\nSCI_LINEDOWN=Alt,MyFunctionKey\r\nSCI_LINEUP=Alt,0x55\r\n[virtkeys]\r\nMYFUNCTIONKEY=0x75\r\n";
     auto snippets = languageSnippets("C/C++");
     auto hasSnippet = [&](const char* key, const char* text) {
         return std::any_of(snippets.begin(), snippets.end(), [&](const Snippet& snippet) {
@@ -410,6 +410,8 @@ void run(const fs::path& home)
     sci.SetEmptySelection(0);
     switchKey("key-press-event", GDK_KEY_F6, GDK_MOD1_MASK);
     check(sci.LineFromPosition(sci.CurrentPos()) == 1, "Scintilla keyboard command did not move the caret");
+    switchKey("key-press-event", GDK_KEY_u, GDK_MOD1_MASK);
+    check(sci.LineFromPosition(sci.CurrentPos()) == 0, "Hexadecimal character shortcut did not move the caret");
     sci.SetEmptySelection(0);
     auto previousWrap = sci.WrapMode();
     switchKey("key-press-event", GDK_KEY_F8, GDK_MOD1_MASK);

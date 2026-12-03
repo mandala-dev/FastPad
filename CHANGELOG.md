@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- On Linux, Other → Misc → Keyboard Shortcuts opens shortcuts.ini. The editor reads Windows-style single-key bindings and chords for supported commands at startup, including cmdCodeReview and cmdNothing.
+- On Linux, Other → Misc → Keyboard Shortcuts opens shortcuts.ini. The editor reads Windows-style single-key bindings and chords for supported commands at startup, including cmdCodeReview and cmdNothing. It also accepts custom virtual-key names from the [virtkeys] section and hexadecimal character codes.
 
 - Linux recognizes extensionless files from the same first-line markers as Windows, including Bash scripts and XML documents.
 
