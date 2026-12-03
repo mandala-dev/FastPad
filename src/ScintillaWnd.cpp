@@ -15,6 +15,7 @@
 // See <http://www.gnu.org/licenses/> for a copy of the full license text
 //
 #include "stdafx.h"
+#include "ControlCharacterDisplay.h"
 #include "AutoBraces.h"
 #include "ScintillaWnd.h"
 #include "BraceNavigation.h"
@@ -1353,25 +1354,7 @@ void CScintillaWnd::SetupDefaultStyles() const
     m_scintilla.SetCodePage(CP_UTF8);
     m_scintilla.SetModEventMask(modEventMask);
 
-    auto controlCharColor = toRgba(theme.IsDarkTheme() ? RGB(255, 255, 240) : RGB(40, 40, 0), 200);
-    // set up unicode representations for control chars
-    for (int c = 0; c < 0x20; ++c)
-    {
-        const char sC[2] = {static_cast<char>(c), 0};
-        m_scintilla.SetRepresentation(sC, CStringUtils::Format("x%02X", c).c_str());
-        m_scintilla.SetRepresentationAppearance(sC, Scintilla::RepresentationAppearance::Blob | Scintilla::RepresentationAppearance::Colour);
-        m_scintilla.SetRepresentationColour(sC, controlCharColor);
-    }
-    for (int c = 0x80; c < 0xA0; ++c)
-    {
-        const char sC[3] = {'\xc2', static_cast<char>(c), 0};
-        m_scintilla.SetRepresentation(sC, CStringUtils::Format("x%02X", c).c_str());
-        m_scintilla.SetRepresentationAppearance(sC, Scintilla::RepresentationAppearance::Blob | Scintilla::RepresentationAppearance::Colour | Scintilla::RepresentationAppearance::Blob | Scintilla::RepresentationAppearance::Colour);
-        m_scintilla.SetRepresentationColour(sC, controlCharColor);
-    }
-    m_scintilla.SetRepresentation("\x7F", "x7F");
-    m_scintilla.SetRepresentationAppearance("\x7F", Scintilla::RepresentationAppearance::Blob | Scintilla::RepresentationAppearance::Colour | Scintilla::RepresentationAppearance::Blob | Scintilla::RepresentationAppearance::Colour);
-    m_scintilla.SetRepresentationColour("\x7F", controlCharColor);
+    configureControlCharacterDisplay(m_scintilla, theme.IsDarkTheme());
 
     if (theme.IsDarkTheme())
     {

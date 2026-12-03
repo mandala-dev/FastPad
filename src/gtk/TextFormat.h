@@ -31,7 +31,7 @@ struct SaveEdits
 
 FileRules fileRules(GFile* file);
 void applyIndentSettings(Scintilla::ScintillaCall& editor, const FileRules& rules);
-SaveEdits prepareSave(std::string& text, const FileRules& rules, Scintilla::EndOfLine eol);
+SaveEdits prepareSave(std::string& text, const FileRules& rules, Scintilla::EndOfLine eol, Scintilla::ScintillaCall& editor);
 const std::vector<Encoding>& availableEncodings(bool reload = false);
 bool knownEncoding(Encoding encoding);
 const char* encodingName(Encoding encoding);

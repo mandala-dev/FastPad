@@ -280,16 +280,17 @@ void applyIndentSettings(Scintilla::ScintillaCall& editor, const FileRules& rule
         editor.SetEOLMode(*rules.eol);
 }
 
-SaveEdits prepareSave(std::string& text, const FileRules& rules, Scintilla::EndOfLine eol)
+SaveEdits prepareSave(std::string& text, const FileRules& rules, Scintilla::EndOfLine eol, Scintilla::ScintillaCall& editor)
 {
     SaveEdits edits;
     if (rules.trim)
     {
         size_t output = 0;
-        for (size_t start = 0; start < text.size();)
+        size_t start = 0;
+        const auto lines = editor.LineCount();
+        for (Scintilla::Line row = 0; row < lines; ++row)
         {
-            auto end = text.find_first_of("\r\n", start);
-            if (end == text.npos) end = text.size();
+            auto end = static_cast<size_t>(editor.LineEndPosition(row));
             auto trimmed = end;
             while (trimmed > start && (text[trimmed - 1] == ' ' || text[trimmed - 1] == '\t')) --trimmed;
             if (trimmed < end)
@@ -298,13 +299,16 @@ SaveEdits prepareSave(std::string& text, const FileRules& rules, Scintilla::EndO
             if (output != start && count)
                 std::char_traits<char>::move(text.data() + output, text.data() + start, count);
             output += count;
-            while (end < text.size() && (text[end] == '\r' || text[end] == '\n'))
-                text[output++] = text[end++];
+            size_t next = row + 1 == lines ? text.size() : static_cast<size_t>(editor.PositionFromLine(row + 1));
+            while (end < next) text[output++] = text[end++];
             start = end;
         }
         text.resize(output);
     }
-    if (rules.finalNewline && (text.empty() || (text.back() != '\r' && text.back() != '\n')))
+    bool unicode = editor.LineEndTypesActive() == Scintilla::LineEndType::Unicode;
+    bool terminated = text.ends_with('\r') || text.ends_with('\n') ||
+                      (unicode && (text.ends_with("\xc2\x85") || text.ends_with("\xe2\x80\xa8") || text.ends_with("\xe2\x80\xa9")));
+    if (rules.finalNewline && !terminated)
     {
         edits.newline = eol == Scintilla::EndOfLine::CrLf ? "\r\n" : eol == Scintilla::EndOfLine::Cr ? "\r" : "\n";
         text += edits.newline;

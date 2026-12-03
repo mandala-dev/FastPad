@@ -960,7 +960,7 @@ bool saveDocument(EditorTab& window, bool saveAs, bool automatic = false)
     }
     if (window.eolExplicit)
         rules.eol = window.editor.EOLMode();
-    auto edits = prepareSave(contents, rules, rules.eol.value_or(window.editor.EOLMode()));
+    auto edits = prepareSave(contents, rules, rules.eol.value_or(window.editor.EOLMode()), window.editor);
     auto outputEncoding = !window.file && !window.encodingExplicit && rules.encoding ?
         *rules.encoding : window.encoding;
     if (expected && !window.watch->matchesDisk())

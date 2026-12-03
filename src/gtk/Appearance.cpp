@@ -2,6 +2,7 @@
 #include "Theme.h"
 #include "Preferences.h"
 #include "../EditorHistory.h"
+#include "../ControlCharacterDisplay.h"
 #include "Scintilla.h"
 #include <algorithm>
 
@@ -15,6 +16,7 @@ void applyEditorTheme(GtkWidget* widget, Scintilla::ScintillaCall& editor)
     editor.SetFontQuality(smoothing ? Scintilla::FontQuality::QualityLcdOptimized : Scintilla::FontQuality::QualityNonAntialiased);
     // Scintilla stores colours in ABGR byte order.
     const bool dark = editorUsesDarkTheme();
+    configureControlCharacterDisplay(editor, dark);
     const int background = dark ? 0x141312 : 0xFFFFFF;
     editor.StyleSetBack(STYLE_DEFAULT, background);
     editor.StyleSetFore(STYLE_DEFAULT, dark ? 0xD9D1C9 : 0x151515);

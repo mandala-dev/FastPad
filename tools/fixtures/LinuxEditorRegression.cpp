@@ -1339,6 +1339,26 @@ void run(const fs::path& home)
     action("close");
     fs::remove(lexerFile);
 
+    auto unicodeFile = root / "unicode-breaks.cpp";
+    std::ofstream(root / ".editorconfig", std::ios::app) << "[unicode-breaks.cpp]\ncharset = utf-8\n"
+        "trim_trailing_whitespace = true\ninsert_final_newline = true\n";
+    std::string separators = "first \xc2\x85second\t\xe2\x80\xa8third  \xe2\x80\xa9";
+    std::ofstream(unicodeFile, std::ios::binary) << separators;
+    open(app, unicodeFile);
+    auto unicodeEditor = editor(book);
+    check(unicodeEditor.LineCount() == 4 && unicodeEditor.PositionFromLine(1) == 8,
+          "The C++ lexer did not recognize NEL, line separator, and paragraph separator");
+    check(unicodeEditor.Representation("\x01") == "x01" && unicodeEditor.Representation("\x7f") == "x7F" &&
+          unicodeEditor.Representation("\xc2\x9f") == "x9F", "Control characters did not use the Windows labels");
+    unicodeEditor.InsertText(0, "X");
+    action("save");
+    std::ifstream savedUnicode(unicodeFile, std::ios::binary);
+    std::string unicodeBytes(std::istreambuf_iterator<char>(savedUnicode), {});
+    check(unicodeBytes == "Xfirst\xc2\x85second\xe2\x80\xa8third\xe2\x80\xa9" &&
+          unicodeEditor.StringOfRange({0, unicodeEditor.Length()}) == unicodeBytes,
+          "Saving did not preserve Unicode terminators and trim the corresponding lines");
+    action("close");
+
     auto unknownA = root / "first.revtest", unknownB = root / "second.REVTEST";
     std::ofstream(unknownA) << "def one(): pass";
     std::ofstream(unknownB) << "def two(): pass";

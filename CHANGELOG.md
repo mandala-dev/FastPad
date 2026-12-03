@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Linux recognizes Unicode line separators in languages whose lexers support them, including C++ and Python. EditorConfig whitespace trimming respects those line boundaries. Control characters use the same hexadecimal display labels as Windows.
+
 - Linux now recognizes custom language names defined in .bplex files and includes the Windows simple lexer (bp_simple). Custom languages can supply their own extensions, keywords, comment and operator rules, and syntax styles.
 
 - Linux loads .bplex configuration files for existing lexers. Lexer properties, keyword lists, comment delimiters, completion words, and function patterns can be customized. The Functions list uses the Windows Scintilla regex flags, displays normalized signatures, and sorts by function name.

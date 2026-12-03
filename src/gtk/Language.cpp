@@ -453,6 +453,7 @@ CommentStyle configureLanguage(Scintilla::ScintillaCall& editor, std::string_vie
 {
     const char* lexer = bindingFor(language).lexer;
     editor.SetILexer(*lexer ? CreateLexer(lexer) : nullptr);
+    editor.SetLineEndTypesAllowed(static_cast<Scintilla::LineEndType>(editor.LineEndTypesSupported()));
     editor.ClearDocumentStyle();
     editor.SetProperty("fold", "1");
     for (const auto& property : properties)
