@@ -15,6 +15,7 @@
 // See <http://www.gnu.org/licenses/> for a copy of the full license text
 //
 #include "stdafx.h"
+#include "AutoBraces.h"
 #include "ScintillaWnd.h"
 #include "BraceNavigation.h"
 #include "RevPadUI.h"
@@ -2422,129 +2423,10 @@ std::vector<std::pair<sptr_t, sptr_t>> CScintillaWnd::GetAttributesPos(sptr_t st
 
 bool CScintillaWnd::AutoBraces(WPARAM wParam) const
 {
-    auto lexer = m_scintilla.Lexer();
-    switch (lexer)
-    {
-        case SCLEX_CONTAINER:
-        case SCLEX_NULL:
-        case SCLEX_PROPERTIES:
-        case SCLEX_ERRORLIST:
-        case SCLEX_MARKDOWN:
-        case SCLEX_TXT2TAGS:
-            return false;
-        default:
-            break;
-    }
-    if ((wParam == '(') ||
-        (wParam == '{') ||
-        (wParam == '[') ||
-        (wParam == '-'))
-    {
-        if (CIniSettings::Instance().GetInt64(L"View", L"autobrace", 1) == 0)
-            return false;
-        if (m_scintilla.Selections() > 1)
-            return false;
-        char braceBuf[2]      = {0};
-        braceBuf[0]           = static_cast<char>(wParam);
-        char braceCloseBuf[2] = {0};
-        switch (wParam)
-        {
-            case '(':
-                braceCloseBuf[0] = ')';
-                break;
-            case '{':
-                braceCloseBuf[0] = '}';
-                break;
-            case '[':
-                braceCloseBuf[0] = ']';
-                break;
-            default:
-                break;
-        }
-
-        // Get Selection
-        bool   bSelEmpty      = !!m_scintilla.SelectionEmpty();
-        sptr_t lineStartStart = 0;
-        sptr_t lineEndEnd     = 0;
-        if (!bSelEmpty && braceCloseBuf[0])
-        {
-            auto selStart  = m_scintilla.SelectionStart();
-            auto selEnd    = m_scintilla.SelectionEnd();
-            auto lineStart = m_scintilla.LineFromPosition(selStart);
-            auto lineEnd   = m_scintilla.LineFromPosition(selEnd);
-            if (m_scintilla.PositionFromLine(lineEnd) == selEnd)
-            {
-                --lineEnd;
-                selEnd = m_scintilla.LineEndPosition(lineEnd);
-            }
-            lineStartStart = m_scintilla.PositionFromLine(lineStart);
-            lineEndEnd     = m_scintilla.LineEndPosition(lineEnd);
-            if ((lineStartStart != selStart) || (lineEndEnd != selEnd) || (wParam == '(') || (wParam == '['))
-            {
-                // insert the brace before the selection and the closing brace after the selection
-                m_scintilla.SetSel(static_cast<uptr_t>(-1), selStart);
-                m_scintilla.BeginUndoAction();
-                m_scintilla.InsertText(selStart, braceBuf);
-                m_scintilla.InsertText(selEnd + 1, braceCloseBuf);
-                m_scintilla.SetSel(selStart + 1, selStart + 1);
-                m_scintilla.EndUndoAction();
-                return true;
-            }
-            else
-            {
-                // get info
-                auto tabIndent         = m_scintilla.TabWidth();
-                auto indentAmount      = m_scintilla.LineIndentation(lineStart > 0 ? lineStart - 1 : lineStart);
-                auto indentAmountFirst = m_scintilla.LineIndentation(lineStart);
-                if (indentAmount == 0)
-                    indentAmount = indentAmountFirst;
-                m_scintilla.BeginUndoAction();
-
-                // insert a new line at the end of the selected lines
-                m_scintilla.SetSel(lineEndEnd, lineEndEnd);
-                m_scintilla.NewLine();
-                // now insert the end-brace and indent it
-                m_scintilla.InsertText(static_cast<uptr_t>(-1), braceCloseBuf);
-                m_scintilla.SetLineIndentation(lineEnd + 1, indentAmount);
-
-                m_scintilla.SetSel(lineStartStart, lineStartStart);
-                // now insert the start-brace and a NewLine after it
-                m_scintilla.InsertText(static_cast<uptr_t>(-1), braceBuf);
-                m_scintilla.SetSel(lineStartStart + 1, lineStartStart + 1);
-                m_scintilla.NewLine();
-                // now indent the line with the start brace
-                m_scintilla.SetLineIndentation(lineStart, indentAmount);
-
-                // increase the indentation of all selected lines
-                if (indentAmount == indentAmountFirst)
-                {
-                    for (sptr_t line = lineStart + 1; line <= lineEnd + 1; ++line)
-                    {
-                        m_scintilla.SetLineIndentation(line, m_scintilla.LineIndentation(line) + tabIndent);
-                    }
-                }
-                m_scintilla.EndUndoAction();
-                return true;
-            }
-        }
-        else
-        {
-            if (wParam == '{')
-            {
-                // Auto-add the closing brace, then the closing brace
-                m_scintilla.BeginUndoAction();
-                // insert the opening brace first
-                m_scintilla.AddText(1, braceBuf);
-                // insert the closing brace
-                m_scintilla.AddText(1, braceCloseBuf);
-                // go back one char
-                m_scintilla.CharLeft();
-                m_scintilla.EndUndoAction();
-                return true;
-            }
-        }
-    }
-    return false;
+    if (wParam != '(' && wParam != '[' && wParam != '{')
+        return false;
+    return CIniSettings::Instance().GetInt64(L"View", L"autobrace", 1) != 0 &&
+           InsertAutoBrace(m_scintilla, static_cast<char>(wParam));
 }
 
 void CScintillaWnd::ReflectEvents(SCNotification* pScn)

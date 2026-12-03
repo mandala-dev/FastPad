@@ -1,4 +1,5 @@
 #include "Application.h"
+#include "../AutoBraces.h"
 #include "RevealPosition.h"
 #include "Appearance.h"
 #include "Theme.h"
@@ -158,6 +159,7 @@ void syncViewActions(EditorTab& tab)
     auto* blockComment = g_action_map_lookup_action(G_ACTION_MAP(tab.frame), "block-comment");
     g_simple_action_set_enabled(G_SIMPLE_ACTION(blockComment), !locked && *tab.comment.begin && *tab.comment.end);
     set("theme", editorUsesDarkTheme());
+    set("auto-braces", Preferences::get().flag("auto-braces", true));
     set("automatic-completion", Preferences::get().flag("automatic-completion", true));
     set("system-theme", Preferences::get().flag("system-theme", false));
     set("indentation-guides", tab.editor.IndentationGuides() != Scintilla::IndentView::None);
@@ -1621,6 +1623,8 @@ void editAction(GSimpleAction* action, GVariant*, gpointer data)
     }
     else if (name == "document-format")
         documentFormat(tab);
+    else if (name == "auto-braces")
+        prefs.setFlag("auto-braces", !prefs.flag("auto-braces", true));
     else if (name == "automatic-completion")
     {
         bool enabled = !prefs.flag("automatic-completion", true);
@@ -1787,7 +1791,7 @@ GtkWidget* createWindow(GtkApplication* app)
         {"fold-level-9", editAction},
         {"bookmark", editAction}, {"clear-bookmarks", editAction}, {"previous-bookmark", editAction}, {"next-bookmark", editAction},
         {"toggle-overtype", editAction}, {"select-zoom", selectZoom, "i"}, {"zoom-in", editAction}, {"zoom-out", editAction}, {"zoom-reset", editAction},
-        {"follow-file", editAction, nullptr, "false"}, {"read-only", editAction, nullptr, "false"}, {"syntax-language", editAction}, {"functions", editAction}, {"document-format", editAction}, {"automatic-completion", editAction, nullptr, "true"}, {"completion", editAction}, {"snippet", editAction}, {"multi-edit", editAction}, {"font", editAction}, {"right-margin", editAction}, {"indentation-guides", editAction, nullptr, "true"}, {"line-numbers", editAction, nullptr, "true"}, {"theme", editAction, nullptr, "true"}, {"system-theme", editAction, nullptr, "false"}, {"wrap-indent", editAction, nullptr, "false"}, {"wrap", editAction, nullptr, "false"}, {"whitespace", editAction, nullptr, "false"}, {"eol", editAction, nullptr, "false"}, {"brace", editAction}, {"select-braces", editAction},
+        {"follow-file", editAction, nullptr, "false"}, {"read-only", editAction, nullptr, "false"}, {"syntax-language", editAction}, {"functions", editAction}, {"document-format", editAction}, {"auto-braces", editAction, nullptr, "true"}, {"automatic-completion", editAction, nullptr, "true"}, {"completion", editAction}, {"snippet", editAction}, {"multi-edit", editAction}, {"font", editAction}, {"right-margin", editAction}, {"indentation-guides", editAction, nullptr, "true"}, {"line-numbers", editAction, nullptr, "true"}, {"theme", editAction, nullptr, "true"}, {"system-theme", editAction, nullptr, "false"}, {"wrap-indent", editAction, nullptr, "false"}, {"wrap", editAction, nullptr, "false"}, {"whitespace", editAction, nullptr, "false"}, {"eol", editAction, nullptr, "false"}, {"brace", editAction}, {"select-braces", editAction},
         {"peek", lookupSymbol}, {"back", historyJump}, {"forward", historyJump}, {"dependencies", dependencies}, {"review", codeReview}, {"corresponding", lookupSymbol}, {"definition", lookupSymbol}, {"references", lookupSymbol}, {"find-folder", searchFolder}, {"reveal-file", workspaceAction}, {"workspace", workspaceAction}, {"open-folder", workspaceAction}, {"select-tab", tabCommand, "i"}, {"tab-list", tabCommand}, {"close-all", tabCommand}, {"close-others", tabCommand}, {"close", tabCommand}, {"next-tab", tabCommand}, {"previous-tab", tabCommand},
                                     {"show-git-changes", editAction, nullptr, "true"}, {"next-change", navigateChange}, {"previous-change", navigateChange}, {"new", newDocument}, {"new-copy", newDocument}, {"goto", goToLine}, {"open", chooseFile}, {"save", save}, {"save-as", save}, {"undo", history}, {"redo", history},
                                     {"replace", findAction}, {"replace-one", findAction}, {"replace-all", findAction}, {"find", findAction}, {"find-selected-next", findAction}, {"find-selected-previous", findAction}, {"find-next", findAction}, {"find-previous", findAction}};
@@ -1992,6 +1996,10 @@ void openDocument(GtkApplication* app, GFile* file, const Draft* draft)
                 return TRUE;
             }
         }
+        if (!(key->state & (GDK_CONTROL_MASK | GDK_MOD1_MASK | GDK_SUPER_MASK)) &&
+            (key->keyval == '(' || key->keyval == '[' || key->keyval == '{') &&
+            Preferences::get().flag("auto-braces", true) && InsertAutoBrace(tab.editor, static_cast<char>(key->keyval)))
+            return TRUE;
         return tab.completion->key(key->keyval, static_cast<GdkModifierType>(key->state));
     }), window);
     window->editor.SetCodePage(SC_CP_UTF8);

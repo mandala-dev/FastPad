@@ -233,6 +233,25 @@ void run(const fs::path& home)
         g_signal_emit_by_name(frame, signal, &key, &handled);
         check(handled, "Tab switcher did not handle its keyboard event");
     };
+    auto* sourceEditor = childOfType(gtk_notebook_get_nth_page(book, gtk_notebook_get_current_page(book)), SCINTILLA_TYPE_OBJECT);
+    auto typeBrace = [&](guint symbol) {
+        GdkEventKey event{};
+        event.type = GDK_KEY_PRESS;
+        event.window = gtk_widget_get_window(sourceEditor);
+        event.keyval = symbol;
+        gboolean handled = FALSE;
+        g_signal_emit_by_name(sourceEditor, "key-press-event", &event, &handled);
+        check(handled, "The editor did not consume the automatic brace");
+    };
+    sci.SetSel(4, 10);
+    typeBrace(GDK_KEY_parenleft);
+    check(sci.StringOfRange({4, 12}) == "(answer)" && sci.CurrentPos() == 5,
+          "Parentheses did not wrap the selected identifier");
+    sci.Undo();
+    sci.SetEmptySelection(0);
+    typeBrace(GDK_KEY_braceleft);
+    check(sci.StringOfRange({0, 2}) == "{}" && sci.CurrentPos() == 1, "Curly braces did not leave the caret between the pair");
+    sci.Undo();
     auto previousWrap = sci.WrapMode();
     switchKey("key-press-event", GDK_KEY_e, GDK_CONTROL_MASK);
     switchKey("key-press-event", GDK_KEY_w, GDK_CONTROL_MASK);

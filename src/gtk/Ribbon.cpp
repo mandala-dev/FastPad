@@ -101,6 +101,7 @@ constexpr Command commands[] = {
     {"fold-expand", "Expand All", "", "Other", "View"},
     {"reload-as", "Reload with Encoding", "", "Other", "Encoding", "RefreshL.png"},
     {"document-format", "Document Format", "", "Other", "Encoding", "CodeStyleL.png"},
+    {"auto-braces", "Automatic Braces", "", "Other", "Misc", "AutoBraces.png"},
     {"theme", "Toggle Dark Mode", "<Primary><Alt>d", "Other", "Misc", "DarkThemeL.png"},
     {"syntax-language", "Syntax Language", "", "Other", "Misc", "LangL.png"},
     {"system-theme", "Use System Theme", "", "Other", "Misc"},
@@ -203,7 +204,7 @@ void installRibbonStyle()
 GtkWidget* ribbonButton(const Command& command, bool primary)
 {
     std::string_view name = command.action;
-    bool toggle = name == "show-git-changes" || name == "automatic-completion" || name == "restore-on-start" ||
+    bool toggle = name == "auto-braces" || name == "show-git-changes" || name == "automatic-completion" || name == "restore-on-start" ||
                   name == "theme" || name == "system-theme" || name == "line-numbers" || name == "indentation-guides" ||
                   name == "wrap-indent" || name == "wrap" || name == "whitespace" || name == "eol";
     const char* label = command.shortTitle ? command.shortTitle : command.title;
