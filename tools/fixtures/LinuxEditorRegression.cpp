@@ -1253,6 +1253,55 @@ void run(const fs::path& home)
     check(westernBytes == "price \x80!", "Windows-1252 save did not preserve source encoding");
     action("close");
 
+    auto cyrillic = root / "cyrillic.dat";
+    std::string russian = "Проверка кодировки текста. Эта строка написана на русском языке.\n";
+    auto encoded = russian;
+    check(encodeFile(encoded, static_cast<Encoding>(1251), nullptr), "Could not prepare Windows-1251 fixture");
+    std::ofstream(cyrillic, std::ios::binary).write(encoded.data(), encoded.size());
+    open(app, cyrillic);
+    auto ru = editor(book);
+    check(ru.StringOfRange({0, ru.Length()}) == russian, "Automatic detection missed Windows-1251");
+    ru.AppendText(1, "!");
+    action("save");
+    std::ifstream ruFile(cyrillic, std::ios::binary);
+    check(std::string(std::istreambuf_iterator<char>(ruFile), {}) == encoded + "!", "Saving lost the detected Windows-1251 code page");
+    action("close");
+
+    auto japanese = root / "japanese.dat";
+    std::ofstream(japanese, std::ios::binary) << "\x93\xfa\x96\x7b";
+    open(app, japanese);
+    g_idle_add(+[](gpointer) -> gboolean {
+        auto* windows = gtk_window_list_toplevels();
+        for (auto* item = windows; item; item = item->next)
+        {
+            if (!GTK_IS_DIALOG(item->data) || !gtk_widget_get_visible(GTK_WIDGET(item->data))) continue;
+            auto* choices = GTK_COMBO_BOX(childOfType(GTK_WIDGET(item->data), GTK_TYPE_COMBO_BOX));
+            auto* model = gtk_combo_box_get_model(choices);
+            GtkTreeIter row;
+            if (gtk_tree_model_get_iter_first(model, &row))
+                do
+                {
+                    char* name = nullptr;
+                    gtk_tree_model_get(model, &row, 0, &name, -1);
+                    bool found = g_strcmp0(name, "CP932") == 0;
+                    g_free(name);
+                    if (found) { gtk_combo_box_set_active_iter(choices, &row); break; }
+                } while (gtk_tree_model_iter_next(model, &row));
+            gtk_dialog_response(GTK_DIALOG(item->data), GTK_RESPONSE_ACCEPT);
+        }
+        g_list_free(windows);
+        return G_SOURCE_REMOVE;
+    }, nullptr);
+    action("reload-as");
+    auto jp = editor(book);
+    check(jp.StringOfRange({0, jp.Length()}) == "日本", "Reload with CP932 failed to decode multibyte Japanese");
+    jp.AppendText(3, "語");
+    action("save");
+    std::ifstream jpFile(japanese, std::ios::binary);
+    check(std::string(std::istreambuf_iterator<char>(jpFile), {}) == "\x93\xfa\x96\x7b\x8c\xea",
+          "Saving a Japanese document changed its code page");
+    action("close");
+
     auto legacy = root / "notes.txt";
     std::ofstream(root / ".editorconfig", std::ios::app)
         << "[*.txt]\ncharset = latin1\ntrim_trailing_whitespace = true\ninsert_final_newline = true\n";

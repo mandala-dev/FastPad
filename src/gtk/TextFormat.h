@@ -8,7 +8,11 @@
 
 namespace Scintilla { class ScintillaCall; enum class EndOfLine; }
 
-enum class Encoding { Utf8, Utf8Bom, Utf16LE, Utf16BE, Utf32LE, Utf32BE, Latin1, Utf16LEPlain, Utf16BEPlain, Windows1252 };
+namespace RevPad
+{
+enum class Encoding { Utf8, Utf8Bom, Utf16LE, Utf16BE, Utf32LE, Utf32BE, Latin1, Utf16LEPlain, Utf16BEPlain, Windows1252, Utf32LEPlain, Utf32BEPlain };
+}
+using RevPad::Encoding;
 
 struct FileRules
 {
@@ -28,6 +32,8 @@ struct SaveEdits
 FileRules fileRules(GFile* file);
 void applyIndentSettings(Scintilla::ScintillaCall& editor, const FileRules& rules);
 SaveEdits prepareSave(std::string& text, const FileRules& rules, Scintilla::EndOfLine eol);
+const std::vector<Encoding>& availableEncodings(bool reload = false);
+bool knownEncoding(Encoding encoding);
 const char* encodingName(Encoding encoding);
 bool decodeFile(std::string& bytes, Encoding& encoding, GError** error, std::optional<Encoding> hint = {});
 bool encodeFile(std::string& text, Encoding encoding, GError** error);

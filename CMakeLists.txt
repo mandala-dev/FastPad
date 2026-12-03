@@ -11,6 +11,16 @@ pkg_check_modules(GTK3 REQUIRED IMPORTED_TARGET gtk+-3.0 gmodule-no-export-2.0)
 pkg_check_modules(JSONC REQUIRED IMPORTED_TARGET json-c)
 pkg_check_modules(TINYXML REQUIRED IMPORTED_TARGET tinyxml2)
 
+set(ced ext/compact_enc_det)
+add_library(revpad_encoding_detection STATIC
+    src/gtk/EncodingDetection.cpp
+    ${ced}/compact_enc_det/compact_enc_det.cc
+    ${ced}/compact_enc_det/compact_enc_det_hint_code.cc
+    ${ced}/util/encodings/encodings.cc
+    ${ced}/util/languages/languages.cc)
+target_include_directories(revpad_encoding_detection PRIVATE ${ced})
+target_compile_features(revpad_encoding_detection PRIVATE cxx_std_17)
+
 set(sci ext/scintilla)
 file(GLOB sci_core CONFIGURE_DEPENDS ${sci}/src/*.cxx)
 add_library(scintilla_gtk STATIC
@@ -140,12 +150,13 @@ add_library(revpad_app STATIC
 target_compile_definitions(revpad_app PRIVATE REVPAD_VERSION="${revpad_version}")
 target_compile_features(revpad_app PUBLIC cxx_std_20)
 target_include_directories(revpad_app PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
-target_link_libraries(revpad_app PUBLIC scintilla_gtk PRIVATE lexilla editorconfig PkgConfig::JSONC PkgConfig::TINYXML)
+target_link_libraries(revpad_app PUBLIC scintilla_gtk PRIVATE lexilla revpad_encoding_detection editorconfig PkgConfig::JSONC PkgConfig::TINYXML)
 
 add_executable(revpad src/gtk/Main.cpp)
 target_link_libraries(revpad PRIVATE revpad_app)
 
 include(GNUInstallDirs)
+install(FILES ${ced}/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/revpad RENAME compact-encoding-detector-LICENSE)
 install(TARGETS revpad RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES packaging/linux/org.revpad.Editor.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 foreach(size 16 32 48 64 128 256)

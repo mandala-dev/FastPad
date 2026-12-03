@@ -1144,9 +1144,8 @@ void reload(GSimpleAction* action, GVariant*, gpointer data)
         auto* dialog = gtk_dialog_new_with_buttons("Reload with Encoding", GTK_WINDOW(tab.frame), GTK_DIALOG_MODAL,
             "_Cancel", GTK_RESPONSE_CANCEL, "_Reload", GTK_RESPONSE_ACCEPT, nullptr);
         auto* choices = gtk_combo_box_text_new();
-        gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(choices), "Automatic (BOM or EditorConfig)");
-        constexpr Encoding encodings[] = {Encoding::Utf8, Encoding::Latin1, Encoding::Windows1252,
-                                           Encoding::Utf16LEPlain, Encoding::Utf16BEPlain};
+        gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(choices), "Automatic (detect encoding)");
+        const auto& encodings = availableEncodings(true);
         int selected = 0;
         for (size_t i = 0; i < std::size(encodings); ++i)
         {
@@ -1670,14 +1669,12 @@ gboolean closeWindow(GtkWidget* frame, GdkEvent*, gpointer)
     return FALSE;
 }
 
-constexpr Encoding encodingChoices[] = {Encoding::Utf8, Encoding::Utf8Bom, Encoding::Utf16LE, Encoding::Utf16BE,
-        Encoding::Utf32LE, Encoding::Utf32BE, Encoding::Latin1, Encoding::Windows1252, Encoding::Utf16LEPlain, Encoding::Utf16BEPlain};
 constexpr Scintilla::EndOfLine eolChoices[] = {Scintilla::EndOfLine::Lf, Scintilla::EndOfLine::CrLf, Scintilla::EndOfLine::Cr};
 
 Encoding defaultEncoding()
 {
     auto stored = Preferences::get().number("new-encoding", static_cast<int>(Encoding::Utf8));
-    for (auto encoding : encodingChoices)
+    for (auto encoding : availableEncodings())
         if (static_cast<int>(encoding) == stored)
             return encoding;
     return Encoding::Utf8;
@@ -1711,6 +1708,7 @@ void documentFormat(EditorTab& tab, bool defaults)
         return GTK_COMBO_BOX_TEXT(combo);
     };
 
+    const auto& encodingChoices = availableEncodings();
     auto* encodings = addChoice("_Encoding", 0);
     bool allowAutomatic = !defaults && !tab.file;
     auto encoding = defaults ? defaultEncoding() : tab.encoding;

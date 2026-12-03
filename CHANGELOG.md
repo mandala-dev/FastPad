@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Linux can reopen, edit, and save files in additional Windows code pages, including Cyrillic Windows-1251, Japanese CP932, and Chinese GB18030. Linux now uses the same Compact Encoding Detection library as Windows for ambiguous input. The encoding menus show locally available converters and include UTF-32 without a byte-order mark.
+
 - On Linux, `revpad --line 42 file.cpp` opens the file at line 42, including in an already running editor. The launcher also accepts the Windows spellings `/path:FILE` and `/line:NUMBER`.
 
 - Main → Code → Syntax Language remembers a choice for the current file, or for its extension when that extension has no built-in language. Automatic clears the override.

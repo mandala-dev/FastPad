@@ -73,7 +73,7 @@ std::vector<Draft> readDrafts()
             g_variant_get(record, "(&s&s&six@ay)", &uri, &etag, &name, &encoding, &caret, &bytes);
             gsize length = 0;
             auto* text = static_cast<const char*>(g_variant_get_fixed_array(bytes, &length, 1));
-            if (encoding >= 0 && encoding <= static_cast<int>(Encoding::Windows1252))
+            if (knownEncoding(static_cast<Encoding>(encoding)))
                 drafts.push_back({path, uri, etag, name, std::string(text ? text : "", length),
                     static_cast<Encoding>(encoding), caret});
             g_variant_unref(bytes);

@@ -1,4 +1,5 @@
 #include "TextFormat.h"
+#include "EncodingDetection.h"
 #include "../EditorHistory.h"
 #include <editorconfig/editorconfig.h>
 #include <charconv>
@@ -6,18 +7,93 @@
 namespace
 {
 struct Format { Encoding encoding; std::string_view bom; const char* charset; };
-// Test UTF-32 before UTF-16 because the LE signatures share a prefix.
 constexpr Format formats[] = {
-    {Encoding::Utf32LE, {"\xFF\xFE\0\0", 4}, "UTF-32LE"},
-    {Encoding::Utf32BE, {"\0\0\xFE\xFF", 4}, "UTF-32BE"},
+    {Encoding::Utf8, "", "UTF-8"},
+    {Encoding::Utf8Bom, "\xEF\xBB\xBF", "UTF-8"},
     {Encoding::Utf16LE, "\xFF\xFE", "UTF-16LE"},
     {Encoding::Utf16BE, "\xFE\xFF", "UTF-16BE"},
-    {Encoding::Utf8Bom, "\xEF\xBB\xBF", "UTF-8"},
-    {Encoding::Utf8, "", "UTF-8"},
-    {Encoding::Windows1252, "", "WINDOWS-1252"},
+    {Encoding::Utf32LE, {"\xFF\xFE\0\0", 4}, "UTF-32LE"},
+    {Encoding::Utf32BE, {"\0\0\xFE\xFF", 4}, "UTF-32BE"},
     {Encoding::Latin1, "", "ISO-8859-1"},
+    {Encoding::Windows1252, "", "WINDOWS-1252"},
     {Encoding::Utf16LEPlain, "", "UTF-16LE"},
     {Encoding::Utf16BEPlain, "", "UTF-16BE"},
+    {Encoding::Utf32LEPlain, "", "UTF-32LE"},
+    {Encoding::Utf32BEPlain, "", "UTF-32BE"},
+    // Additional encodings use their Windows code page as the persisted identifier.
+    {static_cast<Encoding>(37), "", "IBM037"},
+    {static_cast<Encoding>(437), "", "CP437"},
+    {static_cast<Encoding>(500), "", "CP500"},
+    {static_cast<Encoding>(708), "", "ASMO-708"},
+    {static_cast<Encoding>(720), "", "CP720"},
+    {static_cast<Encoding>(737), "", "CP737"},
+    {static_cast<Encoding>(775), "", "CP775"},
+    {static_cast<Encoding>(850), "", "CP850"},
+    {static_cast<Encoding>(852), "", "CP852"},
+    {static_cast<Encoding>(855), "", "CP855"},
+    {static_cast<Encoding>(857), "", "CP857"},
+    {static_cast<Encoding>(858), "", "CP858"},
+    {static_cast<Encoding>(860), "", "CP860"},
+    {static_cast<Encoding>(861), "", "CP861"},
+    {static_cast<Encoding>(862), "", "CP862"},
+    {static_cast<Encoding>(863), "", "CP863"},
+    {static_cast<Encoding>(864), "", "CP864"},
+    {static_cast<Encoding>(865), "", "CP865"},
+    {static_cast<Encoding>(866), "", "CP866"},
+    {static_cast<Encoding>(869), "", "CP869"},
+    {static_cast<Encoding>(870), "", "CP870"},
+    {static_cast<Encoding>(874), "", "CP874"},
+    {static_cast<Encoding>(875), "", "CP875"},
+    {static_cast<Encoding>(932), "", "CP932"},
+    {static_cast<Encoding>(936), "", "CP936"},
+    {static_cast<Encoding>(949), "", "CP949"},
+    {static_cast<Encoding>(950), "", "CP950"},
+    {static_cast<Encoding>(1026), "", "CP1026"},
+    {static_cast<Encoding>(1047), "", "CP1047"},
+    {static_cast<Encoding>(1140), "", "CP1140"},
+    {static_cast<Encoding>(1141), "", "CP1141"},
+    {static_cast<Encoding>(1142), "", "CP1142"},
+    {static_cast<Encoding>(1143), "", "CP1143"},
+    {static_cast<Encoding>(1144), "", "CP1144"},
+    {static_cast<Encoding>(1145), "", "CP1145"},
+    {static_cast<Encoding>(1146), "", "CP1146"},
+    {static_cast<Encoding>(1147), "", "CP1147"},
+    {static_cast<Encoding>(1148), "", "CP1148"},
+    {static_cast<Encoding>(1149), "", "CP1149"},
+    {static_cast<Encoding>(1250), "", "WINDOWS-1250"},
+    {static_cast<Encoding>(1251), "", "WINDOWS-1251"},
+    {static_cast<Encoding>(1253), "", "WINDOWS-1253"},
+    {static_cast<Encoding>(1254), "", "WINDOWS-1254"},
+    {static_cast<Encoding>(1255), "", "WINDOWS-1255"},
+    {static_cast<Encoding>(1256), "", "WINDOWS-1256"},
+    {static_cast<Encoding>(1257), "", "WINDOWS-1257"},
+    {static_cast<Encoding>(1258), "", "WINDOWS-1258"},
+    {static_cast<Encoding>(1361), "", "CP1361"},
+    {static_cast<Encoding>(10000), "", "MACINTOSH"},
+    {static_cast<Encoding>(10007), "", "MAC-CYRILLIC"},
+    {static_cast<Encoding>(20127), "", "US-ASCII"},
+    {static_cast<Encoding>(20866), "", "KOI8-R"},
+    {static_cast<Encoding>(20932), "", "EUC-JP"},
+    {static_cast<Encoding>(21866), "", "KOI8-U"},
+    {static_cast<Encoding>(28592), "", "ISO-8859-2"},
+    {static_cast<Encoding>(28593), "", "ISO-8859-3"},
+    {static_cast<Encoding>(28594), "", "ISO-8859-4"},
+    {static_cast<Encoding>(28595), "", "ISO-8859-5"},
+    {static_cast<Encoding>(28596), "", "ISO-8859-6"},
+    {static_cast<Encoding>(28597), "", "ISO-8859-7"},
+    {static_cast<Encoding>(28598), "", "ISO-8859-8"},
+    {static_cast<Encoding>(28599), "", "ISO-8859-9"},
+    {static_cast<Encoding>(28603), "", "ISO-8859-13"},
+    {static_cast<Encoding>(28605), "", "ISO-8859-15"},
+    {static_cast<Encoding>(50220), "", "ISO-2022-JP"},
+    {static_cast<Encoding>(50225), "", "ISO-2022-KR"},
+    {static_cast<Encoding>(51936), "", "EUC-CN"},
+    {static_cast<Encoding>(51949), "", "EUC-KR"},
+    {static_cast<Encoding>(51950), "", "EUC-TW"},
+    {static_cast<Encoding>(52936), "", "HZ"},
+    {static_cast<Encoding>(54936), "", "GB18030"},
+    {static_cast<Encoding>(65000), "", "UTF-7"},
+
 };
 
 bool convert(std::string& bytes, size_t skip, const char* from, const char* to, GError** error)
@@ -38,8 +114,38 @@ bool convert(std::string& bytes, size_t skip, const char* from, const char* to, 
 }
 }
 
+const std::vector<Encoding>& availableEncodings(bool reload)
+{
+    struct Choices { std::vector<Encoding> all, readers; };
+    static const auto choices = [] {
+        Choices result;
+        for (auto format : formats)
+        {
+            auto reader = g_iconv_open("UTF-8", format.charset);
+            if (reader == reinterpret_cast<GIConv>(-1)) continue;
+            g_iconv_close(reader);
+            auto writer = g_iconv_open(format.charset, "UTF-8");
+            if (writer == reinterpret_cast<GIConv>(-1)) continue;
+            g_iconv_close(writer);
+            result.all.push_back(format.encoding);
+            if (format.bom.empty()) result.readers.push_back(format.encoding);
+        }
+        return result;
+    }();
+    return reload ? choices.readers : choices.all;
+}
+
+bool knownEncoding(Encoding encoding)
+{
+    for (auto format : formats)
+        if (format.encoding == encoding) return true;
+    return false;
+}
+
 const char* encodingName(Encoding encoding)
 {
+    if (encoding == Encoding::Utf32LEPlain) return "UTF-32LE (no BOM)";
+    if (encoding == Encoding::Utf32BEPlain) return "UTF-32BE (no BOM)";
     if (encoding == Encoding::Utf16LEPlain) return "UTF-16LE (no BOM)";
     if (encoding == Encoding::Utf16BEPlain) return "UTF-16BE (no BOM)";
     if (encoding == Encoding::Utf8Bom)
@@ -52,17 +158,21 @@ const char* encodingName(Encoding encoding)
 
 bool decodeFile(std::string& bytes, Encoding& encoding, GError** error, std::optional<Encoding> hint)
 {
-    for (auto format : formats)
+    // The UTF-16LE signature is also the first half of the UTF-32LE signature.
+    const Format* signature = nullptr;
+    for (const auto& format : formats)
+        if (!format.bom.empty() && bytes.starts_with(format.bom) &&
+            (!signature || format.bom.size() > signature->bom.size()))
+            signature = &format;
+    if (signature)
     {
-        if (format.bom.empty() || !bytes.starts_with(format.bom))
-            continue;
-        encoding = format.encoding;
-        if (encoding == Encoding::Utf8 || encoding == Encoding::Utf8Bom)
+        encoding = signature->encoding;
+        if (encoding == Encoding::Utf8Bom)
         {
-            bytes.erase(0, format.bom.size());
+            bytes.erase(0, signature->bom.size());
             return true;
         }
-        return convert(bytes, format.bom.size(), format.charset, "UTF-8", error);
+        return convert(bytes, signature->bom.size(), signature->charset, "UTF-8", error);
     }
     encoding = Encoding::Utf8;
     for (auto format : formats)
@@ -71,6 +181,22 @@ bool decodeFile(std::string& bytes, Encoding& encoding, GError** error, std::opt
             encoding = format.encoding;
             return convert(bytes, 0, format.charset, "UTF-8", error);
         }
+    if (!hint && !g_utf8_validate(bytes.data(), bytes.size(), nullptr))
+    {
+        std::string_view charset = detectCharset(bytes);
+        if (charset == "Shift_JIS") charset = "CP932";
+        else if (charset == "Big5" || charset == "BIG5-CP950") charset = "CP950";
+        else if (charset == "GB2312" || charset == "GBK") charset = "CP936";
+        else if (charset == "IBM866") charset = "CP866";
+        else if (charset == "windows-874") charset = "CP874";
+        for (auto format : formats)
+        {
+            if (!format.bom.empty() || g_ascii_strcasecmp(format.charset, charset.data()) != 0) continue;
+            if (convert(bytes, 0, format.charset, "UTF-8", nullptr))
+                encoding = format.encoding;
+            break;
+        }
+    }
     return true;
 }
 
@@ -86,6 +212,7 @@ bool encodeFile(std::string& text, Encoding encoding, GError** error)
         text.insert(0, format.bom);
         return true;
     }
+    g_set_error_literal(error, G_CONVERT_ERROR, G_CONVERT_ERROR_NO_CONVERSION, "Unknown document encoding.");
     return false;
 }
 
