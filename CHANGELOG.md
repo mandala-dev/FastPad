@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- In the Linux editor, type an arithmetic expression followed by `=` to insert its result in decimal, hexadecimal, or octal.
+
 - Linux recognizes Unicode line separators in languages whose lexers support them, including C++ and Python. EditorConfig whitespace trimming respects those line boundaries. Control characters use the same hexadecimal display labels as Windows.
 
 - Linux now recognizes custom language names defined in .bplex files and includes the Windows simple lexer (bp_simple). Custom languages can supply their own extensions, keywords, comment and operator rules, and syntax styles.

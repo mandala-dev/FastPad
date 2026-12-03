@@ -46,6 +46,19 @@ void applyEditorTheme(GtkWidget* widget, Scintilla::ScintillaCall& editor)
     editor.SetCaretLineHighlightSubLine(false);
     editor.SetCaretLineFrame(1);
     editor.SetCaretLineLayer(Scintilla::Layer::UnderText);
+    using Scintilla::Element;
+    if (dark)
+    {
+        editor.SetElementColour(Element::List, 0xFFBBBBBB);
+        editor.SetElementColour(Element::ListBack, 0xFF0F0F0F);
+        editor.SetElementColour(Element::ListSelected, 0xFFBBBBBB);
+        editor.SetElementColour(Element::ListSelectedBack, 0xFF505050);
+    }
+    else
+    {
+        for (auto element : {Element::List, Element::ListBack, Element::ListSelected, Element::ListSelectedBack})
+            editor.ResetElementColour(element);
+    }
     editor.SetElementColour(Scintilla::Element::CaretLineBack, dark ? 0x50FFFFFF : 0x50000000);
     editor.SetElementColour(Scintilla::Element::Caret, dark ? 0xFFBFBEBB : 0xFF151515);
     editor.SetElementColour(Scintilla::Element::SelectionBack, dark ? 0xFF826727 : 0xFFFFCE99);

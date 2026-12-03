@@ -1435,6 +1435,7 @@ class ListBoxX : public ListBox {
 #if GTK_CHECK_VERSION(3,0,0)
 	std::unique_ptr<GtkCssProvider, GObjectReleaser> cssProvider;
 #endif
+	ListOptions listOptions;
 	float imageScale;
 public:
 	IListBoxDelegate *delegate;
@@ -1764,6 +1765,20 @@ void ListBoxX::SetFont(const Font *font) {
 				ssFontSetting << "pt; ";
 			}
 			ssFontSetting << "font-weight:"<< pango_font_description_get_weight(pfd) << "; ";
+			auto addColour = [&](const char *property, std::optional<ColourRGBA> colour) {
+				if (colour) {
+					GdkRGBA rgba{colour->GetRedComponent(), colour->GetGreenComponent(),
+						colour->GetBlueComponent(), colour->GetAlphaComponent()};
+					gchar *value = gdk_rgba_to_string(&rgba);
+					ssFontSetting << property << ":" << value << ";";
+					g_free(value);
+				}
+			};
+			addColour("color", listOptions.fore);
+			addColour("background-color", listOptions.back);
+			ssFontSetting << "} treeview:selected, treeview:selected:backdrop {";
+			addColour("color", listOptions.foreSelected);
+			addColour("background-color", listOptions.backSelected);
 			ssFontSetting << "}";
 			gtk_css_provider_load_from_data(GTK_CSS_PROVIDER(cssProvider.get()),
 							ssFontSetting.str().c_str(), -1, nullptr);
@@ -2151,6 +2166,7 @@ void ListBoxX::SetList(const char *listText, char separator, char typesep) {
 }
 
 void ListBoxX::SetOptions(ListOptions options_) {
+	listOptions = options_;
 	imageScale = options_.imageScale;
 }
 

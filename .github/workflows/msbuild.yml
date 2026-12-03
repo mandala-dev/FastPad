@@ -70,7 +70,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Fetch Lexilla
-        run: git submodule update --init ext/lexilla ext/compact_enc_det
+        run: git submodule update --init ext/lexilla ext/compact_enc_det ext/tinyexpr
       - name: Install build and test dependencies
         run: |
           sudo apt-get update

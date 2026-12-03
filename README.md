@@ -41,7 +41,7 @@ Modified documents are snapshotted every five seconds under `$XDG_DATA_HOME/revp
 Install Clang, CMake, Ninja, Python 3, pkg-config, GLib’s `glib-compile-resources` tool, and the development packages for GTK 3, json-c, Hunspell 1.7, and TinyXML-2. Git, ripgrep, clangd, and Cppcheck are used by their respective features at runtime. Build from the repository root:
 
 ```sh
-git submodule update --init ext/lexilla ext/compact_enc_det
+git submodule update --init ext/lexilla ext/compact_enc_det ext/tinyexpr
 CC=clang CXX=clang++ cmake -S . -B build/linux -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build/linux
 ./build/linux/revpad path/to/file

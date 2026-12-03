@@ -3,6 +3,8 @@
 #include "Language.h"
 #include <algorithm>
 #include <set>
+#include <cmath>
+#include "../../ext/tinyexpr/tinyexpr.h"
 
 namespace
 {
@@ -112,8 +114,37 @@ void Completion::suggest(bool manual)
             if (!list.empty()) list += '\n';
             list += word;
         }
+        editor.AutoCSetOrder(Scintilla::Ordering::PerformSort);
         editor.AutoCShow(end - start, list.c_str());
     }
+}
+
+void Completion::suggestCalculation()
+{
+    if (!Preferences::get().flag("automatic-completion", true) || !fields.empty() || !editor.SelectionEmpty())
+        return;
+    auto end = editor.CurrentPos();
+    auto start = editor.PositionFromLine(editor.LineFromPosition(end));
+    if (end - start < 2) return;
+    auto expression = editor.StringOfRange({start, end - 1});
+    int error = 0;
+    double value = te_interp(expression.c_str(), &error);
+    if (error || !std::isfinite(value)) return;
+
+    char decimal[G_ASCII_DTOSTR_BUF_SIZE + 320];
+    g_ascii_formatd(decimal, sizeof(decimal), "%f", value);
+    std::string list(decimal);
+    if (value >= -0x1p63 && value < 0x1p63)
+    {
+        auto integer = static_cast<long long>(value);
+        auto bits = static_cast<unsigned long long>(integer);
+        auto* formats = g_strdup_printf("\n%lld\n0x%llX\n%#llo", integer, bits, bits);
+        list += formats;
+        g_free(formats);
+    }
+    offeredSnippets.clear();
+    editor.AutoCSetOrder(Scintilla::Ordering::Custom);
+    editor.AutoCShow(0, list.c_str());
 }
 
 void Completion::accept(std::string_view item, Scintilla::Position start)

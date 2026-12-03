@@ -649,16 +649,26 @@ void run(const fs::path& home)
     action("right-margin");
     check(sci.EdgeColumn() == 88 && sci.EdgeMode() == Scintilla::EdgeVisualStyle::Line,
           "Right Margin did not apply the requested column");
-    sci.GotoPos(0);
-    sci.AddText(3, "ret");
-    auto typed = [&] {
+    auto typed = [&](char ch = 't') {
         auto* page = gtk_notebook_get_nth_page(book, gtk_notebook_get_current_page(book));
         auto* widget = childOfType(page, SCINTILLA_TYPE_OBJECT);
         SCNotification notice{};
         notice.nmhdr.code = SCN_CHARADDED;
-        notice.ch = 't';
+        notice.ch = ch;
         g_signal_emit_by_name(widget, SCINTILLA_NOTIFY, 0, &notice);
     };
+    sci.GotoPos(0);
+    sci.BeginUndoAction();
+    sci.AddText(6, "2*5+5=");
+    typed('=');
+    check(sci.AutoCActive(), "Typing an arithmetic expression did not offer a result");
+    sci.AutoCSelect("0xF");
+    sci.AutoCComplete();
+    check(sci.StringOfRange({0, 9}) == "2*5+5=0xF", "Hexadecimal result did not preserve the expression");
+    sci.EndUndoAction();
+    sci.Undo();
+    sci.GotoPos(0);
+    sci.AddText(3, "ret");
     typed();
     check(sci.AutoCActive(), "Typing a keyword prefix did not offer completion");
     action("automatic-completion");

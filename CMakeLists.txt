@@ -169,6 +169,7 @@ add_library(revpad_app STATIC
     src/gtk/EditCommands.cpp
     src/gtk/FormattedClipboard.cpp
     src/gtk/ClipboardHistory.cpp
+    ext/tinyexpr/tinyexpr.c
     src/gtk/Completion.cpp
     src/gtk/ScannerLinux.cpp
     src/Review/Scanner.cpp
@@ -185,6 +186,7 @@ add_executable(revpad src/gtk/Main.cpp)
 target_link_libraries(revpad PRIVATE revpad_app)
 
 include(GNUInstallDirs)
+install(FILES ext/tinyexpr/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/revpad RENAME tinyexpr-LICENSE)
 install(FILES ${ced}/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/revpad RENAME compact-encoding-detector-LICENSE)
 install(TARGETS revpad RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES packaging/linux/org.revpad.Editor.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
