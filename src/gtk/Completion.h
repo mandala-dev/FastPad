@@ -14,6 +14,8 @@ public:
     void setLanguage(std::string_view name);
     void suggest(bool manual);
     void suggestCalculation();
+    void suggestClosingTag();
+    bool suggestPath();
     void accept(std::string_view item, Scintilla::Position start);
     void insertSnippet(GtkWindow* parent);
     void modified(Scintilla::Position position, Scintilla::Position length, bool insertion);

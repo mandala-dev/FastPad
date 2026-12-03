@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- In XML and HTML files, typing `</` in the Linux editor offers the enclosing tag name. The editor also completes local filenames in absolute paths and paths starting with `~/`.
+
 - In the Linux editor, type an arithmetic expression followed by `=` to insert its result in decimal, hexadecimal, or octal.
 
 - Linux recognizes Unicode line separators in languages whose lexers support them, including C++ and Python. EditorConfig whitespace trimming respects those line boundaries. Control characters use the same hexadecimal display labels as Windows.

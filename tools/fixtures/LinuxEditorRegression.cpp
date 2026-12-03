@@ -659,6 +659,23 @@ void run(const fs::path& home)
     };
     sci.GotoPos(0);
     sci.BeginUndoAction();
+    sci.GotoPos(sci.Length());
+    sci.AddText(1, "\n");
+    auto pathOffset = sci.CurrentPos();
+    auto pathDir = home / "path completion";
+    fs::create_directories(pathDir);
+    std::ofstream(pathDir / "my document.txt") << "sample";
+    auto pathPrefix = std::string("open \"") + pathDir.string() + "/my d";
+    sci.AddText(pathPrefix.size(), pathPrefix.data());
+    typed('d');
+    check(sci.AutoCActive(), "Typing a quoted file path did not list matching names");
+    sci.AutoCComplete();
+    check(sci.StringOfRange({pathOffset, sci.CurrentPos()}) == pathPrefix + "ocument.txt",
+          "Path completion did not preserve the directory or the spaces in the filename");
+    sci.EndUndoAction();
+    sci.Undo();
+    sci.GotoPos(0);
+    sci.BeginUndoAction();
     sci.AddText(6, "2*5+5=");
     typed('=');
     check(sci.AutoCActive(), "Typing an arithmetic expression did not offer a result");
@@ -1219,6 +1236,18 @@ void run(const fs::path& home)
     std::ofstream(markup) << "  <a/>\r\n\r\n  <b/>\r\n";
     open(app, markup);
     auto xml = editor(book);
+    action("automatic-completion");
+    xml.GotoPos(0);
+    xml.BeginUndoAction();
+    std::string tags = "<ns:parent><child></child><empty attr='>'/><!--<fake>--></";
+    xml.AddText(tags.size(), tags.data());
+    typed('/');
+    check(xml.AutoCActive(), "Typing a closing XML tag did not open completion");
+    xml.AutoCComplete();
+    check(xml.StringOfRange({0, xml.CurrentPos()}) == tags + "ns:parent>", "Wrong enclosing XML tag offered");
+    xml.EndUndoAction();
+    xml.Undo();
+    action("automatic-completion");
     xml.SetSel(2, 6);
     action("comment");
     check(xml.StringOfRange({0, xml.LineEndPosition(0)}) == "  <!--<a/>-->" &&

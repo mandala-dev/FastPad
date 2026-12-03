@@ -450,8 +450,11 @@ void notify(ScintillaObject*, gint, SCNotification* event, gpointer data)
     if (event->nmhdr.code == SCN_CHARADDED)
     {
         indentNewLine(window.editor, event->ch);
+        if (event->ch >= ' ' && window.completion->suggestPath()) return;
         if (event->ch == '=')
             window.completion->suggestCalculation();
+        else if (event->ch == '/')
+            window.completion->suggestClosingTag();
         else if (event->ch >= 128 || (event->ch > 0 && g_ascii_isalnum(event->ch)))
             window.completion->suggest(false);
     }

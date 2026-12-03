@@ -1,6 +1,8 @@
 #include "Completion.h"
 #include "Preferences.h"
 #include "Language.h"
+#include "SciLexer.h"
+#include "ScintillaStructures.h"
 #include <algorithm>
 #include <set>
 #include <cmath>
@@ -117,6 +119,115 @@ void Completion::suggest(bool manual)
         editor.AutoCSetOrder(Scintilla::Ordering::PerformSort);
         editor.AutoCShow(end - start, list.c_str());
     }
+}
+
+void Completion::suggestClosingTag()
+{
+    auto end = editor.CurrentPos();
+    auto lexer = editor.Lexer();
+    if ((lexer != SCLEX_HTML && lexer != SCLEX_XML) || end < 2 ||
+        editor.CharAt(end - 2) != '<' || !editor.SelectionEmpty() || !fields.empty() ||
+        !Preferences::get().flag("automatic-completion", true))
+        return;
+
+    if (editor.EndStyled() < end)
+        editor.Colourise(editor.EndStyled(), end);
+    auto currentStyle = editor.StyleAt(end - 2);
+    if (currentStyle == SCE_H_COMMENT || currentStyle == SCE_H_CDATA ||
+        currentStyle == SCE_H_SINGLESTRING || currentStyle == SCE_H_DOUBLESTRING) return;
+    Scintilla::TextToFindFull search{{end - 2, 0}, "<", {}};
+    int closed = 0;
+    while (editor.FindTextFull(Scintilla::FindOption::MatchCase, &search) >= 0)
+    {
+        auto pos = search.chrgText.cpMin;
+        search.chrg.cpMin = pos;
+        auto style = editor.PrimaryStyleFromStyle(editor.StyleAt(pos));
+        if (style != SCE_H_TAG && style != SCE_H_TAGUNKNOWN) continue;
+        auto first = pos + 1;
+        bool closing = editor.CharAt(first) == '/';
+        if (closing) ++first;
+        auto last = first;
+        while (last < end && editor.StyleAt(last) == editor.StyleAt(first))
+        {
+            auto ch = editor.CharAt(last);
+            if (g_ascii_isspace(ch) || ch == '/' || ch == '>' || ch == '<') break;
+            ++last;
+        }
+        if (last == first) continue;
+        auto name = editor.StringOfRange({first, last});
+        if (lexer == SCLEX_HTML)
+        {
+            static constexpr std::string_view voidTags[] = {"area", "base", "br", "col", "embed", "hr", "img",
+                "input", "link", "meta", "param", "source", "track", "wbr"};
+            if (std::any_of(std::begin(voidTags), std::end(voidTags), [&](auto tag) {
+                    return g_ascii_strcasecmp(name.c_str(), tag.data()) == 0;
+                })) continue;
+        }
+        if (closing) { ++closed; continue; }
+        auto bracket = last;
+        while (bracket < end - 2)
+        {
+            auto bracketStyle = editor.StyleAt(bracket);
+            if (editor.CharAt(bracket) == '>' && bracketStyle != SCE_H_DOUBLESTRING &&
+                bracketStyle != SCE_H_SINGLESTRING) break;
+            ++bracket;
+        }
+        if (bracket == end - 2 || editor.CharAt(bracket - 1) == '/') continue;
+        if (closed) { --closed; continue; }
+        offeredSnippets.clear();
+        editor.AutoCShow(0, (name + ">").c_str());
+        return;
+    }
+}
+
+bool Completion::suggestPath()
+{
+    if (!Preferences::get().flag("automatic-completion", true) || !fields.empty() || !editor.SelectionEmpty())
+        return false;
+    auto end = editor.CurrentPos();
+    if (editor.WordEndPosition(end, true) != end) return false;
+    auto start = editor.PositionFromLine(editor.LineFromPosition(end));
+    auto line = editor.StringOfRange({start, end});
+    size_t pathStart = std::string::npos;
+    char quote = 0;
+    for (size_t i = 0; i < line.size(); ++i)
+    {
+        char c = line[i];
+        if (quote && c == quote) { quote = 0; pathStart = line.npos; continue; }
+        if (!quote && (c == '\'' || c == '"')) { quote = c; pathStart = line.npos; continue; }
+        if (!quote && g_ascii_isspace(c)) { pathStart = line.npos; continue; }
+        if (pathStart != line.npos || (c != '/' && line.compare(i, 2, "~/") != 0)) continue;
+        if (i == 0 || (quote && line[i - 1] == quote) ||
+            (!quote && (g_ascii_isspace(line[i - 1]) || line[i - 1] == '=' || line[i - 1] == '(')))
+            pathStart = i;
+    }
+    if (pathStart == line.npos) return false;
+    auto raw = line.substr(pathStart);
+    auto slash = raw.rfind('/');
+    auto directory = raw.substr(0, slash + 1);
+    auto prefix = raw.substr(slash + 1);
+    if (editor.AutoCActive()) return true;
+    if (directory.starts_with("~/")) directory.replace(0, 1, g_get_home_dir());
+    GDir* dir = g_dir_open(directory.c_str(), 0, nullptr);
+    if (!dir) return false;
+    std::string list;
+    auto deadline = g_get_monotonic_time() + 400 * G_TIME_SPAN_MILLISECOND;
+    while (g_get_monotonic_time() < deadline)
+    {
+        const char* entry = g_dir_read_name(dir);
+        if (!entry) break;
+        std::string_view name(entry);
+        if (!name.starts_with(prefix) || name.find_first_of("\n\r\x1f") != name.npos ||
+            !g_utf8_validate(entry, -1, nullptr)) continue;
+        if (!list.empty()) list += '\n';
+        list += name;
+    }
+    g_dir_close(dir);
+    if (list.empty()) return false;
+    offeredSnippets.clear();
+    editor.AutoCSetOrder(Scintilla::Ordering::PerformSort);
+    editor.AutoCShow(prefix.size(), list.c_str());
+    return true;
 }
 
 void Completion::suggestCalculation()
