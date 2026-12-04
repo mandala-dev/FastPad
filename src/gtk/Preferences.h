@@ -1,6 +1,7 @@
 #pragma once
 
 #include <gtk/gtk.h>
+#include "../RecentItems.h"
 #include <array>
 #include <optional>
 #include <string_view>
@@ -47,7 +48,8 @@ public:
     int number(const char* key, int fallback) const;
     void setFlag(const char* key, bool value);
     void setNumber(const char* key, int value);
-    std::vector<std::string> recent(const char* kind) const;
+    std::vector<RecentItem<std::string>> recentItems(bool foldersOnly = false) const;
+    std::string lastFolder() const;
     bool pinned(const char* kind, const std::string& uri) const;
     void setPinned(const char* kind, const std::string& uri, bool pin);
     void forgetRecent(const char* kind, const std::string& uri);

@@ -448,7 +448,14 @@ void notify(ScintillaObject*, gint, SCNotification* event, gpointer data)
     if (window.git)
     {
         if (event->nmhdr.code == SCN_MODIFIED && (event->modificationType & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT)))
+        {
+            window.git->dismissDeletion();
             window.git->refresh(false);
+        }
+        if (event->nmhdr.code == SCN_FOCUSOUT || event->nmhdr.code == SCN_ZOOM)
+            window.git->dismissDeletion();
+        if (event->nmhdr.code == SCN_UPDATEUI && (event->updated & (SC_UPDATE_V_SCROLL | SC_UPDATE_H_SCROLL | SC_UPDATE_SELECTION)))
+            window.git->dismissMovedDeletion();
         if (event->nmhdr.code == SCN_FOCUSIN)
             window.git->refresh(true);
         if (event->nmhdr.code == SCN_MARGINCLICK && event->margin == 1)
@@ -1228,10 +1235,9 @@ void recent(GSimpleAction* action, GVariant*, gpointer data)
 {
     auto& tab = *currentTab(data);
     bool folders = g_str_equal(g_action_get_name(G_ACTION(action)), "recent-folders");
-    auto* kind = folders ? "folders" : "files";
     auto& prefs = Preferences::get();
-    auto entries = prefs.recent(kind);
-    auto* dialog = gtk_dialog_new_with_buttons(folders ? "Recent Folders" : "Recent Files", GTK_WINDOW(tab.frame),
+    std::vector<RecentItem<std::string>> entries;
+    auto* dialog = gtk_dialog_new_with_buttons(folders ? "Recent Folders" : "Open Recent", GTK_WINDOW(tab.frame),
         GTK_DIALOG_MODAL, "_Cancel", GTK_RESPONSE_CANCEL, "_Open", GTK_RESPONSE_ACCEPT, nullptr);
     auto* list = gtk_list_box_new();
     auto* scroll = gtk_scrolled_window_new(nullptr, nullptr);
@@ -1242,24 +1248,40 @@ void recent(GSimpleAction* action, GVariant*, gpointer data)
     gtk_dialog_add_button(GTK_DIALOG(dialog), "_Remove from List", removeResponse);
     gtk_dialog_add_button(GTK_DIALOG(dialog), "_Clear List", clearResponse);
     gtk_list_box_set_selection_mode(GTK_LIST_BOX(list), GTK_SELECTION_BROWSE);
+    gtk_list_box_set_header_func(GTK_LIST_BOX(list), +[](GtkListBoxRow* row, GtkListBoxRow* before, gpointer) {
+        auto group = g_object_get_data(G_OBJECT(row), "recent-group");
+        if (before && group == g_object_get_data(G_OBJECT(before), "recent-group"))
+        {
+            gtk_list_box_row_set_header(row, nullptr);
+            return;
+        }
+        auto* heading = gtk_label_new(group ? "Folders" : "Files");
+        gtk_widget_set_halign(heading, GTK_ALIGN_START);
+        gtk_style_context_add_class(gtk_widget_get_style_context(heading), GTK_STYLE_CLASS_TITLE);
+        gtk_list_box_row_set_header(row, heading);
+    }, nullptr, nullptr);
     auto refresh = [&](const std::string& selected) {
         auto* children = gtk_container_get_children(GTK_CONTAINER(list));
         for (auto* child = children; child; child = child->next)
             gtk_widget_destroy(GTK_WIDGET(child->data));
         g_list_free(children);
-        entries = prefs.recent(kind);
+        entries = prefs.recentItems(folders);
         int index = 0;
-        for (const auto& uri : entries)
+        for (const auto& entry : entries)
         {
-            auto* file = g_file_new_for_uri(uri.c_str());
+            auto* file = g_file_new_for_uri(entry.path.c_str());
             auto* name = g_file_get_parse_name(file);
-            auto* label = gtk_label_new((std::string(prefs.pinned(kind, uri) ? "★  " : "") + name).c_str());
+            auto* label = gtk_label_new((std::string(entry.pinned ? "★  " : "") + name).c_str());
             gtk_widget_set_halign(label, GTK_ALIGN_START);
-            gtk_container_add(GTK_CONTAINER(list), label);
+            auto* row = gtk_list_box_row_new();
+            g_object_set_data(G_OBJECT(row), "recent-group", GINT_TO_POINTER(entry.folder));
+            gtk_container_add(GTK_CONTAINER(row), label);
+            gtk_container_add(GTK_CONTAINER(list), row);
             g_free(name);
             g_object_unref(file);
-            if (uri == selected)
-                index = static_cast<int>(&uri - entries.data());
+            auto rowIndex = static_cast<int>(&entry - entries.data());
+            if (entry.path == selected)
+                index = rowIndex;
         }
         gtk_widget_show_all(list);
         gtk_list_box_select_row(GTK_LIST_BOX(list), gtk_list_box_get_row_at_index(GTK_LIST_BOX(list), index));
@@ -1279,30 +1301,41 @@ void recent(GSimpleAction* action, GVariant*, gpointer data)
         auto* row = gtk_list_box_get_selected_row(GTK_LIST_BOX(list));
         if (response == clearResponse)
         {
-            prefs.clearRecent(kind);
+            prefs.clearRecent("folders");
+            if (!folders) prefs.clearRecent("files");
             refresh({});
         }
         else if (row && response == removeResponse)
         {
             auto index = static_cast<size_t>(gtk_list_box_row_get_index(row));
-            prefs.forgetRecent(kind, entries[index]);
+            prefs.forgetRecent(entries[index].folder ? "folders" : "files", entries[index].path);
             std::string next;
             if (index + 1 < entries.size())
-                next = entries[index + 1];
+                next = entries[index + 1].path;
             else if (index > 0)
-                next = entries[index - 1];
+                next = entries[index - 1].path;
             refresh(next);
         }
         else if (row && response == pinResponse)
         {
-            auto uri = entries[gtk_list_box_row_get_index(row)];
-            prefs.setPinned(kind, uri, !prefs.pinned(kind, uri));
-            refresh(uri);
+            const auto entry = entries[gtk_list_box_row_get_index(row)];
+            prefs.setPinned(entry.folder ? "folders" : "files", entry.path, !entry.pinned);
+            refresh(entry.path);
         }
         else
         {
             if (row && response == GTK_RESPONSE_ACCEPT)
-                chosen = g_file_new_for_uri(entries[gtk_list_box_row_get_index(row)].c_str());
+            {
+                const auto& entry = entries[gtk_list_box_row_get_index(row)];
+                chosen = g_file_new_for_uri(entry.path.c_str());
+                if (!g_file_query_exists(chosen, nullptr))
+                {
+                    prefs.forgetRecent(entry.folder ? "folders" : "files", entry.path);
+                    g_clear_object(&chosen);
+                    refresh({});
+                    continue;
+                }
+            }
             break;
         }
     }
@@ -1591,7 +1624,7 @@ void restoreSessionView(Scintilla::ScintillaCall& editor, const SessionFile& ent
     editor.SetFirstVisibleLine(std::max<gint64>(entry.firstVisible, 0));
 }
 
-void loadSession(GtkApplication* app)
+void loadSession(GtkApplication* app, bool restoreFolder = true)
 {
     auto session = Preferences::get().session();
     GtkWidget* placeholder = nullptr;
@@ -1648,7 +1681,7 @@ void loadSession(GtkApplication* app)
         }
         g_object_unref(file);
     }
-    if (!session.folder.empty())
+    if (restoreFolder && !session.folder.empty())
     {
         auto* folder = g_file_new_for_uri(session.folder.c_str());
         if (g_file_query_file_type(folder, G_FILE_QUERY_INFO_NONE, nullptr) == G_FILE_TYPE_DIRECTORY)
@@ -2185,6 +2218,7 @@ void installEditorChords(GtkWidget* frame)
                 continue;
             if (prefix ? (prefix != it->first || symbol != it->second) : symbol != it->first)
                 continue;
+            if (tab->git && (it->editorMessage || it->action == "nothing")) tab->git->dismissDeletion();
             if (!prefix && it->second)
                 g_object_set_data(G_OBJECT(frame), "shortcut-prefix", GUINT_TO_POINTER(symbol));
             else if (it->editorMessage)
@@ -2226,6 +2260,12 @@ void installEditorChords(GtkWidget* frame)
         g_object_set_data(G_OBJECT(frame), "shortcut-prefix", nullptr);
         return FALSE;
     }), nullptr);
+}
+
+void dismissDeletionForAction(GSimpleAction*, GVariant*, gpointer frame)
+{
+    if (auto* tab = currentTab(frame); tab && tab->git)
+        tab->git->dismissDeletion();
 }
 
 GtkWidget* createWindow(GtkApplication* app)
@@ -2276,7 +2316,16 @@ GtkWidget* createWindow(GtkApplication* app)
         {"peek", lookupSymbol}, {"back", historyJump}, {"forward", historyJump}, {"dependencies", dependencies}, {"review", codeReview}, {"corresponding", lookupSymbol}, {"definition", lookupSymbol}, {"references", lookupSymbol}, {"find-folder", searchFolder}, {"find-file", searchFolder}, {"reveal-file", workspaceAction}, {"workspace", workspaceAction}, {"open-folder", workspaceAction}, {"select-tab", tabCommand, "i"}, {"tab-list", tabCommand}, {"close-all", tabCommand}, {"close-others", tabCommand}, {"close", tabCommand}, {"next-tab", tabCommand}, {"previous-tab", tabCommand},
                                     {"show-git-changes", editAction, nullptr, "true"}, {"next-change", navigateChange}, {"previous-change", navigateChange}, {"new", newDocument}, {"new-copy", newDocument}, {"goto", goToLine}, {"open", chooseFile}, {"save", save}, {"save-as", save}, {"undo", history}, {"redo", history},
                                     {"regex-capture", findAction}, {"replace", findAction}, {"replace-one", findAction}, {"replace-all", findAction}, {"find", findAction}, {"find-selected-next", findAction}, {"find-selected-previous", findAction}, {"find-next", findAction}, {"find-previous", findAction}};
-    g_action_map_add_action_entries(G_ACTION_MAP(frame), entries, G_N_ELEMENTS(entries), frame);
+    for (auto entry : entries)
+    {
+        auto run = entry.activate;
+        entry.activate = nullptr;
+        g_action_map_add_action_entries(G_ACTION_MAP(frame), &entry, 1, frame);
+        auto* action = g_action_map_lookup_action(G_ACTION_MAP(frame), entry.name);
+        if (run != navigateChange)
+            g_signal_connect(action, "activate", G_CALLBACK(dismissDeletionForAction), frame);
+        g_signal_connect(action, "activate", G_CALLBACK(run), frame);
+    }
     syncReopen(frame);
     syncLaunchActions(frame);
     auto* drafts = g_action_map_lookup_action(G_ACTION_MAP(frame), "save-session-drafts");
@@ -2287,6 +2336,8 @@ GtkWidget* createWindow(GtkApplication* app)
 
     auto* layout = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
     gtk_box_pack_start(GTK_BOX(layout), createRibbon(GTK_WINDOW(frame)), FALSE, FALSE, 0);
+    auto* ribbonAction = g_action_map_lookup_action(G_ACTION_MAP(frame), "toggle-ribbon");
+    g_signal_connect(ribbonAction, "activate", G_CALLBACK(dismissDeletionForAction), frame);
     auto* book = gtk_notebook_new();
     g_signal_connect_after(book, "page-removed", G_CALLBACK(+[](GtkNotebook*, GtkWidget*, guint, gpointer data) {
         updateSaveAll(GTK_WIDGET(data));
@@ -2513,6 +2564,13 @@ void openDocument(GtkApplication* app, GFile* file, const Draft* draft, MissingF
     window->editor.SetFnPtr(reinterpret_cast<Scintilla::FunctionDirect>(
         scintilla_object_send_message(sci, SCI_GETDIRECTSTATUSFUNCTION, 0, 0)),
         scintilla_object_send_message(sci, SCI_GETDIRECTPOINTER, 0, 0));
+    g_signal_connect(window->widget, "event", G_CALLBACK(+[](GtkWidget*, GdkEvent* event, gpointer data) -> gboolean {
+        auto& tab = *static_cast<EditorTab*>(data);
+        if (tab.git && (event->type == GDK_BUTTON_PRESS || event->type == GDK_SCROLL ||
+                        (event->type == GDK_KEY_PRESS && !event->key.is_modifier && event->key.keyval != GDK_KEY_F7)))
+            tab.git->dismissDeletion();
+        return FALSE;
+    }), window);
     installEditorMenu(window->widget, window->editor);
     window->completion = std::make_unique<Completion>(window->editor);
     g_signal_connect(window->widget, "key-press-event", G_CALLBACK(+[](GtkWidget*, GdkEventKey* key, gpointer data) -> gboolean {
@@ -2801,7 +2859,23 @@ void restoreAtStartup(GtkApplication* app)
     g_object_set_data(G_OBJECT(app), "startup-restored", GINT_TO_POINTER(1));
     restoreDrafts(app);
     if (Preferences::get().flag("restore-on-start", false))
-        loadSession(app);
+        loadSession(app, false);
+}
+
+void restoreStartupFolder(GtkApplication* app)
+{
+    if (g_object_get_data(G_OBJECT(app), "startup-folder-checked")) return;
+    auto* frame = gtk_application_get_active_window(app);
+    if (!frame) return;
+    g_object_set_data(G_OBJECT(app), "startup-folder-checked", GINT_TO_POINTER(1));
+    auto* pane = workspacePane(GTK_WIDGET(frame));
+    if (workspaceFolder(pane)) return;
+    auto last = Preferences::get().lastFolder();
+    if (last.empty()) return;
+    auto* folder = g_file_new_for_uri(last.c_str());
+    if (g_file_query_file_type(folder, G_FILE_QUERY_INFO_NONE, nullptr) == G_FILE_TYPE_DIRECTORY)
+        setWorkspaceFolder(pane, folder, false);
+    g_object_unref(folder);
 }
 
 void activate(GtkApplication* app, gpointer)
@@ -2811,6 +2885,7 @@ void activate(GtkApplication* app, gpointer)
         gtk_window_present(active);
     else
         showWindow(app, nullptr);
+    restoreStartupFolder(app);
 }
 
 void openFiles(GtkApplication* app, GFile** files, gint count, const gchar*, gpointer)
@@ -2818,6 +2893,7 @@ void openFiles(GtkApplication* app, GFile** files, gint count, const gchar*, gpo
     restoreAtStartup(app);
     for (gint i = 0; i < count; ++i)
         showWindow(app, files[i]);
+    restoreStartupFolder(app);
 }
 
 gint commandLine(GApplication* application, GApplicationCommandLine* command, gpointer)
@@ -2876,6 +2952,7 @@ gint commandLine(GApplication* application, GApplicationCommandLine* command, gp
         restoreAtStartup(app);
         if (path) openPath(path);
         for (auto** file = files; file && *file; ++file) openPath(*file);
+        restoreStartupFolder(app);
     }
     g_strfreev(files);
     return 0;

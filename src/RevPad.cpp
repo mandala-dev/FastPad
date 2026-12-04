@@ -681,8 +681,14 @@ int bpMain(HINSTANCE hPrevInstance, LPCTSTR lpCmdLine, int nCmdShow, bool bAlrea
     auto& kb  = CKeyboardShortcutHandler::Instance();
     while (GetMessage(&msg, nullptr, 0, 0))
     {
-        if (!kb.TranslateAccelerator(*mainWindow.get(), msg.message, msg.wParam, msg.lParam) &&
-            !CDialog::IsDialogMessage(&msg))
+        if (kb.TranslateAccelerator(*mainWindow.get(), msg.message, msg.wParam, msg.lParam))
+            continue;
+        const bool commandKey = (msg.message == WM_KEYDOWN || msg.message == WM_SYSKEYDOWN) &&
+                                msg.wParam != VK_SHIFT && msg.wParam != VK_CONTROL && msg.wParam != VK_MENU;
+        if (commandKey || msg.message == WM_LBUTTONDOWN ||
+            msg.message == WM_RBUTTONDOWN || msg.message == WM_MOUSEWHEEL || msg.message == WM_MOUSEHWHEEL)
+            mainWindow->DismissDeletedCodePreview();
+        if (!CDialog::IsDialogMessage(&msg))
         {
             TranslateMessage(&msg);
             DispatchMessage(&msg);

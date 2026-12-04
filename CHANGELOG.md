@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Deleted Git lines appear in a transient popup. Scrolling, switching focus, or running another command dismisses it.
+
+- Open Recent groups folders and files, with pinned items first in each group. Startup reopens the last workspace folder if it still exists.
+
+- Linux development builds and local installs include the pinned Cppcheck engine used in the release archive.
+
 - Ctrl+R opens Open Recent and Ctrl+Shift+O opens a workspace folder. On macOS, use Command in place of Ctrl. The old Ctrl+R launcher sequences have been removed.
 
 - Every GTK ribbon command has a keyboard shortcut. Hover over a button or open the command palette to find its binding. Ctrl+F1 (Command+F1 on macOS) toggles the ribbon.

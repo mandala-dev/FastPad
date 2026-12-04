@@ -226,6 +226,18 @@ if(APPLE)
     install(SCRIPT "${CMAKE_CURRENT_BINARY_DIR}/BundleRuntime.cmake")
 else()
     add_executable(revpad src/gtk/Main.cpp)
+    set(engine_dir "${CMAKE_CURRENT_BINARY_DIR}/libexec/revpad/cppcheck")
+    set(engine_files "${engine_dir}/cppcheck" "${engine_dir}/cfg/std.cfg"
+        "${engine_dir}/COPYING" "${engine_dir}/NOTICES.txt")
+    add_custom_command(OUTPUT ${engine_files}
+        COMMAND "${CMAKE_COMMAND}" -E env "CC=${CMAKE_C_COMPILER}" "CXX=${CMAKE_CXX_COMPILER}"
+            bash "${CMAKE_CURRENT_SOURCE_DIR}/tools/BuildLinuxReviewEngine.sh"
+            "${CMAKE_CURRENT_BINARY_DIR}" "${engine_dir}" "${CMAKE_COMMAND}"
+        DEPENDS tools/BuildLinuxReviewEngine.sh
+        VERBATIM)
+    add_custom_target(revpad_review_engine DEPENDS ${engine_files})
+    add_dependencies(revpad revpad_review_engine)
+    install(DIRECTORY "${engine_dir}/" DESTINATION libexec/revpad/cppcheck USE_SOURCE_PERMISSIONS)
     include(GNUInstallDirs)
     install(FILES ext/tinyexpr/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/revpad RENAME tinyexpr-LICENSE)
     install(FILES ${ced}/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/revpad RENAME compact-encoding-detector-LICENSE)
@@ -252,6 +264,9 @@ if(REVPAD_BUILD_TESTS)
         add_test(NAME macos_version COMMAND revpad --version)
         set_tests_properties(macos_editor macos_session PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 45)
     else()
+        add_dependencies(revpad_gtk_regression revpad_review_engine)
+        add_test(NAME linux_review COMMAND revpad_gtk_regression --review)
+        set_tests_properties(linux_review PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 45)
         add_test(NAME linux_editor COMMAND revpad_gtk_regression)
         add_test(NAME linux_session COMMAND revpad_gtk_regression --session)
         find_program(DBUS_RUN_SESSION dbus-run-session)

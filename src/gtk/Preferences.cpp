@@ -4,6 +4,25 @@
 
 namespace
 {
+std::vector<std::string> readList(GKeyFile* config, const char* group, const char* key)
+{
+    gsize count = 0;
+    auto** values = g_key_file_get_string_list(config, group, key, &count, nullptr);
+    std::vector<std::string> entries;
+    for (gsize i = 0; i < count; ++i)
+        entries.emplace_back(values[i]);
+    g_strfreev(values);
+    return entries;
+}
+
+void writeList(GKeyFile* config, const char* group, const char* key, const std::vector<std::string>& values)
+{
+    std::vector<const char*> entries;
+    for (const auto& value : values)
+        entries.push_back(value.c_str());
+    g_key_file_set_string_list(config, group, key, entries.data(), entries.size());
+}
+
 std::string bookmarkKey(GFile* file)
 {
     char* uri = g_file_get_uri(file);
@@ -40,6 +59,15 @@ Preferences& Preferences::get()
 Preferences::Preferences() : config(g_key_file_new()), path(std::string(g_get_user_config_dir()) + "/revpad/settings.ini")
 {
     g_key_file_load_from_file(config, path.c_str(), G_KEY_FILE_KEEP_COMMENTS, nullptr);
+    if (!g_key_file_has_key(config, "workspace", "last-folder", nullptr))
+    {
+        auto folders = readList(config, "recent", "folders");
+        if (!folders.empty())
+        {
+            g_key_file_set_string(config, "workspace", "last-folder", folders.front().c_str());
+            flush();
+        }
+    }
 }
 
 Preferences::~Preferences() { g_key_file_unref(config); }
@@ -220,28 +248,6 @@ void Preferences::setNumber(const char* key, int value)
     flush();
 }
 
-namespace
-{
-std::vector<std::string> readList(GKeyFile* config, const char* group, const char* key)
-{
-    gsize count = 0;
-    auto** values = g_key_file_get_string_list(config, group, key, &count, nullptr);
-    std::vector<std::string> entries;
-    for (gsize i = 0; i < count; ++i)
-        entries.emplace_back(values[i]);
-    g_strfreev(values);
-    return entries;
-}
-
-void writeList(GKeyFile* config, const char* group, const char* key, const std::vector<std::string>& values)
-{
-    std::vector<const char*> entries;
-    for (const auto& value : values)
-        entries.push_back(value.c_str());
-    g_key_file_set_string_list(config, group, key, entries.data(), entries.size());
-}
-}
-
 std::vector<std::string> Preferences::history(const char* group, const char* key) const
 {
     return readList(config, group, key);
@@ -311,22 +317,42 @@ void Preferences::clearRecent(const char* kind)
     flush();
 }
 
-std::vector<std::string> Preferences::recent(const char* kind) const
+std::vector<RecentItem<std::string>> Preferences::recentItems(bool foldersOnly) const
 {
-    auto entries = readList(config, "recent", kind);
-    auto pins = readList(config, "pinned", kind);
-    std::stable_partition(entries.begin(), entries.end(), [&](const auto& uri) {
-        return std::find(pins.begin(), pins.end(), uri) != pins.end();
-    });
+    std::vector<RecentItem<std::string>> entries;
+    for (auto kind : {"folders", "files"})
+    {
+        const bool folder = g_str_equal(kind, "folders");
+        if (foldersOnly && !folder) continue;
+        auto pins = readList(config, "pinned", kind);
+        for (auto& uri : readList(config, "recent", kind))
+        {
+            bool pinned = std::find(pins.begin(), pins.end(), uri) != pins.end();
+            entries.push_back({std::move(uri), pinned, folder});
+        }
+    }
+    groupRecentItems(entries);
     return entries;
+}
+
+std::string Preferences::lastFolder() const
+{
+    auto* value = g_key_file_get_string(config, "workspace", "last-folder", nullptr);
+    std::string uri = value ? value : "";
+    g_free(value);
+    return uri;
 }
 
 void Preferences::remember(const char* kind, GFile* file)
 {
     auto values = readList(config, "recent", kind);
     gchar* uri = g_file_get_uri(file);
+    bool changedFolder = g_str_equal(kind, "folders") && lastFolder() != uri;
+    if (changedFolder)
+        g_key_file_set_string(config, "workspace", "last-folder", uri);
     if (!values.empty() && values.front() == uri)
     {
+        if (changedFolder) flush();
         g_free(uri);
         return;
     }

@@ -465,7 +465,7 @@ void CFileTree::Refresh(HTREEITEM refreshRoot, bool force /*= false*/, bool expa
     InvalidateUICommand(cmdFileTree, UI_INVALIDATIONS_PROPERTY, &UI_PKEY_Enabled);
     InvalidateUICommand(cmdFileTree, UI_INVALIDATIONS_PROPERTY, &UI_PKEY_BooleanValue);
 
-    if (!force && !IsWindowVisible(*this))
+    if (m_path.empty() || (!force && !IsWindowVisible(*this)))
         return;
     if (m_nBlockRefresh)
         return;
@@ -801,7 +801,7 @@ void CFileTree::MarkActiveDocument(bool ensureVisible, bool followDocument)
         const auto& doc = GetActiveDocument();
         if (!doc.m_path.empty())
         {
-            if (followDocument && !PathIsChild(m_path, doc.m_path))
+            if (followDocument && m_trackDocuments && !PathIsChild(m_path, doc.m_path))
             {
                 SetPath(CPathUtils::GetParentDirectory(doc.m_path));
             }

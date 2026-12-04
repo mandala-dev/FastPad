@@ -198,7 +198,11 @@ void showCodeReview(GtkWindow* parent, GFile* folder, OpenReviewLocation open)
 #ifdef __APPLE__
     auto bundled = executable.parent_path().parent_path() / "Resources/cppcheck/cppcheck";
 #else
-    auto bundled = executable.parent_path().parent_path() / "libexec/revpad/cppcheck/cppcheck";
+    const auto bin = executable.parent_path();
+    const auto enginePath = "libexec/revpad/cppcheck/cppcheck";
+    auto bundled = bin.parent_path() / enginePath;
+    if (!g_file_test(bundled.c_str(), G_FILE_TEST_IS_EXECUTABLE))
+        bundled = bin / enginePath; // Uninstalled build tree.
 #endif
     auto* engine = !ec && g_file_test(bundled.c_str(), G_FILE_TEST_IS_EXECUTABLE) ?
         g_strdup(bundled.c_str()) : g_find_program_in_path("cppcheck");

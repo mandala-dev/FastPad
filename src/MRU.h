@@ -15,15 +15,9 @@
 // See <http://www.gnu.org/licenses/> for a copy of the full license text
 //
 #pragma once
-#include <string>
-#include <vector>
+#include "RecentItems.h"
 
-struct MRUItem
-{
-    std::wstring path;
-    bool pinned;
-    bool folder;
-};
+using MRUItem = RecentItem<std::wstring>;
 
 class CMRU
 {

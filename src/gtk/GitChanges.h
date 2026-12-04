@@ -15,6 +15,8 @@ public:
     void refresh(bool reloadBaseline);
     void navigate(bool previous);
     void showDeletion(int line);
+    void dismissDeletion();
+    void dismissMovedDeletion();
 
 private:
     struct State;

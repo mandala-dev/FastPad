@@ -650,6 +650,8 @@ STDMETHODIMP CMainWindow::Execute(
     IUISimplePropertySet* pCommandExecutionProperties)
 {
     HRESULT   hr   = S_OK;
+    if (verb == UI_EXECUTIONVERB_EXECUTE && nCmdID != cmdNextGitChange && nCmdID != cmdPrevGitChange)
+        DismissDeletedCodePreview();
 
     ICommand* pCmd = CCommandHandler::Instance().GetCommand(nCmdID);
     if (pCmd)
@@ -1064,7 +1066,7 @@ LRESULT CALLBACK CMainWindow::WinMsgHandler(HWND hwnd, UINT uMsg, WPARAM wParam,
                 {
                     KillTimer(*this, TIMER_DWELLEND);
 
-                    if (!m_keyboardPreview && m_editor.Scintilla().CallTipActive())
+                    if (!m_keyboardPreview && !m_deletedCodePreview.active(m_editor.Scintilla()) && m_editor.Scintilla().CallTipActive())
                     {
                         EnumThreadWindows(
                             GetCurrentThreadId(),
@@ -1098,7 +1100,7 @@ LRESULT CALLBACK CMainWindow::WinMsgHandler(HWND hwnd, UINT uMsg, WPARAM wParam,
                             m_dwellStartPos = -1;
                         m_custToolTip.HideTip();
                     }
-                    if (IsWindowVisible(m_custToolTip) || (!m_keyboardPreview && m_editor.Scintilla().CallTipActive()))
+                    if (IsWindowVisible(m_custToolTip) || (!m_keyboardPreview && !m_deletedCodePreview.active(m_editor.Scintilla()) && m_editor.Scintilla().CallTipActive()))
                         SetTimer(*this, TIMER_DWELLEND, 300, nullptr);
                 }
                 break;
@@ -1411,20 +1413,17 @@ LRESULT CMainWindow::HandleEditorEvents(const NMHDR& nmHdr, WPARAM wParam, LPARA
             {
                 auto& sci = m_editor.Scintilla();
                 auto line = sci.LineFromPosition(scn.position);
-                for (const auto& hunk : m_overlay.hunks)
-                {
-                    if (hunk.deletionLine == line)
-                    {
-                        m_keyboardPreview = false;
-                        sci.CallTipShow(sci.PositionFromLine(line), ("Deleted from HEAD:\n" + hunk.deleted).c_str());
-                        break;
-                    }
-                }
+                ShowGitDeletion(static_cast<int>(line));
             }
             else
                 m_editor.MarginClick(pScn);
             break;
+        case SCN_FOCUSOUT:
+            DismissDeletedCodePreview();
+            break;
         case SCN_UPDATEUI:
+            if (scn.updated & (SC_UPDATE_V_SCROLL | SC_UPDATE_H_SCROLL | SC_UPDATE_SELECTION))
+                m_deletedCodePreview.dismissIfMoved(m_editor.Scintilla());
             HandleUpdateUI(scn);
             break;
         case SCN_CHARADDED:
@@ -1444,6 +1443,7 @@ LRESULT CMainWindow::HandleEditorEvents(const NMHDR& nmHdr, WPARAM wParam, LPARA
             OpenUrlAtPos(m_dwellStartPos);
             break;
         case SCN_ZOOM:
+            DismissDeletedCodePreview();
             m_editor.UpdateLineNumberWidth();
             UpdateStatusBar(false);
             break;
@@ -1453,6 +1453,7 @@ LRESULT CMainWindow::HandleEditorEvents(const NMHDR& nmHdr, WPARAM wParam, LPARA
         {
             if (pScn->modificationType & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT))
             {
+                DismissDeletedCodePreview();
                 auto id = m_tabBar.GetCurrentTabId();
                 if (m_docManager.HasDocumentID(id))
                 {
@@ -1560,8 +1561,26 @@ void CMainWindow::RefreshGitOverlay()
     m_jobRefreshedBaseline = refresh;
 }
 
+void CMainWindow::DismissDeletedCodePreview()
+{
+    m_deletedCodePreview.dismiss(m_editor.Scintilla());
+}
+
+void CMainWindow::ShowGitDeletion(int line)
+{
+    DismissDeletedCodePreview();
+    for (const auto& hunk : m_overlay.hunks)
+        if (hunk.deletionLine == line && !hunk.deleted.empty())
+        {
+            m_keyboardPreview = false;
+            m_deletedCodePreview.show(m_editor.Scintilla(), line, ("Deleted from HEAD:\n" + hunk.deleted).c_str());
+            break;
+        }
+}
+
 void CMainWindow::NavigateGitChange(bool forward)
 {
+    const int previousPreview = m_deletedCodePreview.dismiss(m_editor.Scintilla());
     if (m_overlay.hunks.empty() || m_drawnVersion != m_overlayVersion)
         return;
     auto& sci = m_editor.Scintilla();
@@ -1581,6 +1600,7 @@ void CMainWindow::NavigateGitChange(bool forward)
     sci.EnsureVisible(target);
     sci.GotoLine(target);
     SetFocus(m_editor);
+    if (target != previousPreview) ShowGitDeletion(target);
 }
 
 
@@ -1747,7 +1767,7 @@ void CMainWindow::HandleTreePath(const std::wstring& path, bool isDir, bool isDo
         if (isDot)
         {
             CMRU::Instance().AddPath(path);
-            m_fileTree.SetPath(path);
+            OpenWorkspaceFolder(path);
         }
     }
     else
@@ -1941,6 +1961,7 @@ void CMainWindow::HandleStatusBarZoom()
 LRESULT CMainWindow::DoCommand(WPARAM wParam, LPARAM lParam)
 {
     auto id = LOWORD(wParam);
+    if (id != cmdNextGitChange && id != cmdPrevGitChange) DismissDeletedCodePreview();
     switch (id)
     {
         case cmdShowGitChanges:
@@ -2253,6 +2274,12 @@ void CMainWindow::HandleCreate(HWND hwnd)
     }
 }
 
+void CMainWindow::OpenWorkspaceFolder(const std::wstring& path)
+{
+    CIniSettings::Instance().SetString(L"Workspace", L"LastFolder", path.c_str());
+    m_fileTree.SetPath(path);
+}
+
 void CMainWindow::HandleAfterInit()
 {
     UpdateWindow(*this);
@@ -2268,7 +2295,7 @@ void CMainWindow::HandleAfterInit()
             OpenNewTab();
         if (m_bPathsToOpenMRU)
             CMRU::Instance().AddPath(m_pathsToOpen.begin()->first);
-        m_fileTree.SetPath(m_pathsToOpen.begin()->first);
+        OpenWorkspaceFolder(m_pathsToOpen.begin()->first);
         ShowFileTree(true);
     }
     else if (m_pathsToOpen.size() > 0)
@@ -2332,6 +2359,16 @@ void CMainWindow::HandleAfterInit()
         m_tabMovePosInfoPath.clear();
     }
     EnsureAtLeastOneTab();
+    if (m_fileTree.GetPath().empty())
+    {
+        const auto* folder = CIniSettings::Instance().GetString(L"Workspace", L"LastFolder", L"");
+        if (PathIsDirectoryW(folder))
+        {
+            m_fileTree.SetPath(folder);
+            ShowFileTree(true);
+        }
+    }
+    m_fileTree.EnableDocumentTracking();
 
     std::thread([=] {
         bool bNewer = CAppUtils::CheckForUpdate(false);
@@ -3544,12 +3581,15 @@ bool CMainWindow::DismissKeyboardDefinitionPreview()
 
 void CMainWindow::ShowDefinitionPreview(sptr_t position, const char* text, bool fromHover)
 {
+    DismissDeletedCodePreview();
     m_keyboardPreview = !fromHover;
     m_editor.Scintilla().CallTipShow(position, text);
 }
 
 void CMainWindow::HandleDwellStart(const SCNotification& scn)
 {
+    if (m_deletedCodePreview.active(m_editor.Scintilla())) return;
+    DismissDeletedCodePreview();
     if (m_keyboardPreview && m_editor.Scintilla().CallTipActive())
         return;
     m_keyboardPreview = false;
@@ -4328,7 +4368,7 @@ int CMainWindow::OpenFile(const std::wstring& file, unsigned int openFlags)
 
     if (PathIsDirectory(file.c_str()))
     {
-        m_fileTree.SetPath(file);
+        OpenWorkspaceFolder(file);
         ShowFileTree(true);
         if (bAddToMRU)
             CMRU::Instance().AddPath(file);
@@ -4489,7 +4529,7 @@ int CMainWindow::OpenFile(const std::wstring& file, unsigned int openFlags)
 
             if (bAddToMRU)
                 SHAddToRecentDocs(SHARD_PATHW, filepath.c_str());
-            if (m_fileTree.GetPath().empty())
+            if (m_fileTree.GetPath().empty() && m_fileTree.TracksDocuments())
             {
                 m_fileTree.SetPath(CPathUtils::GetParentDirectory(filepath), false);
                 ResizeChildWindows();
@@ -4582,7 +4622,7 @@ void CMainWindow::HandleDropFiles(HDROP hDrop, bool externalDrop, bool overWorks
                     else
                         OpenFile(entry, OpenFlags::AddToMRU);
                 }
-                m_fileTree.SetPath(*firstFolder);
+                OpenWorkspaceFolder(*firstFolder);
                 return;
             }
             std::vector<std::wstring> paths;
@@ -4724,7 +4764,7 @@ void CMainWindow::HandleCopyDataCommandLine(const COPYDATASTRUCT& cds)
             if (!m_fileTree.GetPath().empty()) // File tree not empty: create a new empty tab first.
                 OpenNewTab();
             CMRU::Instance().AddPath(path);
-            m_fileTree.SetPath(path);
+            OpenWorkspaceFolder(path);
             ShowFileTree(true);
         }
         else
@@ -4781,7 +4821,7 @@ void CMainWindow::HandleCopyDataCommandLine(const COPYDATASTRUCT& cds)
                     if (!m_fileTree.GetPath().empty()) // File tree not empty: create a new empty tab first.
                         OpenNewTab();
                     CMRU::Instance().AddPath(szArgList[i]);
-                    m_fileTree.SetPath(szArgList[i]);
+                    OpenWorkspaceFolder(szArgList[i]);
                     ShowFileTree(true);
                 }
                 else

@@ -56,6 +56,8 @@ public:
     const GitStatusMap* gitMarks = nullptr;
     void UpdateGitLabels();
     GitDirectories GetGitDirectories() const;
+    bool         TracksDocuments() const { return m_trackDocuments; }
+    void         EnableDocumentTracking() { m_trackDocuments = true; }
     void         Clear();
     void         SetPath(const std::wstring& path, bool forceRefresh = true);
     std::wstring GetPath() const { return m_path; }
@@ -90,6 +92,7 @@ protected:
     void OnClose() override;
 
 private:
+    bool                               m_trackDocuments = false;
     std::wstring                       m_path;
     int                                m_nBlockRefresh;
     std::atomic_bool                   m_threadsRunning;

@@ -538,7 +538,7 @@ GFile* workspaceFolder(GtkWidget* pane)
     return static_cast<Workspace*>(g_object_get_data(G_OBJECT(pane), "workspace"))->root;
 }
 
-void setWorkspaceFolder(GtkWidget* pane, GFile* directory)
+void setWorkspaceFolder(GtkWidget* pane, GFile* directory, bool remember)
 {
     auto& state = *static_cast<Workspace*>(g_object_get_data(G_OBJECT(pane), "workspace"));
     g_cancellable_cancel(state.cancel);
@@ -552,7 +552,7 @@ void setWorkspaceFolder(GtkWidget* pane, GFile* directory)
     gtk_tree_store_clear(GTK_TREE_STORE(gtk_tree_view_get_model(state.changes)));
     updateChanges(state);
     startStatus(state);
-    Preferences::get().remember("folders", directory);
+    if (remember) Preferences::get().remember("folders", directory);
     auto* store = GTK_TREE_STORE(gtk_tree_view_get_model(state.tree));
     gtk_tree_store_clear(store);
     GtkTreeIter root, placeholder;

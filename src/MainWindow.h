@@ -19,6 +19,7 @@
 #include "RichStatusBar.h"
 #include "TabBar.h"
 #include "GitOverlay.h"
+#include "DeletedCodePreview.h"
 #include "DraftFile.h"
 #include <set>
 #include "DocumentManager.h"
@@ -89,6 +90,7 @@ public:
     bool         SaveDoc(DocID docID, bool bSaveAs = false);
     bool         SaveDoc(DocID docID, const std::wstring& path);
     void         EnsureAtLeastOneTab();
+    void         DismissDeletedCodePreview();
     bool         DismissKeyboardDefinitionPreview();
     void         ShowDefinitionPreview(sptr_t position, const char* text, bool fromHover);
     void         GoToLine(size_t line);
@@ -164,6 +166,7 @@ private:
     bool                             HandleOutsideDeletedFile(int docID);
     void                             HandleCreate(HWND hwnd);
     void                             HandleAfterInit();
+    void                             OpenWorkspaceFolder(const std::wstring& path);
     void                             HandleDropFiles(HDROP hDrop, bool externalDrop = false, bool overWorkspace = false);
     void                             HandleTabDroppedOutside(int tab, POINT pt);
     void                             HandleTabChange(const NMHDR& tbHdr);
@@ -223,6 +226,7 @@ private:
     void ClearGitOverlay();
     void DrawGitOverlay();
     void NavigateGitChange(bool forward);
+    void ShowGitDeletion(int line);
     std::future<GitOverlay> m_overlayJob;
     GitOverlay m_overlay;
     std::wstring m_overlayPath;
@@ -277,6 +281,7 @@ private:
     UI_HSBCOLOR                                    m_normalThemeHigh;
     std::unique_ptr<CCommandPaletteDlg>            m_commandPaletteDlg;
     CAutoComplete                                  m_autoCompleter;
+    DeletedCodePreview                             m_deletedCodePreview;
     bool                                           m_keyboardPreview = false;
     Sci_Position                                   m_dwellStartPos;
     bool                                           m_bBlockAutoIndent;

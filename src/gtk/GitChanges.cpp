@@ -3,6 +3,7 @@
 #include "GitCommand.h"
 #include "TextFormat.h"
 #include "../EditorHistory.h"
+#include "../DeletedCodePreview.h"
 #include "../GitOverlay.h"
 #include <algorithm>
 #include <optional>
@@ -44,6 +45,7 @@ struct GitChanges::State : std::enable_shared_from_this<State>
     Scintilla::ScintillaCall& editor;
     std::string path;
     GitOverlay overlay;
+    DeletedCodePreview preview;
     bool visible = true;
     bool reload = true;
     guint timer = 0;
@@ -198,6 +200,7 @@ void GitChanges::refresh(bool reloadBaseline)
 
 void GitChanges::navigate(bool previous)
 {
+    const int previousPreview = state->preview.dismiss(state->editor);
     if (state->overlay.hunks.empty())
         return;
     auto& editor = state->editor;
@@ -215,15 +218,26 @@ void GitChanges::navigate(bool previous)
             if (hunk.line > line) { target = hunk.line; break; }
     }
     revealPosition(editor, editor.PositionFromLine(target));
-    showDeletion(target);
+    if (target != previousPreview) showDeletion(target);
 }
 
 void GitChanges::showDeletion(int line)
 {
+    dismissDeletion();
     for (const auto& hunk : state->overlay.hunks)
         if (hunk.deletionLine == line && !hunk.deleted.empty())
         {
-            state->editor.CallTipShow(state->editor.PositionFromLine(line), hunk.deleted.c_str());
+            state->preview.show(state->editor, line, hunk.deleted.c_str());
             break;
         }
+}
+
+void GitChanges::dismissDeletion()
+{
+    state->preview.dismiss(state->editor);
+}
+
+void GitChanges::dismissMovedDeletion()
+{
+    state->preview.dismissIfMoved(state->editor);
 }

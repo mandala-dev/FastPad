@@ -182,9 +182,15 @@ void run(const fs::path& home)
     auto source = root / "src" / "sample file.cpp";
     std::ofstream(source) << "int answer() { return 1; }\n";
     std::ofstream(root / ".editorconfig") << "root = true\n[*.cpp]\nindent_style = space\nindent_size = 3\ntab_width = 3\n";
+    auto previewFile = root / "preview.cpp";
+    std::string lines;
+    for (int i = 0; i < 160; ++i) lines += "// line " + std::to_string(i) + "\n";
+    auto deleted = lines.find("// line 80\n");
+    std::ofstream(previewFile) << lines.substr(0, deleted) << "// deleted code\n" << lines.substr(deleted);
     git(root, {"init", "-q"});
     git(root, {"add", "."});
     git(root, {"-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "base"});
+    std::ofstream(previewFile) << lines;
     std::ofstream(source) << "int answer() { return 2; }\r\n";
     auto recorder = home / "record arguments.py";
     std::ofstream(recorder) << "import os, pathlib, sys\n"
@@ -207,6 +213,23 @@ void run(const fs::path& home)
     logEditor.Colourise(0, -1);
     check(logEditor.StyleAt(0) == 15 && logEditor.StyleAt(logEditor.PositionFromLine(1)) == 5,
           "The Windows log lexer did not distinguish error and information lines");
+    open(app, previewFile);
+    auto previewEditor = editor(initialBook);
+    auto previewAction = [&](const char* name) { g_action_group_activate_action(G_ACTION_GROUP(initialFrame), name, nullptr); };
+    waitFor([&] { return previewEditor.MarkerGet(80) & (1 << 2); }, "Deletion marker missing");
+    previewAction("next-change");
+    while (g_main_context_iteration(nullptr, FALSE)) {}
+    check(previewEditor.CallTipActive(), "F7's own scroll dismissed its deletion preview");
+    previewAction("next-change");
+    check(!previewEditor.CallTipActive(), "F7 reopened the same deletion preview on wraparound");
+    previewAction("previous-change");
+    check(previewEditor.CallTipActive(), "Shift+F7 did not open the deletion preview");
+    previewAction("copy-name");
+    check(!previewEditor.CallTipActive(), "A command left deleted code visible");
+    previewAction("next-change");
+    previewEditor.SetFirstVisibleLine(0);
+    waitFor([&] { return !previewEditor.CallTipActive(); }, "Scrolling left deleted code visible");
+    previewAction("close");
     open(app, source);
     auto* frame = gtk_application_get_active_window(app);
     auto* book = GTK_NOTEBOOK(childOfType(GTK_WIDGET(frame), GTK_TYPE_NOTEBOOK));
@@ -396,6 +419,9 @@ void run(const fs::path& home)
     action("open");
     check(chooserCheck.ready && gtk_notebook_get_n_pages(book) == 3,
           "Open did not select files in the document directory or duplicated an existing tab");
+    auto* recentFolder = g_file_new_for_path(group.c_str());
+    Preferences::get().remember("folders", recentFolder);
+    g_object_unref(recentFolder);
     struct RecentCheck { int step = 0; std::string uri; bool verified = false; } recentCheck;
     g_idle_add([](gpointer data) -> gboolean {
         auto& state = *static_cast<RecentCheck*>(data);
@@ -408,27 +434,37 @@ void run(const fs::path& home)
             if (state.step == 0)
             {
                 auto* list = GTK_LIST_BOX(childOfType(GTK_WIDGET(dialog), GTK_TYPE_LIST_BOX));
-                state.uri = prefs.recent("files").at(1);
-                gtk_list_box_select_row(list, gtk_list_box_get_row_at_index(list, 1));
+                auto entries = prefs.recentItems();
+                size_t firstFile = 0;
+                while (entries.at(firstFile).folder) ++firstFile;
+                auto heading = [&](size_t i) {
+                    auto* row = gtk_list_box_get_row_at_index(list, i);
+                    return gtk_label_get_text(GTK_LABEL(gtk_list_box_row_get_header(row)));
+                };
+                state.verified = firstFile > 0 && g_str_equal(heading(0), "Folders") && g_str_equal(heading(firstFile), "Files");
+                state.uri = entries.at(firstFile + 1).path;
+                gtk_list_box_select_row(list, gtk_list_box_get_row_at_index(list, firstFile + 1));
                 gtk_dialog_response(dialog, 1);
             }
             else if (state.step == 1)
             {
-                state.verified = prefs.recent("files").front() == state.uri && prefs.pinned("files", state.uri);
+                auto entries = prefs.recentItems();
+                auto firstFile = std::find_if(entries.begin(), entries.end(), [](const auto& entry) { return !entry.folder; });
+                state.verified &= firstFile != entries.end() && firstFile->path == state.uri && firstFile->pinned;
                 gtk_dialog_response(dialog, 3);
             }
             else if (state.step == 2)
             {
-                auto entries = prefs.recent("files");
+                auto entries = prefs.recentItems();
                 auto* file = g_file_new_for_uri(state.uri.c_str());
-                state.verified &= !entries.empty() && std::find(entries.begin(), entries.end(), state.uri) == entries.end() &&
+                state.verified &= !entries.empty() && std::none_of(entries.begin(), entries.end(), [&](const auto& entry) { return entry.path == state.uri; }) &&
                                   !prefs.pinned("files", state.uri) && g_file_query_exists(file, nullptr);
                 g_object_unref(file);
                 gtk_dialog_response(dialog, 2);
             }
             else
             {
-                state.verified &= prefs.recent("files").empty() && !prefs.pinned("files", state.uri);
+                state.verified &= prefs.recentItems().empty() && !prefs.pinned("files", state.uri);
                 gtk_dialog_response(dialog, GTK_RESPONSE_CANCEL);
             }
             ++state.step;
@@ -1869,6 +1905,8 @@ void checkSession(bool restart)
         open(app, first);
         open(app, second);
         auto* openFrame = gtk_application_get_active_window(app);
+        auto* initialPane = GTK_WIDGET(g_object_get_data(G_OBJECT(openFrame), "workspace-pane"));
+        check(!workspaceFolder(initialPane), "Opening a file on first launch inferred a workspace folder");
         editor(GTK_NOTEBOOK(childOfType(GTK_WIDGET(openFrame), GTK_TYPE_NOTEBOOK))).InsertText(6, " edited");
         auto external = root / "changed.txt";
         std::ofstream(external) << "before";
@@ -1876,6 +1914,11 @@ void checkSession(bool restart)
         auto changed = editor(GTK_NOTEBOOK(childOfType(GTK_WIDGET(openFrame), GTK_TYPE_NOTEBOOK)));
         changed.InsertText(0, "edit to ");
         g_action_group_activate_action(G_ACTION_GROUP(openFrame), "save", nullptr);
+        auto older = root / "pinned workspace";
+        fs::create_directory(older);
+        open(app, older);
+        auto& prefs = Preferences::get();
+        prefs.setPinned("folders", prefs.lastFolder(), true);
         open(app, root);
         open(app, first);
         auto* frame = gtk_application_get_active_window(app);
@@ -1908,6 +1951,16 @@ void checkSession(bool restart)
         int status = 0;
         check(g_spawn_sync(nullptr, args, nullptr, G_SPAWN_DEFAULT, nullptr, nullptr, nullptr, nullptr, &status, nullptr) &&
               status == 0, "Session restoration in a fresh process failed");
+
+        auto removed = root / "removed workspace";
+        fs::create_directory(removed);
+        auto* directory = g_file_new_for_path(removed.c_str());
+        prefs.remember("folders", directory);
+        g_object_unref(directory);
+        fs::remove(removed);
+        args[1] = const_cast<gchar*>("--missing-workspace");
+        check(g_spawn_sync(nullptr, args, nullptr, G_SPAWN_DEFAULT, nullptr, nullptr, nullptr, nullptr, &status, nullptr) &&
+              status == 0, "Startup chose a substitute for the missing workspace");
     }
     g_object_unref(app);
 }
@@ -2046,6 +2099,20 @@ int main(int argc, char** argv)
         {
             gtk_init(nullptr, nullptr);
             checkRecovery();
+            return 0;
+        }
+        if (argc == 2 && std::string_view(argv[1]) == "--missing-workspace")
+        {
+            gtk_init(nullptr, nullptr);
+            auto* app = createRevPadApplication();
+            g_application_set_flags(G_APPLICATION(app), G_APPLICATION_NON_UNIQUE);
+            check(g_application_register(G_APPLICATION(app), nullptr, nullptr), "Could not register startup test");
+            g_application_activate(G_APPLICATION(app));
+            auto* frame = gtk_application_get_active_window(app);
+            auto* pane = GTK_WIDGET(g_object_get_data(G_OBJECT(frame), "workspace-pane"));
+            check(!workspaceFolder(pane), "Missing last folder fell back to the session, pinned folder, or current directory");
+            gtk_widget_destroy(GTK_WIDGET(frame));
+            g_object_unref(app);
             return 0;
         }
         if (argc == 2 && std::string_view(argv[1]) == "--session-restart")

@@ -26,7 +26,7 @@ The Linux x64 build artifact contains `RevPad-Linux.tar.gz`. Extract it and run 
 
 Every command on the GTK ribbon has a keyboard shortcut that also works with the ribbon hidden. Hover over a command or open the command palette with Ctrl+Shift+P (Command+Shift+P on macOS) to see its default binding. Ctrl+F1 (Command+F1 on macOS) shows or hides the ribbon.
 
-The GTK 3 preview opens files in tabs. Press Ctrl+R for **Open Recent** or Ctrl+Shift+O for **Open Folder** (use Command on macOS), or pass a folder on the command line. To open a file at a specific line, run `revpad --line 42 file.cpp` or `revpad /line:42 "/path:file.cpp"`. Pass `--multiple` or `/multiple` to open a separate RevPad instance. Use `--newifmissing` or `/newifmissing` to open a missing path as an unsaved document. For tools that launch an external editor, `revpad --wait FILE` (or `/wait`) returns after the requested tabs close. F9 toggles the workspace pane. Its **Git Changes** view groups staged, unstaged, and untracked files by their full workspace-relative folder. Choose **All Files** at the top to browse the complete tree. Ctrl+F searches the current document, Ctrl+H replaces text, and Ctrl+Shift+F searches saved workspace files with ripgrep. Enable **Regex** in the document search bar to match patterns and use capture groups such as `\1` in replacements.
+Open Recent lists folders first, then files, with pinned entries at the top of each group. At startup RevPad reopens the last workspace folder if it still exists. A folder supplied at launch takes precedence. Press Ctrl+R for **Open Recent** or Ctrl+Shift+O for **Open Folder** (use Command on macOS), or pass a folder on the command line. To open a file at a specific line, run `revpad --line 42 file.cpp` or `revpad /line:42 "/path:file.cpp"`. Pass `--multiple` or `/multiple` to open a separate RevPad instance. Use `--newifmissing` or `/newifmissing` to open a missing path as an unsaved document. For tools that launch an external editor, `revpad --wait FILE` (or `/wait`) returns after the requested tabs close. F9 toggles the workspace pane. Its **Git Changes** view groups staged, unstaged, and untracked files by their full workspace-relative folder. Choose **All Files** at the top to browse the complete tree. Ctrl+F searches the current document, Ctrl+H replaces text, and Ctrl+Shift+F searches saved workspace files with ripgrep. Enable **Regex** in the document search bar to match patterns and use capture groups such as `\1` in replacements.
 
 The editor reads RevPad's syntax definitions, follows EditorConfig indentation settings, and preserves UTF-8, UTF-16, and UTF-32 byte-order marks. The gutter shows edits against Git HEAD, including unsaved changes. F7 and Shift+F7 navigate changes. F12 goes to a C/C++ definition, Alt+F12 previews a definition, and Shift+F12 lists references. Alt+Left and Alt+Right revisit navigation locations. **Main > Functions** lists signatures from the current buffer using RevPad’s language definitions, including unsaved edits. F4 switches between a source file and its header. F8 shows the current file’s include relationships. **Main > Code Review** runs Cppcheck on saved workspace files.
 
@@ -38,7 +38,7 @@ Ctrl+Shift+T reopens a closed tab. **Other > Load Last Session** restores the fi
 
 Modified documents are snapshotted every five seconds under `$XDG_DATA_HOME/revpad/drafts` (normally `~/.local/share/revpad/drafts`). Choose **Keep Draft** on close to resume next time. Recovery opens a separate copy if the original changed on disk.
 
-Install Clang, CMake, Ninja, Python 3, pkg-config, GLib’s `glib-compile-resources` tool, and the development packages for GTK 3, json-c, Hunspell 1.7, and TinyXML-2. Git, ripgrep, clangd, and Cppcheck are used by their respective features at runtime. Build from the repository root:
+Install Clang, CMake, Ninja, Python 3, pkg-config, GLib’s `glib-compile-resources` tool, and the development packages for GTK 3, json-c, Hunspell 1.7, and TinyXML-2. The first Linux build downloads and builds the pinned Cppcheck engine. Incremental builds reuse it. Git, ripgrep, and clangd are used by their respective features at runtime. Build from the repository root:
 
 ```sh
 git submodule update --init ext/lexilla ext/compact_enc_det ext/tinyexpr
@@ -55,7 +55,7 @@ cmake --build build/linux
 xvfb-run -a ctest --test-dir build/linux --output-on-failure
 ```
 
-To build the relocatable archive with the same Cppcheck revision as Windows, run `tools/BuildLinuxBundle.sh build/linux` after the CMake build. The first run downloads and builds the pinned engine.
+To build the relocatable archive with the same Cppcheck revision as Windows, run `tools/BuildLinuxBundle.sh build/linux` after the CMake build.
 
 To install the executable, desktop entry, and application icons for your account, run `cmake --install build/linux --prefix "$HOME/.local"`.
 
@@ -74,7 +74,7 @@ cmake --install build/macos --prefix "$PWD/build/macos/package"
 open build/macos/package/RevPad.app
 ```
 
-The packaged app includes the GTK runtime and is ad hoc signed for local testing. The preview targets Apple Silicon on macOS 26. Install optional tools such as ripgrep and Cppcheck for folder search and Code Review. Hunspell reads `.aff` and `.dic` pairs from `~/Library/Spelling`, `/Library/Spelling`, or `DICPATH`.
+The packaged app includes the GTK runtime and is ad hoc signed for local testing. The preview targets Apple Silicon on macOS 26. The v1.7 Mac ZIP requires a separate Cppcheck installation on PATH for Code Review. Folder search uses ripgrep. Hunspell reads `.aff` and `.dic` pairs from `~/Library/Spelling`, `/Library/Spelling`, or `DICPATH`.
 
 To open a file in the running app, use Finder’s **Open With** or `open -a /path/to/RevPad.app /path/to/file`. To pass a line number or wait for a newly launched editor’s tabs to close, invoke `RevPad.app/Contents/MacOS/RevPad` with `--line NUMBER` or `--wait`. Command-line invocations use a separate process when no GLib session bus is available.
 

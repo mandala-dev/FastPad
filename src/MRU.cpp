@@ -79,12 +79,7 @@ std::vector<MRUItem> CMRU::RecentItems()
 
     std::vector<MRUItem> items(m_mruVec.rbegin(), m_mruVec.rend());
 
-    // Start in recency order; keep that order among equally ranked entries.
-    std::stable_sort(items.begin(), items.end(), [](const MRUItem& left, const MRUItem& right) {
-        if (left.folder != right.folder)
-            return left.folder;
-        return left.pinned > right.pinned;
-    });
+    groupRecentItems(items);
     return items;
 }
 
@@ -181,6 +176,7 @@ bool CMRU::ReadHistory(bool pruneMissing)
     }
     std::vector<MRUItem> items;
     bool changed = false;
+    std::wstring lastFolder;
     std::string line;
     while (std::getline(file, line))
     {
@@ -193,6 +189,8 @@ bool CMRU::ReadHistory(bool pruneMissing)
         }
         auto path = CUnicodeUtils::StdGetUnicode(line.substr(separator + 1));
         const DWORD attributes = (pruneMissing || !typed) ? GetFileAttributesW(path.c_str()) : INVALID_FILE_ATTRIBUTES;
+        if ((typed && line[1] == 'D') || (attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_DIRECTORY)))
+            lastFolder = path;
         if (pruneMissing && attributes == INVALID_FILE_ATTRIBUTES)
         {
             const DWORD error = GetLastError();
@@ -210,6 +208,8 @@ bool CMRU::ReadHistory(bool pruneMissing)
     file.close();
     if (!readComplete)
         return false;
+    if (!lastFolder.empty() && !CIniSettings::Instance().GetString(L"Workspace", L"LastFolder", nullptr))
+        CIniSettings::Instance().SetString(L"Workspace", L"LastFolder", lastFolder.c_str());
     m_mruVec = std::move(items);
     m_bLoaded = true;
     for (bool folder : {true, false})

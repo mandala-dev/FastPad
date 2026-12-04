@@ -187,7 +187,7 @@ std::string actionName(const std::string& name)
         {"cmdTail", "follow-file"},
         {"cmdFontSmoothing", "font-smoothing"},
         {"cmdShowGitChanges", "show-git-changes"},
-        {"cmdRecentFolder", "recent-folders"},
+        {"cmdRecentFolder", "recent-files"},
         {"cmdAutocompleteConfig", "configure-snippets"},
         {"cmdStyleConfigurator", "configure-styles"},
         {"cmdSpellCheck", "spell-check"},
