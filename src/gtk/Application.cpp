@@ -1887,6 +1887,15 @@ void editAction(GSimpleAction* action, GVariant*, gpointer data)
 {
     auto& tab = *currentTab(data);
     std::string_view name = g_action_get_name(G_ACTION(action));
+    auto* focus = gtk_window_get_focus(GTK_WINDOW(data));
+    if (GTK_IS_EDITABLE(focus))
+    {
+        auto* entry = GTK_EDITABLE(focus);
+        if (name == "select-all") { gtk_editable_select_region(entry, 0, -1); return; }
+        if (name == "copy") { gtk_editable_copy_clipboard(entry); return; }
+        if (name == "cut") { gtk_editable_cut_clipboard(entry); return; }
+        if (name == "paste") { gtk_editable_paste_clipboard(entry); return; }
+    }
     auto& prefs = Preferences::get();
     if (name == "toggle-overtype")
     {
@@ -2192,24 +2201,13 @@ void installEditorChords(GtkWidget* frame)
             if (prefix == GDK_KEY_e && key->keyval == GDK_KEY_w) command = "wrap";
             if (prefix == GDK_KEY_k && key->keyval == GDK_KEY_k) command = "bookmark";
             if (prefix == GDK_KEY_k && key->keyval == GDK_KEY_o) command = "corresponding";
-            std::string custom;
-            if (prefix == GDK_KEY_r)
-            {
-                if (key->keyval == GDK_KEY_c) command = "launch-terminal";
-                if (key->keyval == GDK_KEY_e) command = "launch-manager";
-                if (key->keyval >= GDK_KEY_0 && key->keyval <= GDK_KEY_9)
-                {
-                    custom = "launch-" + std::to_string(key->keyval - GDK_KEY_0);
-                    command = custom.c_str();
-                }
-            }
             if (command)
             {
                 g_action_group_activate_action(G_ACTION_GROUP(frame), command, nullptr);
                 return TRUE;
             }
         }
-        if (key->keyval == GDK_KEY_e || key->keyval == GDK_KEY_k || key->keyval == GDK_KEY_r)
+        if (key->keyval == GDK_KEY_e || key->keyval == GDK_KEY_k)
         {
             g_object_set_data(G_OBJECT(frame), "shortcut-prefix", GUINT_TO_POINTER(key->keyval));
             return TRUE;
@@ -2245,7 +2243,15 @@ GtkWidget* createWindow(GtkApplication* app)
     g_object_set_data_full(G_OBJECT(frame), "clang-client", new ClangLookup,
         [](gpointer data) { delete static_cast<ClangLookup*>(data); });
     const GActionEntry entries[] = {{"quit", +[](GSimpleAction*, GVariant*, gpointer window) { gtk_window_close(GTK_WINDOW(window)); }}, {"page-setup", printTab}, {"print-now", printTab}, {"print", printTab}, {"reload", reload}, {"reload-as", reload}, {"save-all", saveAll}, {"restore-session", sessionCommand}, {"save-session-drafts", sessionCommand, nullptr, "true"}, {"restore-on-start", sessionCommand, nullptr, "false"}, {"reopen", reopen}, {"recent-files", recent}, {"recent-folders", recent},{"palette", palette},
-        {"launch-manager", launchAction}, {"launch-terminal", launchAction}, {"configure-launch", launchAction},
+        {"run", +[](GSimpleAction*, GVariant*, gpointer data) {
+            auto* model = g_menu_new();
+            populateLaunchMenu(model);
+            auto* menu = gtk_menu_new_from_model(G_MENU_MODEL(model));
+            g_object_unref(model);
+            gtk_menu_attach_to_widget(GTK_MENU(menu), GTK_WIDGET(data), nullptr);
+            g_signal_connect(menu, "selection-done", G_CALLBACK(gtk_widget_destroy), nullptr);
+            gtk_menu_popup_at_widget(GTK_MENU(menu), GTK_WIDGET(data), GDK_GRAVITY_CENTER, GDK_GRAVITY_CENTER, nullptr);
+        }}, {"launch-manager", launchAction}, {"launch-terminal", launchAction}, {"configure-launch", launchAction},
         {"launch-0", launchAction}, {"launch-1", launchAction}, {"launch-2", launchAction}, {"launch-3", launchAction}, {"launch-4", launchAction}, {"launch-5", launchAction}, {"launch-6", launchAction}, {"launch-7", launchAction}, {"launch-8", launchAction}, {"launch-9", launchAction},
         {"open-path", openPathAtCaret}, {"copy-path", fileAction}, {"copy-dir", fileAction}, {"copy-name", fileAction}, {"file-properties", fileAction}, {"delete-file", deleteFile},
         {"mark-1", markSelection}, {"mark-2", markSelection}, {"mark-3", markSelection}, {"mark-4", markSelection}, {"clear-marks", markSelection},
@@ -2280,7 +2286,7 @@ GtkWidget* createWindow(GtkApplication* app)
     g_signal_connect(frame, "delete-event", G_CALLBACK(closeWindow), nullptr);
 
     auto* layout = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
-    gtk_box_pack_start(GTK_BOX(layout), createRibbon(), FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(layout), createRibbon(GTK_WINDOW(frame)), FALSE, FALSE, 0);
     auto* book = gtk_notebook_new();
     g_signal_connect_after(book, "page-removed", G_CALLBACK(+[](GtkNotebook*, GtkWidget*, guint, gpointer data) {
         updateSaveAll(GTK_WIDGET(data));
@@ -2290,10 +2296,19 @@ GtkWidget* createWindow(GtkApplication* app)
     gtk_notebook_set_scrollable(GTK_NOTEBOOK(book), TRUE);
     g_object_set_data(G_OBJECT(frame), "documents", book);
     auto* panes = gtk_paned_new(GTK_ORIENTATION_HORIZONTAL);
+    gtk_paned_set_wide_handle(GTK_PANED(panes), TRUE);
+    gtk_widget_set_name(panes, "workspace-split");
+    g_signal_connect_after(panes, "realize", G_CALLBACK(+[](GtkWidget* widget, gpointer) {
+        auto* handle = gtk_paned_get_handle_window(GTK_PANED(widget));
+        auto* display = gtk_widget_get_display(widget);
+        auto* cursor = gdk_cursor_new_for_display(display, GDK_SB_H_DOUBLE_ARROW);
+        gdk_window_set_cursor(handle, cursor);
+        g_clear_object(&cursor);
+    }), nullptr);
     auto* workspace = createWorkspace(app, showWindow);
     g_object_set_data(G_OBJECT(frame), "workspace-pane", workspace);
     gtk_paned_pack1(GTK_PANED(panes), workspace, FALSE, TRUE);
-    gtk_paned_pack2(GTK_PANED(panes), book, TRUE, FALSE);
+    gtk_paned_pack2(GTK_PANED(panes), book, TRUE, TRUE);
     auto& prefs = Preferences::get();
     gtk_paned_set_position(GTK_PANED(panes), std::max(0, prefs.number("workspace-width", 240)));
     gtk_box_pack_start(GTK_BOX(layout), panes, TRUE, TRUE, 0);

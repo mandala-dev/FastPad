@@ -139,6 +139,7 @@ std::string actionName(const std::string& name)
         {"cmdCopyPlain", "copy"},
         {"cmdHeaderSource", "corresponding"},
         {"cmdSessionLast", "reopen"},
+        {"cmdOpenFolder", "open-folder"},
         {"cmdMRUList", "recent-files"},
         {"cmdNewDefault", "new-defaults"},
         {"cmdSaveAuto", "auto-save"},

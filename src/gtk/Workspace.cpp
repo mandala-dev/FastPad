@@ -4,6 +4,8 @@
 
 #include <algorithm>
 #include <memory>
+#include <filesystem>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -38,11 +40,16 @@ struct Workspace
     GCancellable* cancel{g_cancellable_new()};
     GCancellable* gitCancel{};
     WorkspaceStatus marks;
+    GtkTreeView* changes{};
+    GtkStack* modes{};
+    guint poll{};
+    bool statusReady = false, statusAvailable = false;
     std::map<std::string, std::unique_ptr<DirectoryWatch>> watches;
     guint gitTimer{};
 
     ~Workspace()
     {
+        if (poll) g_source_remove(poll);
         if (gitTimer)
             g_source_remove(gitTimer);
         if (gitCancel)
@@ -56,6 +63,85 @@ struct Workspace
         g_clear_object(&reveal);
     }
 };
+
+void updateChanges(Workspace& state)
+{
+    auto* model = gtk_tree_view_get_model(state.changes);
+    auto* store = GTK_TREE_STORE(model);
+    GtkTreeIter row;
+    GFile* selection = nullptr;
+    if (gtk_tree_selection_get_selected(gtk_tree_view_get_selection(state.changes), nullptr, &row))
+        gtk_tree_model_get(model, &row, File, &selection, -1);
+    std::set<std::string> collapsed;
+    for (bool valid = gtk_tree_model_get_iter_first(model, &row); valid; valid = gtk_tree_model_iter_next(model, &row))
+    {
+        if (!gtk_tree_model_iter_has_child(model, &row)) continue;
+        auto* path = gtk_tree_model_get_path(model, &row);
+        if (!gtk_tree_view_row_expanded(state.changes, path))
+        {
+            gchar* label = nullptr;
+            gtk_tree_model_get(model, &row, Label, &label, -1);
+            collapsed.insert(label);
+            g_free(label);
+        }
+        gtk_tree_path_free(path);
+    }
+    gtk_tree_store_clear(store);
+    GtkTreeIter selectedRow;
+    bool restoreSelection = false;
+    std::map<std::string, GtkTreeIter> groups;
+    for (const auto& [path, status] : state.marks)
+    {
+        if (!status.listed) continue;
+        auto* file = g_file_new_for_path(path.c_str());
+        auto* relative = g_file_get_relative_path(state.root, file);
+        if (relative)
+        {
+            auto parent = std::filesystem::path(relative).parent_path().string();
+            GtkTreeIter* folder = nullptr;
+            if (!parent.empty())
+            {
+                auto [it, inserted] = groups.try_emplace(parent);
+                folder = &it->second;
+                if (inserted)
+                {
+                    auto* label = g_filename_display_name(parent.c_str());
+                    gtk_tree_store_insert_with_values(store, folder, nullptr, -1, Label, label, Directory, TRUE, Icon, "folder", -1);
+                    g_free(label);
+                }
+            }
+            auto* label = g_filename_display_basename(path.c_str());
+            gtk_tree_store_insert_with_values(store, &row, folder, -1, Label, label, File, file, Icon, "text-x-generic", -1);
+            if (selection && g_file_equal(file, selection))
+            {
+                selectedRow = row;
+                restoreSelection = true;
+            }
+            g_free(label);
+            g_free(relative);
+        }
+        g_object_unref(file);
+    }
+    g_clear_object(&selection);
+    for (auto& [name, group] : groups)
+    {
+        auto* display = g_filename_display_name(name.c_str());
+        if (!collapsed.contains(display))
+        {
+            auto* path = gtk_tree_model_get_path(model, &group);
+            gtk_tree_view_expand_row(state.changes, path, FALSE);
+            gtk_tree_path_free(path);
+        }
+        g_free(display);
+    }
+    if (restoreSelection) gtk_tree_selection_select_iter(gtk_tree_view_get_selection(state.changes), &selectedRow);
+    if (!gtk_tree_model_get_iter_first(model, &row))
+    {
+        const char* message = !state.statusReady ? "Checking Git status…" :
+            state.statusAvailable ? "No Git changes" : "Git status unavailable";
+        gtk_tree_store_insert_with_values(store, &row, nullptr, -1, Label, message, -1);
+    }
+}
 
 void startStatus(Workspace& state)
 {
@@ -71,18 +157,22 @@ void startStatus(Workspace& state)
         auto* task = G_TASK(result);
         if (g_cancellable_is_cancelled(g_task_get_cancellable(task)))
             return;
-        auto* marks = static_cast<WorkspaceStatus*>(g_task_propagate_pointer(task, nullptr));
-        if (marks)
-        {
-            auto& state = *static_cast<Workspace*>(data);
-            state.marks = std::move(*marks);
-            delete marks;
-            gtk_widget_queue_draw(GTK_WIDGET(state.tree));
-        }
+        using Result = std::optional<WorkspaceStatus>;
+        std::unique_ptr<Result> resultMarks(static_cast<Result*>(g_task_propagate_pointer(task, nullptr)));
+        auto& state = *static_cast<Workspace*>(data);
+        g_clear_object(&state.gitCancel);
+        bool available = resultMarks && resultMarks->has_value();
+        if (state.statusReady && state.statusAvailable == available && (!available || state.marks == **resultMarks)) return;
+        state.statusReady = true;
+        state.statusAvailable = available;
+        state.marks = available ? std::move(**resultMarks) : WorkspaceStatus{};
+        updateChanges(state);
+        gtk_widget_queue_draw(GTK_WIDGET(state.tree));
     }, &state);
     g_task_run_in_thread(task, +[](GTask* task, gpointer source, gpointer, GCancellable* cancel) {
-        auto* marks = new WorkspaceStatus(readWorkspaceStatus(G_FILE(source), cancel));
-        g_task_return_pointer(task, marks, [](gpointer data) { delete static_cast<WorkspaceStatus*>(data); });
+        using Result = std::optional<WorkspaceStatus>;
+        auto* marks = new Result(readWorkspaceStatus(G_FILE(source), cancel));
+        g_task_return_pointer(task, marks, [](gpointer data) { delete static_cast<Result*>(data); });
     });
     g_object_unref(task);
 }
@@ -346,32 +436,13 @@ void activate(GtkTreeView* tree, GtkTreePath* path, GtkTreeViewColumn*, gpointer
         else
             gtk_tree_view_expand_row(tree, path, FALSE);
     }
-    else if (file)
+    else if (file && (tree != workspace.changes || g_file_query_exists(file, nullptr)))
         workspace.open(workspace.app, file);
     g_clear_object(&file);
 }
-}
 
-GtkWidget* createWorkspace(GtkApplication* app, OpenWorkspaceFile open)
+void configureTree(GtkTreeView* tree, Workspace* state)
 {
-    auto* pane = gtk_scrolled_window_new(nullptr, nullptr);
-    auto* store = gtk_tree_store_new(Count, G_TYPE_STRING, G_TYPE_FILE, G_TYPE_BOOLEAN, G_TYPE_BOOLEAN, G_TYPE_STRING, G_TYPE_UINT);
-    gtk_tree_sortable_set_sort_func(GTK_TREE_SORTABLE(store), Label, +[](GtkTreeModel* model, GtkTreeIter* left,
-        GtkTreeIter* right, gpointer) -> gint {
-        char *a, *b;
-        gboolean folderA, folderB;
-        gtk_tree_model_get(model, left, Label, &a, Directory, &folderA, -1);
-        gtk_tree_model_get(model, right, Label, &b, Directory, &folderB, -1);
-        int order = folderA != folderB ? folderB - folderA : g_utf8_collate(a ? a : "", b ? b : "");
-        g_free(a);
-        g_free(b);
-        return order;
-    }, nullptr, nullptr);
-    gtk_tree_sortable_set_sort_column_id(GTK_TREE_SORTABLE(store), Label, GTK_SORT_ASCENDING);
-    auto* tree = GTK_TREE_VIEW(gtk_tree_view_new_with_model(GTK_TREE_MODEL(store)));
-    g_object_unref(store);
-    auto* state = new Workspace{tree, app, open};
-    g_object_set_data_full(G_OBJECT(pane), "workspace", state, [](gpointer data) { delete static_cast<Workspace*>(data); });
     gtk_tree_view_set_headers_visible(tree, FALSE);
     gtk_tree_view_set_activate_on_single_click(tree, TRUE);
     auto* column = gtk_tree_view_column_new();
@@ -401,9 +472,64 @@ GtkWidget* createWorkspace(GtkApplication* app, OpenWorkspaceFile open)
         g_clear_object(&file);
     }, state, nullptr);
     gtk_tree_view_append_column(tree, column);
+}
+
+}
+
+GtkWidget* createWorkspace(GtkApplication* app, OpenWorkspaceFile open)
+{
+    auto* pane = gtk_box_new(GTK_ORIENTATION_VERTICAL, 3);
+    auto* store = gtk_tree_store_new(Count, G_TYPE_STRING, G_TYPE_FILE, G_TYPE_BOOLEAN, G_TYPE_BOOLEAN, G_TYPE_STRING, G_TYPE_UINT);
+    gtk_tree_sortable_set_sort_func(GTK_TREE_SORTABLE(store), Label, +[](GtkTreeModel* model, GtkTreeIter* left,
+        GtkTreeIter* right, gpointer) -> gint {
+        char *a, *b;
+        gboolean folderA, folderB;
+        gtk_tree_model_get(model, left, Label, &a, Directory, &folderA, -1);
+        gtk_tree_model_get(model, right, Label, &b, Directory, &folderB, -1);
+        int order = folderA != folderB ? folderB - folderA : g_utf8_collate(a ? a : "", b ? b : "");
+        g_free(a);
+        g_free(b);
+        return order;
+    }, nullptr, nullptr);
+    gtk_tree_sortable_set_sort_column_id(GTK_TREE_SORTABLE(store), Label, GTK_SORT_ASCENDING);
+    auto* tree = GTK_TREE_VIEW(gtk_tree_view_new_with_model(GTK_TREE_MODEL(store)));
+    g_object_unref(store);
+    auto* state = new Workspace{tree, app, open};
+    g_object_set_data_full(G_OBJECT(pane), "workspace", state, [](gpointer data) { delete static_cast<Workspace*>(data); });
+    configureTree(tree, state);
+    auto* changedStore = gtk_tree_store_new(Count, G_TYPE_STRING, G_TYPE_FILE, G_TYPE_BOOLEAN, G_TYPE_BOOLEAN, G_TYPE_STRING, G_TYPE_UINT);
+    state->changes = GTK_TREE_VIEW(gtk_tree_view_new_with_model(GTK_TREE_MODEL(changedStore)));
+    g_object_unref(changedStore);
+    configureTree(state->changes, state);
+    gtk_widget_set_name(GTK_WIDGET(tree), "workspace-all-files");
+    gtk_widget_set_name(GTK_WIDGET(state->changes), "workspace-git-changes");
+    g_signal_connect(state->changes, "row-activated", G_CALLBACK(activate), state);
+    state->modes = GTK_STACK(gtk_stack_new());
+    auto* switcher = gtk_stack_switcher_new();
+    gtk_stack_switcher_set_stack(GTK_STACK_SWITCHER(switcher), state->modes);
+    gtk_box_set_homogeneous(GTK_BOX(switcher), TRUE);
+    gtk_style_context_add_class(gtk_widget_get_style_context(switcher), "revpad-tabs");
+    gtk_widget_set_tooltip_text(switcher, "Switch between working-tree Git changes and all workspace files");
+    gtk_box_pack_start(GTK_BOX(pane), switcher, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(pane), GTK_WIDGET(state->modes), TRUE, TRUE, 0);
+    auto addMode = [&](GtkTreeView* view, const char* name, const char* title) {
+        auto* scroll = gtk_scrolled_window_new(nullptr, nullptr);
+        gtk_container_add(GTK_CONTAINER(scroll), GTK_WIDGET(view));
+        gtk_widget_show_all(scroll);
+        gtk_stack_add_titled(state->modes, scroll, name, title);
+    };
+    addMode(state->changes, "changes", "Git Changes");
+    addMode(tree, "all", "All Files");
+    gtk_stack_set_visible_child_name(state->modes, "changes");
+    state->poll = g_timeout_add_seconds(5, +[](gpointer data) -> gboolean {
+        auto& state = *static_cast<Workspace*>(data);
+        if (gtk_widget_get_mapped(GTK_WIDGET(state.changes)) && !state.gitCancel && !state.gitTimer)
+            startStatus(state);
+        return G_SOURCE_CONTINUE;
+    }, state);
     g_signal_connect(tree, "row-expanded", G_CALLBACK(expand), state);
     g_signal_connect(tree, "row-activated", G_CALLBACK(activate), state);
-    gtk_container_add(GTK_CONTAINER(pane), GTK_WIDGET(tree));
+
     return pane;
 }
 
@@ -422,6 +548,9 @@ void setWorkspaceFolder(GtkWidget* pane, GFile* directory)
     g_set_object(&state.root, directory);
     state.watches.clear();
     state.marks.clear();
+    state.statusReady = false;
+    gtk_tree_store_clear(GTK_TREE_STORE(gtk_tree_view_get_model(state.changes)));
+    updateChanges(state);
     startStatus(state);
     Preferences::get().remember("folders", directory);
     auto* store = GTK_TREE_STORE(gtk_tree_view_get_model(state.tree));
@@ -457,6 +586,7 @@ void revealWorkspaceFile(GtkWidget* pane, GFile* file)
         g_object_unref(parent);
     }
     gtk_widget_show(pane);
+    gtk_stack_set_visible_child_name(state.modes, "all");
     g_set_object(&state.reveal, file);
     selectRequestedFile(state);
 }

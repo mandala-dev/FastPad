@@ -1,6 +1,7 @@
 #include "Ribbon.h"
 #include "ChoiceList.h"
 #include "Launch.h"
+#include "Preferences.h"
 
 #include <iterator>
 #include <string>
@@ -22,24 +23,25 @@ struct Command
 };
 
 constexpr Command commands[] = {
-    {"recent-files", "Recent Files", "", "Main", "File", "OpenRecentL.png", "Open Recent"},
+    {"recent-files", "Open Recent", "<Primary>r", "Main", "File", "OpenRecentL.png"},
+    {"open-folder", "Open Folder", "<Primary><Shift>o", "Main", "File", "folder-open"},
     {"open", "Open", "<Primary>o", "Main", "File", "OpenL.png"},
     {"save", "Save", "<Primary>s", "Main", "File", "SaveL.png"},
     {"new", "New", "<Primary>n|<Primary>t", "Main", "File"},
-    {"new-defaults", "New Document Defaults", "", "Main", "File"},
+    {"new-defaults", "New Document Defaults", "<Primary><Alt>n", "Main", "File"},
     {"reopen", "Reopen Closed Tab", "<Primary><Shift>t", "Main", "File"},
     {"reload", "Reload", "F5", "Main", "File"},
-    {"recent-folders", "Recent Folders", "", "Main", "File"},
-    {"follow-file", "Follow File", "", "Main", "File"},
-    {"read-only", "Read-only", "", "Main", "File"},
-    {"review", "Code Review", "", "Main", "Review", "FindNextSelL.png"},
+    {"recent-folders", "Recent Folders", "<Primary><Alt>f", "Main", "File"},
+    {"follow-file", "Follow File", "<Primary><Alt>w", "Main", "File"},
+    {"read-only", "Read-only", "<Alt><Shift>y", "Main", "File"},
+    {"review", "Code Review", "<Primary><Alt>g", "Main", "Review", "FindNextSelL.png"},
     {"dependencies", "File Dependencies", "F8", "Main", "Review", "DependenciesL.png"},
-    {"show-git-changes", "Show Git Changes", "", "Main", "Git Changes", "GitChangesL.png"},
+    {"show-git-changes", "Show Git Changes", "<Primary><Alt><Shift>g", "Main", "Git Changes", "GitChangesL.png"},
     {"next-change", "Next Change", "F7", "Main", "Git Changes", "NextL.png", "Next Change"},
     {"previous-change", "Previous Change", "<Shift>F7", "Main", "Git Changes", "PrevL.png", "Previous Change"},
-    {"paste", "Paste", "", "Main", "Clipboard", "Paste.png"},
+    {"paste", "Paste", "<Shift>Insert", "Main", "Clipboard", "Paste.png"},
     {"copy", "Copy", "<Primary>Insert", "Main", "Clipboard", "Copy.png"},
-    {"cut", "Cut", "", "Main", "Clipboard", "Cut.png"},
+    {"cut", "Cut", "<Shift>Delete", "Main", "Clipboard", "Cut.png"},
     {"paste-history", "Clipboard History", "<Primary><Shift>v", "Main", "Clipboard"},
     {"undo", "Undo", "<Primary>z|<Alt>BackSpace", "Main", "Undo", "UndoL.png"},
     {"redo", "Redo", "<Primary>y|<Primary><Shift>z", "Main", "Undo", "RedoL.png"},
@@ -47,13 +49,13 @@ constexpr Command commands[] = {
     {"find-next", "Next Match", "F3", "Main", "Find", "FindNextL.png"},
     {"find-previous", "Previous Match", "<Shift>F3", "Main", "Find", "FindPrevL.png"},
     {"find-selected-next", "Next Selected Text", "<Primary>F3", "Main", "Find", "FindNextSelL.png", "Next Selected"},
-    {"regex-capture", "Capture Regex", "", "Main", "Find"},
+    {"regex-capture", "Capture Regex", "<Primary><Alt>x", "Main", "Find"},
 #ifdef __APPLE__
     {"replace", "Replace", "<Primary><Shift>h", "Main", "Find"},
 #else
     {"replace", "Replace", "<Primary>h", "Main", "Find"},
 #endif
-    {"find-file", "Find File by Name", "", "Main", "Find"},
+    {"find-file", "Find File by Name", "<Primary><Alt>i", "Main", "Find"},
     {"find-folder", "Find in Folder", "<Primary><Shift>f", "Main", "Find"},
     {"definition", "Definition", "F12|F2", "Main", "Find"},
     {"references", "References", "<Shift>F12", "Main", "Find"},
@@ -65,82 +67,82 @@ constexpr Command commands[] = {
     {"bookmark", "Toggle Bookmark", "<Primary>m", "Main", "Bookmarks", "BookmarkL.png", "Toggle"},
     {"previous-bookmark", "Previous Bookmark", "<Primary>comma", "Main", "Bookmarks", "BookmarkPrevL.png", "Previous"},
     {"next-bookmark", "Next Bookmark", "<Primary>period", "Main", "Bookmarks", "BookmarkNextL.png", "Next"},
-    {"clear-bookmarks", "Clear Bookmarks", "", "Main", "Bookmarks"},
-    {"run", "Run", "", "Main", "Launch", "PlayL.png"},
-    {"launch-manager", "Open File Manager", ""},
-    {"launch-terminal", "Open Terminal", ""},
-    {"configure-launch", "Configure Custom Commands", ""},
-    {"functions", "Functions", "", "Main", "Code", "func32.png"},
+    {"clear-bookmarks", "Clear Bookmarks", "<Primary><Alt>m", "Main", "Bookmarks"},
+    {"run", "Run", "<Primary><Alt>Return", "Main", "Launch", "PlayL.png"},
+    {"launch-manager", "Open File Manager", "<Primary><Alt><Shift>v"},
+    {"launch-terminal", "Open Terminal", "<Primary><Alt><Shift>y"},
+    {"configure-launch", "Configure Custom Commands", "<Primary><Alt><Shift>x"},
+    {"functions", "Functions", "<Primary><Alt>j", "Main", "Code", "func32.png"},
     {"corresponding", "Corresponding File", "F4|<Alt>o", "Main", "Code", "HeaderSourceL.png"},
-    {"syntax-language", "Syntax Language", "", "Main", "Code", "CodeStyleL.png"},
-    {"comment", "Comment", "", "Main", "Code", "CommentL.png"},
-    {"uncomment", "Uncomment", "", "Main", "Code", "UnCommentL.png"},
+    {"syntax-language", "Syntax Language", "<Primary><Alt>y", "Main", "Code", "CodeStyleL.png"},
+    {"comment", "Comment", "<Primary><Alt>c", "Main", "Code", "CommentL.png"},
+    {"uncomment", "Uncomment", "<Primary><Alt>u", "Main", "Code", "UnCommentL.png"},
     {"toggle-comment", "Toggle Comment", "<Primary>slash", "Main", "Code"},
-    {"block-comment", "Toggle Block Comment", "", "Main", "Code"},
-    {"automatic-completion", "Suggest While Typing", "", "Main", "Code", "autocomplete.png"},
+    {"block-comment", "Toggle Block Comment", "<Primary><Alt><Shift>c", "Main", "Code"},
+    {"automatic-completion", "Suggest While Typing", "<Primary><Alt><Shift>a", "Main", "Code", "autocomplete.png"},
     {"completion", "Complete Word", "<Primary>space", "Main", "Code"},
-    {"configure-snippets", "Configure Code Snippets", "", "Main", "Code"},
-    {"snippet", "Insert Snippet", "", "Main", "Code"},
+    {"configure-snippets", "Configure Code Snippets", "<Primary><Alt><Shift>s", "Main", "Code"},
+    {"snippet", "Insert Snippet", "<Primary><Alt>s", "Main", "Code"},
     {"duplicate", "Duplicate", "<Primary>d", "Main", "Other operations", "LineDupL.png"},
     {"uppercase", "Uppercase", "<Primary><Shift>u", "Main", "Other operations", "UpperCaseS.png"},
-    {"wrap", "Word Wrap", "", "Main", "Other operations", "LineWrapL.png"},
-    {"whitespace", "Whitespace", "", "Main", "Other operations", "WhitespaceL.png"},
-    {"eol", "Line Endings", "", "Main", "Other operations", "crlfS.png"},
+    {"wrap", "Word Wrap", "<Alt><Shift>w", "Main", "Other operations", "LineWrapL.png"},
+    {"whitespace", "Whitespace", "<Primary><Alt>h", "Main", "Other operations", "WhitespaceL.png"},
+    {"eol", "Line Endings", "<Primary><Alt>e", "Main", "Other operations", "crlfS.png"},
     {"move-up", "Move Up", "<Alt>Up", "Main", "Other operations"},
     {"move-down", "Move Down", "<Alt>Down", "Main", "Other operations"},
-    {"split-lines", "Split Lines", "", "Main", "Other operations"},
-    {"join-lines", "Join Lines", "", "Main", "Other operations"},
-    {"sort-lines", "Sort Lines", "", "Main", "Other operations"},
+    {"split-lines", "Split Lines", "<Primary><Alt><Shift>l", "Main", "Other operations"},
+    {"join-lines", "Join Lines", "<Primary><Alt><Shift>j", "Main", "Other operations"},
+    {"sort-lines", "Sort Lines", "<Primary><Alt><Shift>o", "Main", "Other operations"},
     {"multi-edit", "Edit All Occurrences", "<Primary><Shift>l|<Primary>F2", "Main", "Other operations"},
-    {"remove-empty", "Remove Empty Lines", "", "Main", "Other operations"},
+    {"remove-empty", "Remove Empty Lines", "<Primary><Alt><Shift>e", "Main", "Other operations"},
     {"lowercase", "Lowercase", "<Primary>u", "Main", "Other operations"},
-    {"trim", "Trim Trailing Whitespace", "", "Main", "Other operations"},
-    {"tabs-to-spaces", "Tabs to Spaces", "", "Main", "Other operations"},
-    {"spaces-to-tabs", "Spaces to Tabs", "", "Main", "Other operations"},
+    {"trim", "Trim Trailing Whitespace", "<Alt><Shift>j", "Main", "Other operations"},
+    {"tabs-to-spaces", "Tabs to Spaces", "<Primary><Alt><Shift>t", "Main", "Other operations"},
+    {"spaces-to-tabs", "Spaces to Tabs", "<Primary><Alt><Shift>b", "Main", "Other operations"},
     {"line-ends", "Edit at Line Ends", "<Alt><Shift>i", "Main", "Other operations"},
-    {"select-all", "Select All", "", "Main", "Other operations"},
-    {"wrap-indent", "Indent Wrapped Lines", "", "Main", "Other operations"},
-    {"spell-check", "Spell Checker", "", "Main", "Spell Check", "SpellCheckL.png"},
-    {"spell-language", "Spelling Language", "", "Main", "Spell Check"},
-    {"spell-correct", "Check Spelling at Caret", "", "Main", "Spell Check"},
-    {"spell-comments", "Only Comments, Strings and Text", "", "Main", "Spell Check"},
-    {"spell-uppercase", "Include Uppercase", "", "Main", "Spell Check"},
-    {"open-folder", "Open Folder", "", "Other", "Workspace", "OpenL.png"},
-    {"restore-session", "Load Last Session", "", "Other", "Workspace", "SessionLoadL.png"},
-    {"restore-on-start", "Load Session on Start", "", "Other", "Workspace", "SessionAutoL.png"},
-    {"save-session-drafts", "Auto-save on Close", "", "Other", "Workspace"},
-    {"reveal-file", "Show in File Tree", "", "Other", "Workspace"},
+    {"select-all", "Select All", "<Primary>a", "Main", "Other operations"},
+    {"wrap-indent", "Indent Wrapped Lines", "<Primary><Alt><Shift>w", "Main", "Other operations"},
+    {"spell-check", "Spell Checker", "<Primary><Alt>k", "Main", "Spell Check", "SpellCheckL.png"},
+    {"spell-language", "Spelling Language", "<Primary><Alt><Shift>k", "Main", "Spell Check"},
+    {"spell-correct", "Check Spelling at Caret", "<Primary><Alt><Shift>h", "Main", "Spell Check"},
+    {"spell-comments", "Only Comments, Strings and Text", "<Primary><Alt><Shift>m", "Main", "Spell Check"},
+    {"spell-uppercase", "Include Uppercase", "<Primary><Alt><Shift>u", "Main", "Spell Check"},
+    {"restore-session", "Load Last Session", "<Primary><Alt><Shift>r", "Other", "Workspace", "SessionLoadL.png"},
+    {"restore-on-start", "Load Session on Start", "<Primary><Alt><Shift>i", "Other", "Workspace", "SessionAutoL.png"},
+    {"save-session-drafts", "Auto-save on Close", "<Primary><Alt><Shift>d", "Other", "Workspace"},
+    {"reveal-file", "Show in File Tree", "<Primary><Alt><Shift>f", "Other", "Workspace"},
     {"palette", "Commands", "<Primary><Shift>p", "Other", "Workspace"},
-    {"font", "Editor Font", "", "Other", "Font", "StyleConfigL.png"},
-    {"font-smoothing", "Font Smoothing", "", "Other", "Font"},
+    {"font", "Editor Font", "<Primary><Alt>p", "Other", "Font", "StyleConfigL.png"},
+    {"font-smoothing", "Font Smoothing", "<Primary><Alt><Shift>n", "Other", "Font"},
     {"print", "Print", "<Primary>p", "Other", "Print", "PrintL.png"},
-    {"page-setup", "Page Setup", "", "Other", "Print", "PageSetupL.png"},
-    {"print-now", "Print to Default Printer", "", "Other", "Print"},
+    {"page-setup", "Page Setup", "<Primary><Alt><Shift>p", "Other", "Print", "PageSetupL.png"},
+    {"print-now", "Print to Default Printer", "<Primary><Alt><Shift>q", "Other", "Print"},
     {"workspace", "File Tree", "F9|<Primary><Shift>d", "Other", "View", "FileTreeL.png"},
-    {"line-numbers", "Line Numbers", "", "Other", "View", "LineNumbersL.png"},
-    {"right-margin", "Right Margin", "", "Other", "View", "VEdgeL.png"},
-    {"indentation-guides", "Indentation Guides", "", "Other", "View"},
-    {"fold-all", "Toggle All Folds", "", "Other", "View"},
-    {"folding-on", "Show Folding Margin", "", "Other", "View"},
-    {"folding-off", "Hide Folding Margin", "", "Other", "View"},
-    {"fold-current", "Toggle Current Fold", "", "Other", "View"},
-    {"fold-collapse", "Collapse All", "", "Other", "View"},
-    {"fold-expand", "Expand All", "", "Other", "View"},
-    {"reload-as", "Reload with Encoding", "", "Other", "Encoding", "RefreshL.png"},
-    {"document-format", "Document Format", "", "Other", "Encoding", "CodeStyleL.png"},
-    {"auto-braces", "Automatic Braces", "", "Other", "Misc", "AutoBraces.png"},
+    {"line-numbers", "Line Numbers", "<Alt><Shift>n", "Other", "View", "LineNumbersL.png"},
+    {"right-margin", "Right Margin", "<Alt><Shift>m", "Other", "View", "VEdgeL.png"},
+    {"indentation-guides", "Indentation Guides", "<Alt><Shift>g", "Other", "View"},
+    {"fold-all", "Toggle All Folds", "<Alt><Shift>f", "Other", "View"},
+    {"folding-on", "Show Folding Margin", "<Alt><Shift>o", "Other", "View"},
+    {"folding-off", "Hide Folding Margin", "<Alt><Shift>h", "Other", "View"},
+    {"fold-current", "Toggle Current Fold", "<Alt><Shift>c", "Other", "View"},
+    {"fold-collapse", "Collapse All", "<Alt><Shift>l", "Other", "View"},
+    {"fold-expand", "Expand All", "<Alt><Shift>e", "Other", "View"},
+    {"reload-as", "Reload with Encoding", "<Alt><Shift>r", "Other", "Encoding", "RefreshL.png"},
+    {"document-format", "Document Format", "<Alt><Shift>d", "Other", "Encoding", "CodeStyleL.png"},
+    {"auto-braces", "Automatic Braces", "<Alt><Shift>b", "Other", "Misc", "AutoBraces.png"},
     {"theme", "Toggle Dark Mode", "<Primary><Alt>d", "Other", "Misc", "DarkThemeL.png"},
-    {"configure-styles", "Configure Styles", "", "Other", "Misc", "StyleConfigL.png"},
-    {"configure-shortcuts", "Keyboard Shortcuts", "", "Other", "Misc", "KeyShortCutsL.png"},
-    {"system-theme", "Use System Theme", "", "Other", "Misc"},
-    {"open-path", "Open Path at Cursor", "", "Other", "Navigation", "OpenL.png"},
+    {"configure-styles", "Configure Styles", "<Alt><Shift>s", "Other", "Misc", "StyleConfigL.png"},
+    {"configure-shortcuts", "Keyboard Shortcuts", "<Alt><Shift>k", "Other", "Misc", "KeyShortCutsL.png"},
+    {"system-theme", "Use System Theme", "<Alt><Shift>t", "Other", "Misc"},
+    {"open-path", "Open Path at Cursor", "<Alt><Shift>p", "Other", "Navigation", "OpenL.png"},
     {"brace", "Matching Brace", "<Primary>b|<Primary>bracketright", "Other", "Navigation", "AutoBraces.png"},
     {"zoom-in", "Zoom In", "<Primary>plus|<Primary>equal|<Primary>KP_Add", "Other", "Zoom", "zoom-in"},
     {"zoom-out", "Zoom Out", "<Primary>minus|<Primary>KP_Subtract", "Other", "Zoom", "zoom-out"},
     {"zoom-reset", "Actual Size", "<Primary>0|<Primary>KP_0", "Other", "Zoom", "zoom-original"},
+    {"toggle-ribbon", "Show or Hide Ribbon", "<Primary>F1"},
     {"save-all", "Save All", "<Primary><Shift>s"},
-    {"auto-save", "Auto Save", ""},
-    {"save-as", "Save As", ""},
+    {"auto-save", "Auto Save", "<Alt><Shift>a"},
+    {"save-as", "Save As", "<Alt><Shift>F2"},
 #ifdef __APPLE__
     {"quit", "Quit", ""},
 #else
@@ -177,6 +179,12 @@ constexpr Command commands[] = {
     {"previous-tab", "Previous Tab", "<Primary>Page_Up"},
     {"find-selected-previous", "Previous Selected Text", "<Primary><Shift>F3"},
 };
+
+static_assert([] {
+    for (const auto& command : commands)
+        if (command.tab && !*command.keys) return false;
+    return true;
+}(), "Every ribbon command needs a default keyboard shortcut");
 
 std::string shortcutLabel(const Command& command)
 {
@@ -223,6 +231,8 @@ void installRibbonStyle()
     revpad_ribbon_register_resource();
     auto* provider = gtk_css_provider_new();
     gtk_css_provider_load_from_data(provider, R"(
+        #workspace-split > separator.wide { min-width: 7px; background-color: alpha(currentColor, 0.12); }
+        #workspace-split > separator.wide:hover { background-color: @theme_selected_bg_color; }
         .revpad-tabs button { border-radius: 0; border: 0; padding: 1px 12px; min-height: 20px; }
         .revpad-tabs button:checked { box-shadow: inset 0 -2px @theme_selected_bg_color; }
         .revpad-command { padding: 0 2px; min-height: 16px; min-width: 16px; }
@@ -274,7 +284,10 @@ GtkWidget* ribbonButton(const Command& command, bool primary, GtkSizeGroup* prim
         g_object_unref(pixbuf);
     }
     else
+    {
         image = gtk_image_new_from_icon_name(command.icon, primary ? GTK_ICON_SIZE_LARGE_TOOLBAR : GTK_ICON_SIZE_MENU);
+        gtk_image_set_pixel_size(GTK_IMAGE(image), primary ? 32 : 16);
+    }
     auto* content = gtk_box_new(primary ? GTK_ORIENTATION_VERTICAL : GTK_ORIENTATION_HORIZONTAL, 1);
     gtk_widget_set_halign(content, primary ? GTK_ALIGN_CENTER : GTK_ALIGN_START);
     gtk_widget_set_valign(content, GTK_ALIGN_CENTER);
@@ -289,6 +302,11 @@ GtkWidget* ribbonButton(const Command& command, bool primary, GtkSizeGroup* prim
     atk_object_set_name(gtk_widget_get_accessible(button), command.title);
     gtk_button_set_relief(GTK_BUTTON(button), GTK_RELIEF_NONE);
     gtk_style_context_add_class(gtk_widget_get_style_context(button), "revpad-command");
+    auto key = shortcutLabel(command);
+    auto tip = std::string(command.title);
+    if (!key.empty())
+        tip += " (" + key + ")";
+    gtk_widget_set_tooltip_text(button, tip.c_str());
     if (name == "run")
     {
         auto* menu = g_menu_new();
@@ -300,11 +318,6 @@ GtkWidget* ribbonButton(const Command& command, bool primary, GtkSizeGroup* prim
         return button;
     }
     gtk_actionable_set_action_name(GTK_ACTIONABLE(button), (std::string("win.") + command.action).c_str());
-    auto key = shortcutLabel(command);
-    auto tip = std::string(command.title);
-    if (!key.empty())
-        tip += " (" + key + ")";
-    gtk_widget_set_tooltip_text(button, tip.c_str());
     if (name == "save" || name == "find")
     {
         auto* split = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
@@ -427,7 +440,7 @@ void fitRibbonPage(GtkWidget*, GtkAllocation* allocation, GtkBox* page)
 
 }
 
-GtkWidget* createRibbon()
+GtkWidget* createRibbon(GtkWindow* frame)
 {
     static const bool initialized = (installRibbonStyle(), true);
     (void)initialized;
@@ -439,7 +452,37 @@ GtkWidget* createRibbon()
     gtk_stack_switcher_set_stack(GTK_STACK_SWITCHER(switcher), GTK_STACK(stack));
     gtk_style_context_add_class(gtk_widget_get_style_context(switcher), "revpad-tabs");
     gtk_widget_set_halign(switcher, GTK_ALIGN_START);
-    gtk_box_pack_start(GTK_BOX(layout), switcher, FALSE, FALSE, 0);
+    auto* header = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
+    auto* toggle = gtk_check_button_new_with_label("Ribbon");
+    gtk_widget_set_name(toggle, "ribbon-toggle");
+    auto* toggleAction = g_simple_action_new("toggle-ribbon", nullptr);
+    g_signal_connect_object(toggleAction, "activate", G_CALLBACK(gtk_button_clicked), toggle, G_CONNECT_SWAPPED);
+    g_action_map_add_action(G_ACTION_MAP(frame), G_ACTION(toggleAction));
+    g_object_unref(toggleAction);
+    auto* app = gtk_window_get_application(frame);
+    auto** accels = gtk_application_get_accels_for_action(app, "win.toggle-ribbon");
+    if (accels[0])
+    {
+        guint key;
+        GdkModifierType modifiers;
+        gtk_accelerator_parse(accels[0], &key, &modifiers);
+        auto* label = gtk_accelerator_get_label(key, modifiers);
+        gtk_widget_set_tooltip_text(toggle, (std::string("Show or hide the ribbon (") + label + ")").c_str());
+        g_free(label);
+    }
+    g_strfreev(accels);
+    gtk_widget_set_margin_start(toggle, 4);
+    gtk_box_pack_start(GTK_BOX(header), toggle, FALSE, FALSE, 0);
+    auto* palette = gtk_button_new_with_label("Command Palette");
+    gtk_button_set_relief(GTK_BUTTON(palette), GTK_RELIEF_NONE);
+    gtk_style_context_add_class(gtk_widget_get_style_context(palette), "revpad-command");
+    gtk_actionable_set_action_name(GTK_ACTIONABLE(palette), "win.palette");
+    for (const auto& command : commands)
+        if (g_str_equal(command.action, "palette"))
+            gtk_widget_set_tooltip_text(palette, ("Command Palette (" + shortcutLabel(command) + ")").c_str());
+    gtk_box_pack_start(GTK_BOX(header), palette, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(header), switcher, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(layout), header, FALSE, FALSE, 0);
     gtk_box_pack_start(GTK_BOX(layout), stack, FALSE, FALSE, 0);
 
     auto* primaryLabels = gtk_size_group_new(GTK_SIZE_GROUP_VERTICAL);
@@ -487,6 +530,16 @@ GtkWidget* createRibbon()
     gtk_box_pack_start(GTK_BOX(layout), gtk_separator_new(GTK_ORIENTATION_HORIZONTAL), FALSE, FALSE, 0);
     g_object_unref(primaryLabels);
     g_object_unref(footers);
+    gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(toggle), Preferences::get().flag("show-ribbon", true));
+    for (auto* part : {switcher, stack})
+    {
+        gtk_widget_show_all(part);
+        gtk_widget_set_no_show_all(part, TRUE);
+        g_object_bind_property(toggle, "active", part, "visible", G_BINDING_SYNC_CREATE);
+    }
+    g_signal_connect(toggle, "toggled", G_CALLBACK(+[](GtkToggleButton* button, gpointer) {
+        Preferences::get().setFlag("show-ribbon", gtk_toggle_button_get_active(button));
+    }), nullptr);
     return layout;
 }
 
@@ -508,7 +561,7 @@ void chooseCommand(GtkWindow* parent)
         if (launchers[i].command.empty())
             continue;
         auto slot = std::to_string(i);
-        rows.push_back({launchers[i].label.empty() ? "Custom Command " + slot : launchers[i].label, "Ctrl+R, " + slot});
+        rows.push_back({launchers[i].label.empty() ? "Custom Command " + slot : launchers[i].label, ""});
         custom.push_back("launch-" + slot);
     }
     int selected = chooseRow(parent, "Command Palette", "Find a command", "_Run", rows);

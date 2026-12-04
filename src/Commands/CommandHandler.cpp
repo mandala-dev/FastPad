@@ -112,7 +112,8 @@ void CCommandHandler::Init(void* obj)
     Add<CCmdThemeLight>(obj);
     Add<CCmdThemeDark>(obj);
     Add<CCmdThemeSystem>(obj);
-    Add<CCmdOpen>(obj);
+    Add<CCmdOpen>(obj, cmdOpen);
+    Add<CCmdOpen>(obj, cmdOpenFolder);
     Add<CCmdSave>(obj);
     Add<CCmdSaveAll>(obj);
     Add<CCmdSaveAuto>(obj);

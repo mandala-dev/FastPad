@@ -15,14 +15,14 @@ void configureLaunchers(GtkWindow* parent)
     gtk_grid_set_column_spacing(GTK_GRID(grid), 8);
     gtk_container_set_border_width(GTK_CONTAINER(grid), 10);
     gtk_container_add(GTK_CONTAINER(gtk_dialog_get_content_area(GTK_DIALOG(dialog))), grid);
-    gtk_grid_attach(GTK_GRID(grid), gtk_label_new("Shortcut"), 0, 0, 1, 1);
+    gtk_grid_attach(GTK_GRID(grid), gtk_label_new("Slot"), 0, 0, 1, 1);
     gtk_grid_attach(GTK_GRID(grid), gtk_label_new("Name"), 1, 0, 1, 1);
     gtk_grid_attach(GTK_GRID(grid), gtk_label_new("Command and arguments"), 2, 0, 1, 1);
     std::array<GtkEntry*, 10> names{}, entries{};
     for (size_t i = 0; i < commands.size(); ++i)
     {
-        auto key = "Ctrl+R, " + std::to_string(i);
-        gtk_grid_attach(GTK_GRID(grid), gtk_label_new(key.c_str()), 0, i + 1, 1, 1);
+        auto slot = std::to_string(i);
+        gtk_grid_attach(GTK_GRID(grid), gtk_label_new(slot.c_str()), 0, i + 1, 1, 1);
         names[i] = GTK_ENTRY(gtk_entry_new());
         entries[i] = GTK_ENTRY(gtk_entry_new());
         gtk_entry_set_width_chars(entries[i], 44);

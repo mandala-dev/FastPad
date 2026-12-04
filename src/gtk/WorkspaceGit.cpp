@@ -37,7 +37,7 @@ void PathStatus::merge(PathStatus other)
     worktree = strongest(worktree, other.worktree);
 }
 
-WorkspaceStatus readWorkspaceStatus(GFile* folder, GCancellable* cancel)
+std::optional<WorkspaceStatus> readWorkspaceStatus(GFile* folder, GCancellable* cancel)
 {
     auto* name = g_file_get_path(folder);
     if (!name)
@@ -53,12 +53,13 @@ WorkspaceStatus readWorkspaceStatus(GFile* folder, GCancellable* cancel)
     auto bytes = gitOutput(directory.c_str(), command, cancel);
     WorkspaceStatus result;
     if (!bytes)
-        return result;
-    auto add = [&](std::string_view relative, PathStatus mark) {
+        return {};
+    auto add = [&](std::string_view relative, PathStatus mark, bool listed) {
         auto path = (std::filesystem::path(*root) / relative).lexically_normal();
         auto inside = path.lexically_relative(directory);
         if (inside.empty() || *inside.begin() == "..")
             return;
+        if (listed) result[path.string()].listed = true;
         for (;;)
         {
             result[path.string()].merge(mark);
@@ -74,7 +75,7 @@ WorkspaceStatus readWorkspaceStatus(GFile* folder, GCancellable* cancel)
         if (end == records.npos || end < 4)
             break;
         PathStatus code{records[0], records[1]};
-        add(records.substr(3, end - 3), code);
+        add(records.substr(3, end - 3), code, true);
         records.remove_prefix(end + 1);
         if (code.index == 'R' || code.index == 'C' || code.worktree == 'R' || code.worktree == 'C')
         {
@@ -82,7 +83,7 @@ WorkspaceStatus readWorkspaceStatus(GFile* folder, GCancellable* cancel)
             if (end == records.npos)
                 break;
             if (code.index == 'R' || code.worktree == 'R')
-                add(records.substr(0, end), {'D',' '});
+                add(records.substr(0, end), {'D',' '}, false);
             records.remove_prefix(end + 1);
         }
     }

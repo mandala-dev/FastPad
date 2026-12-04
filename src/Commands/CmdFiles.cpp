@@ -45,18 +45,24 @@ bool CCmdOpen::Execute()
     if (CAppUtils::FailedShowMessage(hr))
         return false;
 
-    // allow the user to enter a filename that does not exist yet
-    dwOptions &= ~(FOS_FILEMUSTEXIST);
+    const bool pickFolder = m_command == cmdOpenFolder;
+    if (pickFolder)
+        dwOptions |= FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM;
+    else
+        dwOptions = (dwOptions & ~FOS_FILEMUSTEXIST) | FOS_ALLOWMULTISELECT;
 
     // If we can't set our options, we have no idea what's happening
     // so don't continue.
-    hr = pfd->SetOptions(dwOptions | FOS_ALLOWMULTISELECT);
+    hr = pfd->SetOptions(dwOptions);
     if (CAppUtils::FailedShowMessage(hr))
         return false;
 
     // Set the standard title.
     ResString rTitle(g_hRes, IDS_APP_TITLE);
-    pfd->SetTitle(rTitle);
+    if (pickFolder)
+        pfd->SetTitle(L"Open Folder");
+    else
+        pfd->SetTitle(rTitle);
 
     // Set the default folder to the folder of the current tab.
     if (HasActiveDocument())

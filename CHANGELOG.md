@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Ctrl+R opens Open Recent and Ctrl+Shift+O opens a workspace folder. On macOS, use Command in place of Ctrl. The old Ctrl+R launcher sequences have been removed.
+
+- Every GTK ribbon command has a keyboard shortcut. Hover over a button or open the command palette to find its binding. Ctrl+F1 (Command+F1 on macOS) toggles the ribbon.
+
+- On Linux and macOS, uncheck Ribbon to collapse it to a thin row that keeps the Command Palette button accessible. RevPad remembers the choice across launches.
+
+- On Linux and macOS, Open Folder is the second Main ribbon button. The workspace opens in Git Changes view, grouping changed files by relative folder. Switch to All Files at the top to browse the entire workspace. Drag the highlighted divider to resize the pane.
+
 ## v1.7
 
 - The Apple Silicon macOS preview shares the GTK 3 editor with Linux. It opens text and source files from Finder, provides a macOS menu bar and Command-key shortcuts, and supports syntax-highlighted clipboard content.

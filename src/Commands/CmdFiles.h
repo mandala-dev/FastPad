@@ -22,15 +22,18 @@
 class CCmdOpen : public ICommand
 {
 public:
-    CCmdOpen(void* obj)
-        : ICommand(obj)
+    CCmdOpen(void* obj, UINT command)
+        : ICommand(obj), m_command(command)
     {
     }
 
     ~CCmdOpen() override = default;
 
     bool Execute() override;
-    UINT GetCmdId() override { return cmdOpen; }
+    UINT GetCmdId() override { return m_command; }
+
+private:
+    UINT m_command;
 };
 
 class CCmdSave : public ICommand

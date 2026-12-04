@@ -89,6 +89,9 @@
         <Image>res/keyS.png</Image>
       </Command.SmallImages>
     </Command>
+    <Command Name="cmdOpenFolder" Id="10024" LabelTitle="Open Folder" TooltipTitle="Open Folder" TooltipDescription="Opens a workspace folder">
+      <Command.LargeImages><Image>res/OpenL.png</Image></Command.LargeImages>
+    </Command>
     <Command Name="cmdOpen" LabelTitle="&amp;Open" TooltipTitle="Open Files" TooltipDescription="Opens one or more files" Keytip="O">
       <Command.LargeImages>
         <Image>res/OpenL.png</Image>
@@ -1028,8 +1031,9 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
               <Scale Group="cmdSpellCheckGroup" Size="Small" />
             </ScalingPolicy>
           </Tab.ScalingPolicy>
-          <Group CommandName="cmdGroupFile" SizeDefinition="ThreeButtons">
+          <Group CommandName="cmdGroupFile" SizeDefinition="FourButtons">
             <Button CommandName="cmdRecentFolder" />
+            <Button CommandName="cmdOpenFolder" />
             <Button CommandName="cmdOpen" />
             <SplitButton CommandName="cmdGroupSaveBtn">
               <SplitButton.ButtonItem>

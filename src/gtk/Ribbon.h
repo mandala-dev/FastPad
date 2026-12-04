@@ -1,6 +1,6 @@
 #pragma once
 #include <gtk/gtk.h>
 
-GtkWidget* createRibbon();
+GtkWidget* createRibbon(GtkWindow* frame);
 void registerShortcuts(GtkApplication* app);
 void chooseCommand(GtkWindow* parent);

@@ -266,6 +266,12 @@ void CKeyboardShortcutHandler::Load(const CSimpleIni& ini)
                         break;
                 } // switch
             }
+            // Older generated shortcuts.ini files copied the built-in launcher chords.
+            if (accel.fVirt == FCONTROL && accel.key1 == 'R' &&
+                ((accel.cmd == cmdLaunchConsole && accel.key2 == 'C') ||
+                 (accel.cmd == cmdLaunchExplorer && accel.key2 == 'E') ||
+                 (accel.key2 >= '0' && accel.key2 <= '9' && accel.cmd == cmdLaunchCustom0 + (accel.key2 - '0'))))
+                continue;
             m_accelerators.push_back(std::move(accel));
         }
     }

@@ -213,6 +213,16 @@ void run(const fs::path& home)
     gtk_notebook_set_current_page(book, 0);
     g_action_group_activate_action(G_ACTION_GROUP(frame), "close", nullptr);
     check(book && gtk_notebook_get_n_pages(book) == 1, "Opening file did not create one tab");
+    auto* ribbonToggle = GTK_TOGGLE_BUTTON(childOfType(GTK_WIDGET(frame), GTK_TYPE_CHECK_BUTTON, "ribbon-toggle"));
+    auto* ribbon = gtk_widget_get_parent(gtk_widget_get_parent(GTK_WIDGET(ribbonToggle)));
+    auto* commands = childOfType(ribbon, GTK_TYPE_STACK);
+    auto* tabs = childOfType(ribbon, GTK_TYPE_STACK_SWITCHER);
+    g_action_group_activate_action(G_ACTION_GROUP(frame), "toggle-ribbon", nullptr);
+    gtk_widget_show_all(ribbon);
+    check(!gtk_widget_get_visible(tabs) && !gtk_widget_get_visible(commands) && gtk_widget_get_visible(GTK_WIDGET(ribbonToggle)) &&
+          !Preferences::get().flag("show-ribbon", true), "Collapsed ribbon did not retain only its toggle");
+    gtk_toggle_button_set_active(ribbonToggle, TRUE);
+    check(gtk_widget_get_visible(tabs) && gtk_widget_get_visible(commands), "Ribbon did not expand again");
     auto sci = editor(book);
     auto action = [&](const char* command) { g_action_group_activate_action(G_ACTION_GROUP(frame), command, nullptr); };
     check(sci.EOLMode() == Scintilla::EndOfLine::CrLf && sci.TabWidth() == 3 && sci.Indent() == 3, "Formatting was not detected");
@@ -484,15 +494,14 @@ void run(const fs::path& home)
     check(sci.StringOfRange({0, 2}) == "{}" && sci.CurrentPos() == 1, "Curly braces did not leave the caret between the pair");
     sci.Undo();
     sci.SetSel(0, 10);
-    switchKey("key-press-event", GDK_KEY_r, GDK_CONTROL_MASK);
-    switchKey("key-press-event", GDK_KEY_7, GDK_CONTROL_MASK);
+    action("launch-7");
     auto result = source.parent_path() / "launch-result";
     auto expected = source.parent_path().string() + "\n" + source.string() + "\n" + source.parent_path().string() +
                     "\nsample file\ncpp\n0\n10\nint answer\nint%20answer";
     waitFor([&] {
         std::ifstream input(result);
         return std::string(std::istreambuf_iterator<char>(input), {}) == expected;
-    }, "Custom command chord failed to preserve argument boundaries, editor context, or working directory");
+    }, "Custom command failed to preserve argument boundaries, editor context, or working directory");
     sci.SetEmptySelection(0);
     switchKey("key-press-event", GDK_KEY_F6, GDK_MOD1_MASK);
     check(sci.LineFromPosition(sci.CurrentPos()) == 1, "Scintilla keyboard command did not move the caret");
@@ -1070,16 +1079,41 @@ void run(const fs::path& home)
     action("system-theme");
     g_object_set(settings, "gtk-theme-name", previousTheme, nullptr);
     g_free(previousTheme);
+    fs::create_directories(root / "nested" / "module");
+    std::ofstream(root / "nested" / "module" / "pending.txt") << "pending";
     open(app, root);
     auto* folder = g_file_new_for_path(root.c_str());
     auto* cancel = g_cancellable_new();
     auto marks = readWorkspaceStatus(folder, cancel);
     g_object_unref(cancel);
     g_object_unref(folder);
-    check(marks[source].worktree == 'M' && marks[root / "src"].summary() == 'M', "Git status or folder aggregation failed");
+    check(marks && marks->at(source).worktree == 'M' && marks->at(root / "src").summary() == 'M', "Git status or folder aggregation failed");
 
     auto* workspace = GTK_WIDGET(g_object_get_data(G_OBJECT(frame), "workspace-pane"));
-    auto* tree = GTK_TREE_VIEW(childOfType(workspace, GTK_TYPE_TREE_VIEW));
+    auto* changes = GTK_TREE_VIEW(childOfType(workspace, GTK_TYPE_TREE_VIEW, "workspace-git-changes"));
+    waitFor([&] { return changes && gtk_widget_get_mapped(GTK_WIDGET(changes)); },
+            "Git Changes was not the default workspace view");
+    auto* changedModel = gtk_tree_view_get_model(changes);
+    auto hasRow = [&](const char* text, GtkTreeIter* parent, GtkTreeIter& found) {
+        for (bool valid = gtk_tree_model_iter_children(changedModel, &found, parent); valid;
+             valid = gtk_tree_model_iter_next(changedModel, &found))
+        {
+            char* label = nullptr;
+            gtk_tree_model_get(changedModel, &found, 0, &label, -1);
+            bool matches = g_strcmp0(label, text) == 0;
+            g_free(label);
+            if (matches) return true;
+        }
+        return false;
+    };
+    GtkTreeIter directory, changedFile;
+    waitFor([&] { return hasRow("nested/module", nullptr, directory) && hasRow("pending.txt", &directory, changedFile); },
+            "Git Changes did not group an untracked file by its full workspace-relative folder");
+    check(!hasRow(".editorconfig", nullptr, changedFile), "Git Changes included an unchanged tracked file");
+    fs::remove(root / "nested" / "module" / "pending.txt");
+    refreshWorkspaceStatus(workspace);
+    waitFor([&] { return !hasRow("nested/module", nullptr, directory); }, "Git Changes retained an empty folder after refresh");
+    auto* tree = GTK_TREE_VIEW(childOfType(workspace, GTK_TYPE_TREE_VIEW, "workspace-all-files"));
     auto* treeModel = gtk_tree_view_get_model(tree);
     action("reveal-file");
     waitFor([&] {
