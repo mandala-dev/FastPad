@@ -25,6 +25,7 @@ struct GitPathLess
 };
 using GitDirectories = std::set<std::wstring, GitPathLess>;
 using GitStatusMap = std::map<std::wstring, GitMark, GitPathLess>;
+bool HasTrackedGitChanges(const std::wstring& directory, const std::atomic_bool& stopping);
 GitStatusMap ReadGitStatus(const GitDirectories& directories, const std::atomic_bool& stopping);
 
 

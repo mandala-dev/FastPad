@@ -37,7 +37,7 @@ public:
 
     void dismissIfMoved(Scintilla::ScintillaCall& editor)
     {
-        // Scintilla can report F7's own scroll and selection after the popup opens.
+        // Scintilla can report change navigation's own scroll and selection after the popup opens.
         if (m_line >= 0 && (m_top != editor.FirstVisibleLine() || m_offset != editor.XOffset() ||
                              m_caret != editor.CurrentPos() || m_anchor != editor.Anchor()))
             dismiss(editor);

@@ -37,6 +37,17 @@ void PathStatus::merge(PathStatus other)
     worktree = strongest(worktree, other.worktree);
 }
 
+bool hasTrackedWorkspaceChanges(GFile* folder, GCancellable* cancel)
+{
+    auto* directory = g_file_get_path(folder);
+    if (!directory) return false;
+    const char* command[] = {"git", "--no-optional-locks", "status", "--porcelain=v1", "--untracked-files=no",
+                             "--ignore-submodules=untracked", "--", ".", nullptr};
+    auto result = gitOutput(directory, command, cancel);
+    g_free(directory);
+    return result && !result->empty();
+}
+
 std::optional<WorkspaceStatus> readWorkspaceStatus(GFile* folder, GCancellable* cancel)
 {
     auto* name = g_file_get_path(folder);

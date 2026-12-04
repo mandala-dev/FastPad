@@ -1240,6 +1240,13 @@ void recent(GSimpleAction* action, GVariant*, gpointer data)
     auto* dialog = gtk_dialog_new_with_buttons(folders ? "Recent Folders" : "Open Recent", GTK_WINDOW(tab.frame),
         GTK_DIALOG_MODAL, "_Cancel", GTK_RESPONSE_CANCEL, "_Open", GTK_RESPONSE_ACCEPT, nullptr);
     auto* list = gtk_list_box_new();
+    g_signal_connect(list, "style-updated", G_CALLBACK(+[](GtkWidget* list, gpointer) {
+        auto* style = gtk_widget_get_style_context(list);
+        if (editorUsesDarkTheme())
+            gtk_style_context_add_class(style, "revpad-dark-recents");
+        else
+            gtk_style_context_remove_class(style, "revpad-dark-recents");
+    }), nullptr);
     auto* scroll = gtk_scrolled_window_new(nullptr, nullptr);
     gtk_container_add(GTK_CONTAINER(scroll), list);
     gtk_box_pack_start(GTK_BOX(gtk_dialog_get_content_area(GTK_DIALOG(dialog))), scroll, TRUE, TRUE, 0);
@@ -1258,7 +1265,13 @@ void recent(GSimpleAction* action, GVariant*, gpointer data)
         auto* heading = gtk_label_new(group ? "Folders" : "Files");
         gtk_widget_set_halign(heading, GTK_ALIGN_START);
         gtk_style_context_add_class(gtk_widget_get_style_context(heading), GTK_STYLE_CLASS_TITLE);
-        gtk_list_box_row_set_header(row, heading);
+        auto* header = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+        gtk_box_pack_start(GTK_BOX(header), heading, FALSE, FALSE, 0);
+        auto* divider = gtk_separator_new(GTK_ORIENTATION_HORIZONTAL);
+        gtk_widget_set_valign(divider, GTK_ALIGN_CENTER);
+        gtk_box_pack_start(GTK_BOX(header), divider, TRUE, TRUE, 0);
+        gtk_widget_show_all(header);
+        gtk_list_box_row_set_header(row, header);
     }, nullptr, nullptr);
     auto refresh = [&](const std::string& selected) {
         auto* children = gtk_container_get_children(GTK_CONTAINER(list));
@@ -2567,7 +2580,7 @@ void openDocument(GtkApplication* app, GFile* file, const Draft* draft, MissingF
     g_signal_connect(window->widget, "event", G_CALLBACK(+[](GtkWidget*, GdkEvent* event, gpointer data) -> gboolean {
         auto& tab = *static_cast<EditorTab*>(data);
         if (tab.git && (event->type == GDK_BUTTON_PRESS || event->type == GDK_SCROLL ||
-                        (event->type == GDK_KEY_PRESS && !event->key.is_modifier && event->key.keyval != GDK_KEY_F7)))
+                        (event->type == GDK_KEY_PRESS && !event->key.is_modifier && event->key.keyval != GDK_KEY_F9 && event->key.keyval != GDK_KEY_F10)))
             tab.git->dismissDeletion();
         return FALSE;
     }), window);

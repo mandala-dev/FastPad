@@ -28,6 +28,7 @@ class FileTreeItem
 public:
     FileTreeItem() {}
     std::wstring path;
+    std::wstring displayPath;
     bool         isDir = false;
     bool         isDot = false;
     bool         busy  = false;
@@ -55,11 +56,16 @@ public:
     bool         Init(HINSTANCE hInst, HWND hParent);
     const GitStatusMap* gitMarks = nullptr;
     void UpdateGitLabels();
+    void ApplyWorkspaceMode(unsigned generation, bool changesOnly);
+    bool NeedsWorkspaceMode() const { return m_chooseView; }
+    void SetChangesOnly(bool enabled);
+    bool ChangesOnly() const { return m_changesOnly; }
+    unsigned WorkspaceGeneration() const { return m_workspaceGeneration; }
     GitDirectories GetGitDirectories() const;
     bool         TracksDocuments() const { return m_trackDocuments; }
     void         EnableDocumentTracking() { m_trackDocuments = true; }
     void         Clear();
-    void         SetPath(const std::wstring& path, bool forceRefresh = true);
+    void         SetPath(const std::wstring& path, bool forceRefresh = true, bool openedFolder = false);
     std::wstring GetPath() const { return m_path; }
     HTREEITEM    GetHitItem() const;
     void         ExpandItem(HTREEITEM hItem, bool expand);
@@ -92,6 +98,10 @@ protected:
     void OnClose() override;
 
 private:
+    bool                               m_chooseView = false;
+    bool                               m_changesOnly = false;
+    bool                               m_refreshAfterListing = false;
+    unsigned                           m_workspaceGeneration = 0;
     bool                               m_trackDocuments = false;
     std::wstring                       m_path;
     int                                m_nBlockRefresh;

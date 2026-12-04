@@ -43,6 +43,7 @@ struct Workspace
     GtkTreeView* changes{};
     GtkStack* modes{};
     guint poll{};
+    bool chooseModeOnOpen = false;
     bool statusReady = false, statusAvailable = false;
     std::map<std::string, std::unique_ptr<DirectoryWatch>> watches;
     guint gitTimer{};
@@ -520,7 +521,15 @@ GtkWidget* createWorkspace(GtkApplication* app, OpenWorkspaceFile open)
     };
     addMode(state->changes, "changes", "Git Changes");
     addMode(tree, "all", "All Files");
-    gtk_stack_set_visible_child_name(state->modes, "changes");
+    gtk_stack_set_visible_child_name(state->modes, "all");
+    g_signal_connect(state->modes, "notify::visible-child", G_CALLBACK(+[](GtkStack*, GParamSpec*, gpointer data) {
+        static_cast<Workspace*>(data)->chooseModeOnOpen = false;
+    }), state);
+    gtk_container_foreach(GTK_CONTAINER(switcher), +[](GtkWidget* button, gpointer data) {
+        g_signal_connect(button, "clicked", G_CALLBACK(+[](GtkButton*, gpointer data) {
+            static_cast<Workspace*>(data)->chooseModeOnOpen = false;
+        }), data);
+    }, state);
     state->poll = g_timeout_add_seconds(5, +[](gpointer data) -> gboolean {
         auto& state = *static_cast<Workspace*>(data);
         if (gtk_widget_get_mapped(GTK_WIDGET(state.changes)) && !state.gitCancel && !state.gitTimer)
@@ -548,6 +557,22 @@ void setWorkspaceFolder(GtkWidget* pane, GFile* directory, bool remember)
     g_set_object(&state.root, directory);
     state.watches.clear();
     state.marks.clear();
+    gtk_stack_set_visible_child_name(state.modes, "all");
+    state.chooseModeOnOpen = true;
+    // The full status includes untracked files and can take longer on large checkouts.
+    auto* probe = g_task_new(directory, state.cancel, +[](GObject*, GAsyncResult* result, gpointer data) {
+        auto* task = G_TASK(result);
+        if (g_cancellable_is_cancelled(g_task_get_cancellable(task))) return;
+        auto& state = *static_cast<Workspace*>(data);
+        if (!state.chooseModeOnOpen) return;
+        state.chooseModeOnOpen = false;
+        if (g_task_propagate_boolean(task, nullptr))
+            gtk_stack_set_visible_child_name(state.modes, "changes");
+    }, &state);
+    g_task_run_in_thread(probe, +[](GTask* task, gpointer folder, gpointer, GCancellable* cancel) {
+        g_task_return_boolean(task, hasTrackedWorkspaceChanges(G_FILE(folder), cancel));
+    });
+    g_object_unref(probe);
     state.statusReady = false;
     gtk_tree_store_clear(GTK_TREE_STORE(gtk_tree_view_get_model(state.changes)));
     updateChanges(state);
@@ -586,6 +611,7 @@ void revealWorkspaceFile(GtkWidget* pane, GFile* file)
         g_object_unref(parent);
     }
     gtk_widget_show(pane);
+    state.chooseModeOnOpen = false;
     gtk_stack_set_visible_child_name(state.modes, "all");
     g_set_object(&state.reveal, file);
     selectRequestedFile(state);

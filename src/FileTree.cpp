@@ -115,8 +115,16 @@ void CFileTree::Clear()
     TreeView_DeleteAllItems(*this);
 }
 
-void CFileTree::SetPath(const std::wstring& path, bool forceRefresh)
+void CFileTree::SetPath(const std::wstring& path, bool forceRefresh, bool openedFolder)
 {
+    if (openedFolder || m_path != path)
+    {
+        ++m_workspaceGeneration;
+        m_chooseView = true;
+        m_changesOnly = false;
+        PostMessage(GetParent(*this), WM_GITSTATUSCHANGED, 0, 0);
+        InvalidateUICommand(cmdWorkspaceChangesOnly, UI_INVALIDATIONS_PROPERTY, &UI_PKEY_BooleanValue);
+    }
     if (m_bRootBusy && (m_path != path))
     {
         m_bStop     = true;
@@ -415,6 +423,11 @@ LRESULT CALLBACK CFileTree::WinMsgHandler(HWND hwnd, UINT uMsg, WPARAM wParam, L
             }
         }
             MarkActiveDocument(wParam == 0, false);
+            if (m_refreshAfterListing && !m_bRootBusy)
+            {
+                m_refreshAfterListing = false;
+                Refresh(TVI_ROOT);
+            }
             break;
         case WM_TIMER:
             HandleChangeNotifications();
@@ -559,6 +572,25 @@ void CFileTree::Refresh(HTREEITEM refreshRoot, bool force /*= false*/, bool expa
         }
     }
 
+    if (m_changesOnly && refreshRoot == TVI_ROOT && gitMarks)
+    {
+        auto data = std::make_unique<FileTreeData>();
+        data->refreshPath = m_path;
+        data->refreshRoot = TVI_ROOT;
+        for (auto it = gitMarks->rbegin(); it != gitMarks->rend(); ++it)
+        {
+            const auto& [path, mark] = *it;
+            if (mark.folder || !PathIsChild(m_path, path)) continue;
+            auto item = std::make_unique<FileTreeItem>();
+            item->path = path;
+            auto start = m_path.size();
+            if (start < path.size() && IsFolderSeparator(path[start])) ++start;
+            item->displayPath = path.substr(start);
+            data->data.push_back(std::move(item));
+        }
+        SendMessage(*this, WM_THREADRESULTREADY, 0, reinterpret_cast<LPARAM>(data.release()));
+        return;
+    }
     m_threadsRunning = true;
 
     std::thread(&CFileTree::RefreshThread, this, refreshRoot, refreshPath, expanding).detach();
@@ -881,6 +913,7 @@ void CFileTree::HandleChangeNotifications()
     if (changedPaths.empty())
         return;
     PostMessage(GetParent(*this), WM_GITSTATUSCHANGED, 0, 0);
+    if (m_changesOnly) return; // The Git status result supplies this view.
     if (changedPaths.size() > 20)
     {
         // more than twenty new and/or deleted files: just
@@ -981,7 +1014,7 @@ void CFileTree::HandleChangeNotifications()
 
 static std::wstring GitItemLabel(const FileTreeItem& item, const GitStatusMap* marks)
 {
-    auto label = CPathUtils::GetFileName(item.path);
+    auto label = item.displayPath.empty() ? CPathUtils::GetFileName(item.path) : item.displayPath;
     if (marks && !item.maxDummy && !item.isDot)
     {
         auto it = marks->find(item.path);
@@ -994,8 +1027,31 @@ static std::wstring GitItemLabel(const FileTreeItem& item, const GitStatusMap* m
     return label;
 }
 
+void CFileTree::SetChangesOnly(bool enabled)
+{
+    m_chooseView = false;
+    m_changesOnly = enabled;
+    InvalidateUICommand(cmdWorkspaceChangesOnly, UI_INVALIDATIONS_PROPERTY, &UI_PKEY_BooleanValue);
+    if (m_bRootBusy)
+        m_refreshAfterListing = true;
+    else
+        Refresh(TVI_ROOT);
+}
+
+void CFileTree::ApplyWorkspaceMode(unsigned generation, bool changesOnly)
+{
+    if (generation != m_workspaceGeneration || !m_chooseView) return;
+    m_chooseView = false;
+    if (changesOnly != m_changesOnly) SetChangesOnly(changesOnly);
+}
+
 void CFileTree::UpdateGitLabels()
 {
+    if (m_changesOnly)
+    {
+        SetChangesOnly(true);
+        return;
+    }
     RecurseTree(TreeView_GetRoot(*this), [&](HTREEITEM handle) {
         const auto* item = GetFileTreeItem(*this, handle);
         if (item && !item->isDot && !item->maxDummy)

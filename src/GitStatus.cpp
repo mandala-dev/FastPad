@@ -121,6 +121,15 @@ static std::wstring FindGit()
     return exe;
 }
 
+bool HasTrackedGitChanges(const std::wstring& directory, const std::atomic_bool& stopping)
+{
+    const auto exe = FindGit();
+    std::string status;
+    return !exe.empty() && RunGit(exe, directory,
+        L"git --no-optional-locks -c core.fsmonitor=false status --porcelain=v1 --untracked-files=no --ignore-submodules=untracked -- .",
+        status, stopping) && !status.empty();
+}
+
 GitStatusMap ReadGitStatus(const GitDirectories& directories, const std::atomic_bool& stopping)
 {
     GitDirectories roots;

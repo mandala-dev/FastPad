@@ -2,9 +2,11 @@
 
 ## Unreleased
 
+- F9 goes to the next Git change and F10 to the previous one. Opening a workspace selects Git Changes for tracked edits and All Files for clean, untracked-only, or non-Git folders.
+
 - Deleted Git lines appear in a transient popup. Scrolling, switching focus, or running another command dismisses it.
 
-- Open Recent groups folders and files, with pinned items first in each group. Startup reopens the last workspace folder if it still exists.
+- Open Recent separates Folders and Files with labeled horizontal dividers and lists pinned items first in each group. Startup reopens the last workspace folder if it still exists.
 
 - Linux development builds and local installs include the pinned Cppcheck engine used in the release archive.
 
@@ -14,7 +16,7 @@
 
 - On Linux and macOS, uncheck Ribbon to collapse it to a thin row that keeps the Command Palette button accessible. RevPad remembers the choice across launches.
 
-- On Linux and macOS, Open Folder is the second Main ribbon button. The workspace opens in Git Changes view, grouping changed files by relative folder. Switch to All Files at the top to browse the entire workspace. Drag the highlighted divider to resize the pane.
+- On Linux and macOS, Open Folder is the second Main ribbon button. The Git Changes view groups changed files by relative folder. Switch to All Files at the top to browse the entire workspace. Drag the highlighted divider to resize the pane.
 
 ## v1.7
 

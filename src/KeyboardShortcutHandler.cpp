@@ -266,6 +266,11 @@ void CKeyboardShortcutHandler::Load(const CSimpleIni& ini)
                         break;
                 } // switch
             }
+            // Generated user files from earlier releases also contain these former defaults.
+            if (!accel.key2 && ((accel.cmd == cmdFileTree && accel.key1 == VK_F9 && !accel.fVirt) ||
+                (accel.cmd == cmdNextGitChange && accel.key1 == VK_F7 && !accel.fVirt) ||
+                (accel.cmd == cmdPrevGitChange && accel.key1 == VK_F7 && accel.fVirt == FSHIFT)))
+                continue;
             // Older generated shortcuts.ini files copied the built-in launcher chords.
             if (accel.fVirt == FCONTROL && accel.key1 == 'R' &&
                 ((accel.cmd == cmdLaunchConsole && accel.key2 == 'C') ||

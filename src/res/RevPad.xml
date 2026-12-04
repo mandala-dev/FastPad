@@ -960,6 +960,8 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
     <Command Name="cmdCodeReview" LabelTitle="Code Review" TooltipDescription="Review workspace C/C++ code for duplicate functions, magic numbers, and Cppcheck findings">
       <Command.LargeImages><Image>res/FindNextSelL.png</Image></Command.LargeImages>
     </Command>
+    <Command Name="cmdWorkspaceChangesOnly" Id="10025" LabelTitle="Git Changes Only" TooltipTitle="Git Changes Only" TooltipDescription="Switch the workspace between changed files and all files" />
+    <Command Name="cmdWorkspaceViewMenu" Id="10026" />
     <Command Name="cmdWorkspaceGroup" LabelTitle="Workspace" />
   </Application.Commands>
   <Application.Views>
@@ -1355,7 +1357,12 @@ Hold down the Shift key to show EOLs as well." Keytip="WS">
                 </Row>
               </GroupSizeDefinition>
             </SizeDefinition>
-            <ToggleButton CommandName="cmdFileTree" />
+            <SplitButton CommandName="cmdWorkspaceViewMenu">
+              <SplitButton.ButtonItem>
+                <ToggleButton CommandName="cmdFileTree" />
+              </SplitButton.ButtonItem>
+              <ToggleButton CommandName="cmdWorkspaceChangesOnly" />
+            </SplitButton>
             <SplitButton CommandName="cmdGroupWrapLines">
               <SplitButton.ButtonItem>
                 <ToggleButton CommandName="cmdLineWrap" />

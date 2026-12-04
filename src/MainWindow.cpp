@@ -562,6 +562,8 @@ STDMETHODIMP CMainWindow::UpdateProperty(
 {
     UNREFERENCED_PARAMETER(pPropVarCurrentValue);
 
+    if (nCmdID == cmdWorkspaceChangesOnly && key == UI_PKEY_BooleanValue)
+        return UIInitPropertyFromBoolean(key, m_fileTree.ChangesOnly(), pPropVarNewValue);
     if (nCmdID == cmdShowGitChanges && key == UI_PKEY_BooleanValue)
         return UIInitPropertyFromBoolean(key, m_showGitChanges, pPropVarNewValue);
     HRESULT hr    = E_NOTIMPL;
@@ -939,6 +941,9 @@ LRESULT CALLBACK CMainWindow::WinMsgHandler(HWND hwnd, UINT uMsg, WPARAM wParam,
         }
         break;
 
+        case WM_WORKSPACEGITMODE:
+            m_fileTree.ApplyWorkspaceMode(static_cast<unsigned>(wParam), lParam != 0);
+            return 0;
         case WM_GITSTATUSCHANGED:
             m_gitRefreshNeeded = true;
             return 0;
@@ -1634,7 +1639,16 @@ void CMainWindow::RefreshGitStatus()
     }
     m_gitLastRefresh = GetTickCount64();
     m_gitRefreshNeeded = false;
-    m_gitJob = std::async(std::launch::async, ReadGitStatus, std::move(dirs), std::cref(m_gitStopping));
+    auto folder = m_fileTree.NeedsWorkspaceMode() ? m_fileTree.GetPath() : std::wstring{};
+    m_gitJob = std::async(std::launch::async, [this, dirs = std::move(dirs), folder = std::move(folder),
+                                               generation = m_fileTree.WorkspaceGeneration(), hwnd = m_hwnd] {
+        if (!folder.empty())
+        {
+            const bool tracked = HasTrackedGitChanges(folder, m_gitStopping);
+            if (!m_gitStopping) PostMessage(hwnd, WM_WORKSPACEGITMODE, generation, tracked);
+        }
+        return ReadGitStatus(dirs, m_gitStopping);
+    });
 }
 
 LRESULT CMainWindow::HandleFileTreeEvents(const NMHDR& nmHdr, WPARAM /*wParam*/, LPARAM lParam)
@@ -1772,6 +1786,7 @@ void CMainWindow::HandleTreePath(const std::wstring& path, bool isDir, bool isDo
     }
     else
     {
+        if (m_fileTree.ChangesOnly() && !PathFileExists(path.c_str())) return;
         bool         control   = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
         unsigned int openFlags = OpenFlags::AddToMRU;
         if (control)
@@ -1964,6 +1979,9 @@ LRESULT CMainWindow::DoCommand(WPARAM wParam, LPARAM lParam)
     if (id != cmdNextGitChange && id != cmdPrevGitChange) DismissDeletedCodePreview();
     switch (id)
     {
+        case cmdWorkspaceChangesOnly:
+            m_fileTree.SetChangesOnly(!m_fileTree.ChangesOnly());
+            break;
         case cmdShowGitChanges:
             m_showGitChanges = !m_showGitChanges;
             CIniSettings::Instance().SetInt64(L"View", L"ShowGitChanges", m_showGitChanges);
@@ -2277,7 +2295,9 @@ void CMainWindow::HandleCreate(HWND hwnd)
 void CMainWindow::OpenWorkspaceFolder(const std::wstring& path)
 {
     CIniSettings::Instance().SetString(L"Workspace", L"LastFolder", path.c_str());
-    m_fileTree.SetPath(path);
+    m_fileTree.SetPath(path, true, true);
+    m_gitRefreshNeeded = true;
+    RefreshGitStatus();
 }
 
 void CMainWindow::HandleAfterInit()
@@ -2364,7 +2384,9 @@ void CMainWindow::HandleAfterInit()
         const auto* folder = CIniSettings::Instance().GetString(L"Workspace", L"LastFolder", L"");
         if (PathIsDirectoryW(folder))
         {
-            m_fileTree.SetPath(folder);
+            m_fileTree.SetPath(folder, true, true);
+            m_gitRefreshNeeded = true;
+            RefreshGitStatus();
             ShowFileTree(true);
         }
     }

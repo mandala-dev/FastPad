@@ -37,8 +37,8 @@ constexpr Command commands[] = {
     {"review", "Code Review", "<Primary><Alt>g", "Main", "Review", "FindNextSelL.png"},
     {"dependencies", "File Dependencies", "F8", "Main", "Review", "DependenciesL.png"},
     {"show-git-changes", "Show Git Changes", "<Primary><Alt><Shift>g", "Main", "Git Changes", "GitChangesL.png"},
-    {"next-change", "Next Change", "F7", "Main", "Git Changes", "NextL.png", "Next Change"},
-    {"previous-change", "Previous Change", "<Shift>F7", "Main", "Git Changes", "PrevL.png", "Previous Change"},
+    {"next-change", "Next Change", "F9", "Main", "Git Changes", "NextL.png", "Next Change"},
+    {"previous-change", "Previous Change", "F10", "Main", "Git Changes", "PrevL.png", "Previous Change"},
     {"paste", "Paste", "<Shift>Insert", "Main", "Clipboard", "Paste.png"},
     {"copy", "Copy", "<Primary>Insert", "Main", "Clipboard", "Copy.png"},
     {"cut", "Cut", "<Shift>Delete", "Main", "Clipboard", "Cut.png"},
@@ -117,7 +117,7 @@ constexpr Command commands[] = {
     {"print", "Print", "<Primary>p", "Other", "Print", "PrintL.png"},
     {"page-setup", "Page Setup", "<Primary><Alt><Shift>p", "Other", "Print", "PageSetupL.png"},
     {"print-now", "Print to Default Printer", "<Primary><Alt><Shift>q", "Other", "Print"},
-    {"workspace", "File Tree", "F9|<Primary><Shift>d", "Other", "View", "FileTreeL.png"},
+    {"workspace", "File Tree", "<Primary><Shift>d", "Other", "View", "FileTreeL.png"},
     {"line-numbers", "Line Numbers", "<Alt><Shift>n", "Other", "View", "LineNumbersL.png"},
     {"right-margin", "Right Margin", "<Alt><Shift>m", "Other", "View", "VEdgeL.png"},
     {"indentation-guides", "Indentation Guides", "<Alt><Shift>g", "Other", "View"},
@@ -233,6 +233,12 @@ void installRibbonStyle()
     gtk_css_provider_load_from_data(provider, R"(
         #workspace-split > separator.wide { min-width: 7px; background-color: alpha(currentColor, 0.12); }
         #workspace-split > separator.wide:hover { background-color: @theme_selected_bg_color; }
+        .revpad-dark-recents separator {
+            min-height: 2px;
+            background-image: none;
+            background-color: alpha(@theme_fg_color, 0.72);
+            opacity: 1;
+        }
         .revpad-tabs button { border-radius: 0; border: 0; padding: 1px 12px; min-height: 20px; }
         .revpad-tabs button:checked { box-shadow: inset 0 -2px @theme_selected_bg_color; }
         .revpad-command { padding: 0 2px; min-height: 16px; min-width: 16px; }

@@ -216,14 +216,37 @@ void run(const fs::path& home)
     open(app, previewFile);
     auto previewEditor = editor(initialBook);
     auto previewAction = [&](const char* name) { g_action_group_activate_action(G_ACTION_GROUP(initialFrame), name, nullptr); };
+    auto checkNavigationKey = [&](const char* key, const char* action) {
+        auto** actions = gtk_application_get_actions_for_accel(app, key);
+        check(actions && g_strv_length(actions) == 1 && g_str_equal(actions[0], action), "Incorrect Git navigation binding");
+        g_strfreev(actions);
+    };
+    checkNavigationKey("F9", "win.next-change");
+    checkNavigationKey("F10", "win.previous-change");
+    auto pressFunctionKey = [&](guint keyval) {
+        GdkKeymapKey* keys = nullptr;
+        gint count = 0;
+        auto* keymap = gdk_keymap_get_for_display(gtk_widget_get_display(GTK_WIDGET(initialFrame)));
+        check(gdk_keymap_get_entries_for_keyval(keymap, keyval, &keys, &count) && count, "Missing function key");
+        GdkEventKey event{};
+        event.type = GDK_KEY_PRESS;
+        event.window = gtk_widget_get_window(GTK_WIDGET(initialFrame));
+        event.keyval = keyval;
+        event.hardware_keycode = keys[0].keycode;
+        event.group = keys[0].group;
+        g_free(keys);
+        gboolean handled = FALSE;
+        g_signal_emit_by_name(initialFrame, "key-press-event", &event, &handled);
+        check(handled, "The window did not handle the Git navigation key");
+    };
     waitFor([&] { return previewEditor.MarkerGet(80) & (1 << 2); }, "Deletion marker missing");
-    previewAction("next-change");
+    pressFunctionKey(GDK_KEY_F9);
     while (g_main_context_iteration(nullptr, FALSE)) {}
-    check(previewEditor.CallTipActive(), "F7's own scroll dismissed its deletion preview");
-    previewAction("next-change");
-    check(!previewEditor.CallTipActive(), "F7 reopened the same deletion preview on wraparound");
-    previewAction("previous-change");
-    check(previewEditor.CallTipActive(), "Shift+F7 did not open the deletion preview");
+    check(previewEditor.CallTipActive(), "F9's own scroll dismissed its deletion preview");
+    pressFunctionKey(GDK_KEY_F9);
+    check(!previewEditor.CallTipActive(), "F9 reopened the same deletion preview on wraparound");
+    pressFunctionKey(GDK_KEY_F10);
+    check(previewEditor.CallTipActive(), "F10 did not open the deletion preview");
     previewAction("copy-name");
     check(!previewEditor.CallTipActive(), "A command left deleted code visible");
     previewAction("next-change");
@@ -439,7 +462,10 @@ void run(const fs::path& home)
                 while (entries.at(firstFile).folder) ++firstFile;
                 auto heading = [&](size_t i) {
                     auto* row = gtk_list_box_get_row_at_index(list, i);
-                    return gtk_label_get_text(GTK_LABEL(gtk_list_box_row_get_header(row)));
+                    auto* header = gtk_list_box_row_get_header(row);
+                    auto* divider = childOfType(header, GTK_TYPE_SEPARATOR);
+                    check(divider && gtk_widget_get_mapped(divider), "Recent group divider is missing");
+                    return gtk_label_get_text(GTK_LABEL(childOfType(header, GTK_TYPE_LABEL)));
                 };
                 state.verified = firstFile > 0 && g_str_equal(heading(0), "Folders") && g_str_equal(heading(firstFile), "Files");
                 state.uri = entries.at(firstFile + 1).path;
@@ -1146,6 +1172,25 @@ void run(const fs::path& home)
     waitFor([&] { return hasRow("nested/module", nullptr, directory) && hasRow("pending.txt", &directory, changedFile); },
             "Git Changes did not group an untracked file by its full workspace-relative folder");
     check(!hasRow(".editorconfig", nullptr, changedFile), "Git Changes included an unchanged tracked file");
+    // A subfolder with only untracked files stays in All Files even when its parent is dirty.
+    auto nestedPath = root / "nested";
+    auto* nestedFolder = g_file_new_for_path(nestedPath.c_str());
+    auto* probe = g_cancellable_new();
+    check(!hasTrackedWorkspaceChanges(nestedFolder, probe), "Untracked files selected Git Changes");
+    open(app, nestedPath);
+    auto* allFiles = childOfType(workspace, GTK_TYPE_TREE_VIEW, "workspace-all-files");
+    waitFor([&] { return gtk_widget_get_mapped(allFiles) && hasRow("module", nullptr, directory); },
+            "Opening an untracked-only folder did not show All Files");
+    git(root, {"add", "nested/module/pending.txt"});
+    open(app, nestedPath);
+    waitFor([&] { return gtk_widget_get_mapped(GTK_WIDGET(changes)); },
+            "Opening a folder with only a staged addition did not show Git Changes");
+    git(root, {"reset", "-q", "HEAD", "--", "nested"});
+    g_object_unref(nestedFolder);
+    g_object_unref(probe);
+    open(app, root);
+    waitFor([&] { return gtk_widget_get_mapped(GTK_WIDGET(changes)) && hasRow("nested/module", nullptr, directory); },
+            "Reopening the tracked-modified workspace did not restore Git Changes");
     fs::remove(root / "nested" / "module" / "pending.txt");
     refreshWorkspaceStatus(workspace);
     waitFor([&] { return !hasRow("nested/module", nullptr, directory); }, "Git Changes retained an empty folder after refresh");

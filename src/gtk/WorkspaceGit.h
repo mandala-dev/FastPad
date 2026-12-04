@@ -15,4 +15,5 @@ struct PathStatus
 };
 using WorkspaceStatus = std::map<std::string, PathStatus>;
 
+bool hasTrackedWorkspaceChanges(GFile* folder, GCancellable* cancel);
 std::optional<WorkspaceStatus> readWorkspaceStatus(GFile* folder, GCancellable* cancel);
