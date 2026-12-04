@@ -42,7 +42,6 @@ struct Workspace
     WorkspaceStatus marks;
     GtkTreeView* changes{};
     GtkStack* modes{};
-    guint poll{};
     bool chooseModeOnOpen = false;
     bool statusReady = false, statusAvailable = false;
     std::map<std::string, std::unique_ptr<DirectoryWatch>> watches;
@@ -50,7 +49,6 @@ struct Workspace
 
     ~Workspace()
     {
-        if (poll) g_source_remove(poll);
         if (gitTimer)
             g_source_remove(gitTimer);
         if (gitCancel)
@@ -530,12 +528,6 @@ GtkWidget* createWorkspace(GtkApplication* app, OpenWorkspaceFile open)
             static_cast<Workspace*>(data)->chooseModeOnOpen = false;
         }), data);
     }, state);
-    state->poll = g_timeout_add_seconds(5, +[](gpointer data) -> gboolean {
-        auto& state = *static_cast<Workspace*>(data);
-        if (gtk_widget_get_mapped(GTK_WIDGET(state.changes)) && !state.gitCancel && !state.gitTimer)
-            startStatus(state);
-        return G_SOURCE_CONTINUE;
-    }, state);
     g_signal_connect(tree, "row-expanded", G_CALLBACK(expand), state);
     g_signal_connect(tree, "row-activated", G_CALLBACK(activate), state);
 
@@ -590,6 +582,13 @@ void setWorkspaceFolder(GtkWidget* pane, GFile* directory, bool remember)
     gtk_tree_view_expand_row(state.tree, path, FALSE);
     gtk_tree_path_free(path);
     gtk_widget_show(pane);
+}
+
+void pollWorkspaceStatus(GtkWidget* pane)
+{
+    auto& state = *static_cast<Workspace*>(g_object_get_data(G_OBJECT(pane), "workspace"));
+    if (gtk_widget_get_mapped(GTK_WIDGET(state.changes)) && !state.gitCancel && !state.gitTimer)
+        startStatus(state);
 }
 
 void refreshWorkspaceStatus(GtkWidget* pane)

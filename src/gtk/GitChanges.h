@@ -13,6 +13,7 @@ public:
     void setVisible(bool visible);
     void setFile(GFile* file);
     void refresh(bool reloadBaseline);
+    void pollBaseline();
     void navigate(bool previous);
     void showDeletion(int line);
     void dismissDeletion();

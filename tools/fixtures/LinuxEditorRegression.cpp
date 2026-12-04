@@ -252,6 +252,15 @@ void run(const fs::path& home)
     previewAction("next-change");
     previewEditor.SetFirstVisibleLine(0);
     waitFor([&] { return !previewEditor.CallTipActive(); }, "Scrolling left deleted code visible");
+    previewEditor.InsertText(0, "// unsaved edit\n");
+    waitFor([&] { return (previewEditor.MarkerGet(0) & 1) && (previewEditor.MarkerGet(81) & (1 << 2)); },
+            "Expected both the unsaved addition and the on-disk deletion");
+    git(root, {"add", "preview.cpp"});
+    git(root, {"-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "external deletion"});
+    waitFor([&] { return !(previewEditor.MarkerGet(81) & (1 << 2)) && (previewEditor.MarkerGet(0) & 1); },
+            "External commit did not refresh the active editor while retaining the unsaved change", 12);
+    check(previewEditor.Modify(), "Refreshing Git markers discarded the unsaved edit");
+    previewEditor.Undo();
     previewAction("close");
     open(app, source);
     auto* frame = gtk_application_get_active_window(app);

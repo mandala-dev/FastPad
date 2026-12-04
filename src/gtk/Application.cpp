@@ -2371,6 +2371,17 @@ GtkWidget* createWindow(GtkApplication* app)
     }), nullptr);
     auto* workspace = createWorkspace(app, showWindow);
     g_object_set_data(G_OBJECT(frame), "workspace-pane", workspace);
+    auto gitPoll = g_timeout_add_seconds(5, +[](gpointer data) -> gboolean {
+        auto* frame = GTK_WIDGET(data);
+        pollWorkspaceStatus(workspacePane(frame));
+        auto* tab = currentTab(frame);
+        if (tab && tab->git && gtk_widget_get_mapped(tab->widget))
+            tab->git->pollBaseline();
+        return G_SOURCE_CONTINUE;
+    }, frame);
+    g_signal_connect(frame, "destroy", G_CALLBACK(+[](GtkWidget*, gpointer timer) {
+        g_source_remove(GPOINTER_TO_UINT(timer));
+    }), GUINT_TO_POINTER(gitPoll));
     gtk_paned_pack1(GTK_PANED(panes), workspace, FALSE, TRUE);
     gtk_paned_pack2(GTK_PANED(panes), book, TRUE, TRUE);
     auto& prefs = Preferences::get();

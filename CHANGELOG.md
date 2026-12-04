@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- On Linux and macOS, the active editor updates Git change markers after an external commit, including while it has unsaved edits.
+
 - F9 goes to the next Git change and F10 to the previous one. Opening a workspace selects Git Changes for tracked edits and All Files for clean, untracked-only, or non-Git folders.
 
 - Deleted Git lines appear in a transient popup. Scrolling, switching focus, or running another command dismisses it.

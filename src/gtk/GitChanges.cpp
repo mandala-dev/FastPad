@@ -13,23 +13,35 @@ namespace
 constexpr int added = 0, changed = 1, removed = 2, indicator = 8;
 constexpr size_t maxBytes = 8 * 1024 * 1024;
 
-std::shared_ptr<const std::string> baselineFor(const std::string& path, GCancellable* cancel)
+// A staged addition has an empty baseline. An untracked file has none.
+std::optional<std::string> baselineId(const std::string& path, GCancellable* cancel)
 {
     gchar* directory = g_path_get_dirname(path.c_str());
     gchar* filename = g_path_get_basename(path.c_str());
     std::string spec = std::string("HEAD:./") + filename;
-    const char* blob[] = {"git", "cat-file", "blob", spec.c_str(), nullptr};
-    auto data = gitOutput(directory, blob, cancel, maxBytes);
-    if (!data && !g_cancellable_is_cancelled(cancel))
+    const char* resolve[] = {"git", "rev-parse", "--verify", "--quiet", spec.c_str(), nullptr};
+    auto id = gitOutput(directory, resolve, cancel);
+    if (id && !id->empty() && id->back() == '\n')
+        id->pop_back();
+    if (!id && !g_cancellable_is_cancelled(cancel))
     {
         const char* staged[] = {"git", "--literal-pathspecs", "diff", "--cached", "--no-renames",
             "--diff-filter=A", "--name-only", "-z", "--", filename, nullptr};
         auto paths = gitOutput(directory, staged, cancel, maxBytes);
-        if (paths && !paths->empty())
-            data.emplace();
+        if (paths && !paths->empty()) id.emplace();
     }
     g_free(directory);
     g_free(filename);
+    return id;
+}
+
+std::shared_ptr<const std::string> baselineFor(const std::string& path, const std::string& id, GCancellable* cancel)
+{
+    if (id.empty()) return std::make_shared<const std::string>();
+    gchar* directory = g_path_get_dirname(path.c_str());
+    const char* blob[] = {"git", "cat-file", "blob", id.c_str(), nullptr};
+    auto data = gitOutput(directory, blob, cancel, maxBytes);
+    g_free(directory);
     Encoding encoding;
     auto* file = g_file_new_for_path(path.c_str());
     auto rules = fileRules(file);
@@ -45,6 +57,7 @@ struct GitChanges::State : std::enable_shared_from_this<State>
     Scintilla::ScintillaCall& editor;
     std::string path;
     GitOverlay overlay;
+    std::optional<std::string> id;
     DeletedCodePreview preview;
     bool visible = true;
     bool reload = true;
@@ -58,6 +71,8 @@ struct GitChanges::State : std::enable_shared_from_this<State>
         std::string buffer;
         bool reload;
         GitOverlay result;
+        bool probe = false;
+        std::optional<std::string> id;
         std::atomic_bool stopping{false};
     };
 
@@ -102,8 +117,15 @@ struct GitChanges::State : std::enable_shared_from_this<State>
         auto id = g_cancellable_connect(cancel, G_CALLBACK(+[](GCancellable*, gpointer data) {
             static_cast<Work*>(data)->stopping = true;
         }), data, nullptr);
-        auto baseline = work.reload ? baselineFor(work.path, cancel) : work.result.baseline;
-        work.result = CompareGitText(baseline, work.buffer, work.stopping);
+        if (work.reload || work.probe)
+            work.id = baselineId(work.path, cancel);
+        if (!work.probe)
+        {
+            auto baseline = work.result.baseline;
+            if (work.reload)
+                baseline = work.id ? baselineFor(work.path, *work.id, cancel) : nullptr;
+            work.result = CompareGitText(baseline, work.buffer, work.stopping);
+        }
         if (id)
             g_cancellable_disconnect(cancel, id);
         g_task_return_boolean(task, TRUE);
@@ -116,14 +138,29 @@ struct GitChanges::State : std::enable_shared_from_this<State>
         auto state = work.owner.lock();
         if (state && g_task_propagate_boolean(task, nullptr) && state->cancel == g_task_get_cancellable(task))
         {
+            g_clear_object(&state->cancel);
+            if (work.probe)
+            {
+                if (state->id != work.id)
+                {
+                    state->reload = true;
+                    state->start();
+                }
+                return;
+            }
+            if (work.reload)
+            {
+                if (state->id != work.id)
+                    state->preview.dismiss(state->editor);
+                state->id = std::move(work.id);
+            }
             state->reload = false;
             state->overlay = std::move(work.result);
             state->paint();
-            g_clear_object(&state->cancel);
         }
     }
 
-    void start()
+    void start(bool probe = false)
     {
         timer = 0;
         auto length = editor.Length();
@@ -134,11 +171,12 @@ struct GitChanges::State : std::enable_shared_from_this<State>
             reload = true;
             return;
         }
-        if (!reload && !overlay.baseline)
+        if (!probe && !reload && !overlay.baseline)
             return;
         cancel = g_cancellable_new();
         auto* work = new Work{weak_from_this(), path,
-            std::string(static_cast<const char*>(editor.CharacterPointer()), length), reload, {overlay.baseline, {}}};
+            probe ? std::string{} : std::string(static_cast<const char*>(editor.CharacterPointer()), length),
+            reload, {overlay.baseline, {}}, probe};
         auto* task = g_task_new(nullptr, cancel, done, nullptr);
         g_task_set_task_data(task, work, [](gpointer data) { delete static_cast<Work*>(data); });
         g_task_run_in_thread(task, run);
@@ -196,6 +234,13 @@ void GitChanges::refresh(bool reloadBaseline)
             static_cast<State*>(data)->start();
             return G_SOURCE_REMOVE;
         }, state.get());
+}
+
+void GitChanges::pollBaseline()
+{
+    if (state->visible && !state->path.empty() && !state->cancel && !state->timer &&
+        state->editor.Length() <= static_cast<Scintilla::Position>(maxBytes))
+        state->start(true);
 }
 
 void GitChanges::navigate(bool previous)
